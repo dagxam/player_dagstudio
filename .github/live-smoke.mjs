@@ -668,7 +668,7 @@ try {
         content:!!modal.querySelector('.menu-account-column')&&
           !!modal.querySelector('.menu-action-column')&&!!modal.querySelector('#app-update-btn'),
         colors:!!theme&&theme.parentElement.classList.contains('menu-action-column')&&
-          theme.querySelectorAll('.theme-dot').length===5,
+          theme.querySelectorAll('.theme-dot').length===6,
         balancedSettings:playback.parentElement.classList.contains('menu-account-column')&&
           leftActions.length===3&&appActions.length===6&&
           Math.abs((leftActions.length+3)-appActions.length)===0,

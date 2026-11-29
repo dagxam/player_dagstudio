@@ -23,7 +23,7 @@ html .studio-showcase.vision-ui{
   --nav-glow:rgba(var(--kh-rgb),.14);
   --nav-line:var(--kh-line);
   color:var(--kh-text)!important;
-  background:radial-gradient(ellipse at 70% -24%,rgba(132,68,83,.12),transparent 55%),var(--kh-bg)!important;
+  background:radial-gradient(ellipse at 70% -24%,rgba(var(--theme-rgb,183,115,128),.12),transparent 55%),var(--kh-bg)!important;
   font-family:Inter,Manrope,system-ui,sans-serif!important;
 }
 .vision-ui>.showcase-sidebar{
@@ -86,11 +86,11 @@ html .studio-showcase.vision-ui{
   background:rgba(255,255,255,.04)!important;
 }
 .vision-ui>.right-col{
-  background:linear-gradient(165deg,#121016 0%,#100e14 65%,#151118 100%)!important;
+  background:linear-gradient(165deg,rgba(var(--theme-rgb,183,115,128),.10) 0%,#100e14 65%,#151118 100%)!important;
   color:var(--kh-text)!important;
 }
 .vision-ui .vision-topbar{
-  background:linear-gradient(180deg,rgba(16,14,20,.99),rgba(18,15,21,.94))!important;
+  background:linear-gradient(180deg,rgba(var(--theme-rgb,183,115,128),.12),rgba(18,15,21,.94))!important;
   border-bottom:1px solid var(--kh-line)!important;
   box-shadow:none!important;
 }
@@ -104,7 +104,7 @@ html .studio-showcase.vision-ui{
 .vision-ui .vision-top-icon:hover{color:var(--kh-rose-light)!important;background:#30232c!important}
 .vision-ui #search-container-box.vision-unified-search,
 .vision-ui .vision-top-search{
-  background:rgba(255,255,255,.045)!important;
+  background:rgba(var(--theme-rgb,183,115,128),.064)!important;
   border:1px solid rgba(255,255,255,.095)!important;
   box-shadow:inset 0 1px rgba(255,255,255,.025)!important;
   border-radius:16px!important;
@@ -245,7 +245,7 @@ html .studio-showcase.vision-ui{
 .menu-modal-box,.modal-box,.studio-side-dialog .modal-box,
 .showcase-settings-page,.playlist-editor-page{
   color:var(--kh-text)!important;
-  background:linear-gradient(145deg,#241c24,#15121a)!important;
+  background:linear-gradient(145deg,rgba(var(--theme-rgb,183,115,128),.19),#15121a)!important;
   border-color:var(--kh-line)!important;
 }
 .theme-choice-khaib{background:linear-gradient(145deg,#3a2730,#9f5e6a)!important}
