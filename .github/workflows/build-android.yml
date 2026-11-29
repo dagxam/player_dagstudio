@@ -418,14 +418,18 @@ jobs:
           assert data["url"].startswith("https://pl.khaib.ru/apk/DAGSTUDIO-PLAYER-Preview-")
           PY
           URL="$(python -c 'import json; print(json.load(open("/tmp/dag-native-meta.json"))["url"])')"
-          curl --fail --silent --show-error --location --max-time 180 --retry 2 --retry-delay 2 \
+          echo "APK_METADATA_NEW_DOMAIN_VERIFIED"
+          curl --fail --silent --show-error --location --http1.1 --max-time 300 \
+            --retry 6 --retry-all-errors --retry-delay 3 --continue-at - \
             --resolve pl.khaib.ru:443:188.127.241.85 "$URL" \
             -o /tmp/dag-native-public.apk
           test "$(sha256sum /tmp/dag-native-public.apk | awk '{print $1}')" = \
             "$(python -c 'import json; print(json.load(open("/tmp/dag-native-meta.json"))["sha256"])')"
           unzip -t /tmp/dag-native-public.apk >/dev/null
+          echo "APK_VERSIONED_PUBLIC_SHA256_OK"
           # The stable link is used by the public website and is checked too.
-          curl --fail --silent --show-error --location --max-time 180 --retry 2 --retry-delay 2 \
+          curl --fail --silent --show-error --location --http1.1 --max-time 300 \
+            --retry 6 --retry-all-errors --retry-delay 3 --continue-at - \
             --resolve pl.khaib.ru:443:188.127.241.85 \
             https://pl.khaib.ru/apk/DAGSTUDIO-PLAYER-Preview.apk \
             -o /tmp/dag-native-latest.apk
