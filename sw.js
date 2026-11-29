@@ -1,5 +1,5 @@
-// sw.js - Service Worker DAGSTUDIO PLAYER PWA
-const CACHE_NAME = 'dagstudio-player-shell-v2411';
+// sw.js - Service Worker Khaib Player PWA
+const CACHE_NAME = 'dagstudio-player-shell-v2412';
 const RUNTIME_CACHE = 'dagstudio-player-runtime-v2297';
 
 const CORE_ASSETS = [
@@ -18,8 +18,11 @@ const CORE_ASSETS = [
     '/studio-vision.css?v=16',
     '/studio-sidebar-modern.css?v=12',
     '/search-polish.css?v=1',
+    '/khaib-theme.css?v=1',
     '/studio-vision.js?v=14',
     '/images/vision-hero.svg',
+    '/images/khaib-hero.svg',
+    '/images/khaib-mark.svg',
     '/vendor/fontawesome/css/all.min.css?v=6722',
     '/vendor/fontawesome/webfonts/fa-solid-900.woff2',
     '/vendor/fontawesome/webfonts/fa-regular-400.woff2',
@@ -159,7 +162,7 @@ self.addEventListener('fetch', function(event) {
                 return new Response(
                     '<!doctype html><html lang="ru"><meta charset="utf-8">' +
                     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-                    '<title>DAGSTUDIO PLAYER — нет соединения</title>' +
+                    '<title>Khaib Player — нет соединения</title>' +
                     '<body style="background:#10121b;color:#fff;font:16px system-ui;padding:32px;max-width:480px;margin:10vh auto">' +
                     '<h1>Нет соединения</h1><p>Не удалось загрузить сайт и сохранённую копию приложения. ' +
                     'Проверьте интернет и повторите открытие.</p>' +

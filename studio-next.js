@@ -14,11 +14,11 @@ const createButton=(text,icon,fn,id,cls='')=>{
    closeMobile();
  });return e;
 };
-const nav=node('aside','showcase-sidebar');nav.id='studio-navigation';nav.setAttribute('aria-label','Навигация DAGSTUDIO');
+const nav=node('aside','showcase-sidebar');nav.id='studio-navigation';nav.setAttribute('aria-label','Навигация Khaib Player');
 const logo=node('div','showcase-brand');
-const brandIcon=node('img');brandIcon.src='images/cover.png';brandIcon.alt='';brandIcon.className='showcase-brand-icon';
+const brandIcon=node('img');brandIcon.src='images/khaib-mark.svg';brandIcon.alt='';brandIcon.className='showcase-brand-icon';
 logo.appendChild(brandIcon);
-const brandText=node('div','showcase-brand-text');brandText.appendChild(node('strong','', 'DAGSTUDIO'));brandText.appendChild(node('small','', 'P L A Y E R'));logo.appendChild(brandText);nav.appendChild(logo);
+const brandText=node('div','showcase-brand-text');brandText.appendChild(node('strong','', 'Khaib'));brandText.appendChild(node('small','', 'P L A Y E R'));logo.appendChild(brandText);nav.appendChild(logo);
 const railToggle=node('button','showcase-rail-toggle');railToggle.type='button';
 railToggle.title='Свернуть или развернуть меню';railToggle.setAttribute('aria-label',railToggle.title);
 railToggle.appendChild(node('i','fas fa-angles-left'));logo.appendChild(railToggle);
@@ -171,7 +171,7 @@ if(vinyl){
 }
 const mini=node('div','showcase-hero-meta');
 const now=node('span','showcase-current-label','СЕЙЧАС ИГРАЕТ');
-const current=node('strong','', 'DAGSTUDIO PLAYER');
+const current=node('strong','', 'Khaib Player');
 mini.append(now,current);
 const trackInfo=player.querySelector('.track-info-display');
 if(trackInfo)player.insertBefore(mini,trackInfo);
@@ -269,7 +269,7 @@ function refreshShowcase(){
    'studio-likes':'Мне нравится'};
   const prefix=track?.genre?String(track.genre):labels[selected]||'Музыка для тебя';
   collection.textContent=prefix;
- }else{collection.textContent='Персональная музыка DAGSTUDIO';}
+ }else{collection.textContent='Персональная музыка Khaib';}
  // The prominent wave invitation is shown only before a track is selected.
  titleArt.setAttribute('aria-hidden',String(hasTrack));
  const button=document.getElementById('vinyl-wave-play');

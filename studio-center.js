@@ -32,8 +32,8 @@ const worldCatalogues=[
   url:'https://musicbrainz.org/'}
 ];
 const officialAudiusCards=[
- {title:'Новые песни · все источники',desc:'Audius с резервом через DAGSTUDIO',icon:'bolt',mode:'latest'},
- {title:'Популярные песни · все источники',desc:'Audius с резервом через DAGSTUDIO',icon:'chart-line',mode:'trending'}
+ {title:'Новые песни · все источники',desc:'Audius с резервом через Khaib',icon:'bolt',mode:'latest'},
+ {title:'Популярные песни · все источники',desc:'Audius с резервом через Khaib',icon:'chart-line',mode:'trending'}
 ];
 function openCaucasusCatalogue(link){
  const allowed=[...caucasusCatalogues,...worldCatalogues].some(item=>item.url===link);
@@ -79,7 +79,7 @@ function galleryHead(mode){
  }
  const text=make('div','');
  text.appendChild(make('span','showcase-kicker',mode==='playlists'?'ВАША БИБЛИОТЕКА':
-  mode==='regions'?'НАЦИОНАЛЬНАЯ МУЗЫКА':'DAGSTUDIO • МУЗЫКА'));
+  mode==='regions'?'НАЦИОНАЛЬНАЯ МУЗЫКА':'KHAIB • МУЗЫКА'));
  text.appendChild(make('h2','',mode==='playlists'?'Мои плейлисты':
   mode==='regions'?'Кавказские':mode==='collections'?'Подборки':'Для тебя'));
  row.appendChild(text);heading.appendChild(row);return heading;

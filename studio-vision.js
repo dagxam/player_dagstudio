@@ -66,8 +66,8 @@
   const mobileBrand = el('div', 'vision-top-brand');
   const mobileBrandImage = el('img', 'vision-top-brand-art');
   mobileBrandImage.alt = '';
-  mobileBrandImage.src = brand?.querySelector('img')?.getAttribute('src') || 'images/cover.png';
-  mobileBrand.append(mobileBrandImage, el('span', '', 'DAGSTUDIO'));
+  mobileBrandImage.src = brand?.querySelector('img')?.getAttribute('src') || 'images/khaib-mark.svg';
+  mobileBrand.append(mobileBrandImage, el('span', '', 'Khaib Player'));
 
   // Lightweight context label above the same artwork/controls as My Wave.
   const playerHead = el('div', 'vision-now-head');
@@ -87,7 +87,7 @@
     color: ['theme','copper','violet','ocean','mint','rose','ice','white','custom'],
     quality: ['auto','smooth','economy','off']
   };
-  const visualizerDefaults = {mode:'bars',intensity:'normal',color:'theme',quality:'auto',customColor:'#BFA7FF'};
+  const visualizerDefaults = {mode:'bars',intensity:'normal',color:'theme',quality:'auto',customColor:'#C78D99'};
   const normalizeVisualizerSettings = candidate => {
     const cfg = {};
     for (const [key, allowed] of Object.entries(VISUALIZER_OPTIONS)) {
@@ -487,7 +487,7 @@
   hero.id = 'vision-home-hero';
   hero.setAttribute('aria-labelledby', 'vision-home-title');
   const image = el('img', 'vision-hero-scene');
-  image.src = 'images/vision-hero.svg';
+  image.src = 'images/khaib-hero.svg';
   image.alt = '';
   image.decoding = 'async';
   hero.appendChild(image);
@@ -496,15 +496,15 @@
   const body = el('div', 'vision-hero-copy');
   const tag = el('span', 'vision-hero-tag');
   tag.appendChild(icon('wave-square'));
-  tag.appendChild(document.createTextNode(' ТВОЯ МУЗЫКА'));
+  tag.appendChild(document.createTextNode(' МУЗЫКАЛЬНЫЙ ПЛЕЕР'));
   body.appendChild(tag);
-  const title = el('h1', '', 'Моя волна');
+  const title = el('h1', '', 'Khaib Player');
   title.id = 'vision-home-title';
   body.appendChild(title);
-  body.appendChild(el('p', '', 'Бесконечный поток музыки, подобранный под твой вкус.'));
+  body.appendChild(el('p', '', 'Твоя музыка. Твой ритм. Слушай любимое в одном месте.'));
   const buttons = el('div', 'vision-hero-buttons');
   const listen = button('vision-primary', 'Открыть Мою волну', 'play', openWave);
-  listen.appendChild(el('span', '', 'Открыть'));
+  listen.appendChild(el('span', '', 'Слушать'));
   buttons.appendChild(listen);
   const tune = button('vision-hero-settings', 'Открыть музыкальные подборки', 'sliders',
     () => { if (typeof window.openQuickMixes === 'function') window.openQuickMixes(); });
@@ -599,7 +599,7 @@
   miniArt.alt = '';
   expand.appendChild(miniArt);
   const miniLabels = el('span', 'vision-mini-labels');
-  const miniTitle = el('strong', '', 'DAGSTUDIO PLAYER');
+  const miniTitle = el('strong', '', 'Khaib Player');
   const miniArtist = el('small', '', 'Музыка для тебя');
   miniLabels.append(miniTitle, miniArtist);
   expand.appendChild(miniLabels);
@@ -666,7 +666,7 @@
   const waveGenrePanel=el('aside','vision-wave-genre-panel');
   waveGenrePanel.setAttribute('aria-label','Направление Моей волны');
   const genreHeading=el('div','vision-wave-genre-heading');
-  genreHeading.append(el('span','vision-wave-genre-eyebrow','DAGSTUDIO RADIO'));
+  genreHeading.append(el('span','vision-wave-genre-eyebrow','KHAIB RADIO'));
   genreHeading.append(el('h2','', 'Моя волна'));
   genreHeading.append(el('p','', 'Выбери, что слушать'));
   waveGenrePanel.appendChild(genreHeading);
@@ -735,7 +735,7 @@
   function updateMini() {
     const trackTitle = document.getElementById('track-title')?.textContent?.trim() || '';
     const artist = document.getElementById('track-artist')?.textContent?.trim() || '';
-    miniTitle.textContent = trackTitle || 'DAGSTUDIO PLAYER';
+    miniTitle.textContent = trackTitle || 'Khaib Player';
     miniArtist.textContent = artist || 'Твоя музыка';
     const original = document.getElementById('btn-play');
     const paused = Boolean(original?.querySelector('.fa-play')) ||

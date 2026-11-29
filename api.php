@@ -106,7 +106,7 @@ if ($action === 'register') {
         $stmt->execute([$name]);
         if ($stmt->fetch()) { echo json_encode(['error' => 'Это имя уже занято']); exit; }
         
-        $stmt = $pdo->prepare("INSERT INTO users (username, password, theme) VALUES (?, ?, 'brown')");
+        $stmt = $pdo->prepare("INSERT INTO users (username, password, theme) VALUES (?, ?, 'khaib')");
         if ($stmt->execute([$name, $passHash])) {
             $userId = (int)$pdo->lastInsertId();
             session_regenerate_id(true);
@@ -115,7 +115,7 @@ if ($action === 'register') {
             echo json_encode([
                 'success' => true,
                 'username' => $name,
-                'theme' => 'brown',
+                'theme' => 'khaib',
                 'session_token' => session_id()
             ]);
         } else {
@@ -137,7 +137,7 @@ elseif ($action === 'login') {
             echo json_encode([
                 'success' => true,
                 'username' => $user['username'],
-                'theme' => $user['theme'] ?? 'brown',
+                'theme' => $user['theme'] ?? 'khaib',
                 'session_token' => session_id()
             ]);
         } else { echo json_encode(['error' => 'Неверный логин или пароль']); }
@@ -150,7 +150,7 @@ elseif ($action === 'check_auth') {
             $stmt = $pdo->prepare("SELECT theme FROM users WHERE id = ?");
             $stmt->execute([$_SESSION['user_id']]);
             $res = $stmt->fetch();
-            echo json_encode(['logged_in' => true, 'username' => $_SESSION['username'], 'theme' => $res ? $res['theme'] : 'brown']);
+            echo json_encode(['logged_in' => true, 'username' => $_SESSION['username'], 'theme' => $res ? $res['theme'] : 'khaib']);
         } catch (Exception $e) { echo json_encode(['logged_in' => false]); }
     } else { echo json_encode(['logged_in' => false]); }
 }
@@ -158,7 +158,7 @@ elseif ($action === 'update_theme') {
     if (!isset($_SESSION['user_id'])) exit;
     try {
         $stmt = $pdo->prepare("UPDATE users SET theme = ? WHERE id = ?");
-        $stmt->execute([strip_tags($data['theme'] ?? 'brown'), $_SESSION['user_id']]);
+        $stmt->execute([strip_tags($data['theme'] ?? 'khaib'), $_SESSION['user_id']]);
         echo json_encode(['success' => true]);
     } catch (Exception $e) { echo json_encode(['error' => 'Ошибка обновления темы.']); }
 }

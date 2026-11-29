@@ -3,20 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>DAGSTUDIO PLAYER</title>
-    <meta name="theme-color" content="#0b0b0b">
-    <meta name="application-name" content="DAGSTUDIO PLAYER">
+    <title>Khaib Player</title>
+    <meta name="theme-color" content="#151118">
+    <meta name="application-name" content="Khaib Player">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="referrer" content="no-referrer">
     <meta name="dag-build-commit" content="__DAG_BUILD_COMMIT__">
     <link rel="manifest" href="/manifest.json?v=2217">
-    <link rel="icon" type="image/png" sizes="512x512" href="/images/faviconch.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/images/faviconch.png?v=kh1">
+    <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png?v=kh1">
     
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="DAGSTUDIO">
-    <link rel="apple-touch-icon" sizes="180x180" href="/images/faviconch.png">
+    <meta name="apple-mobile-web-app-title" content="Khaib Player">
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/faviconch.png?v=kh1">
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,19 +34,20 @@
     <link rel="stylesheet" href="studio-vision.css?v=16">
     <link rel="stylesheet" href="studio-sidebar-modern.css?v=12">
     <link rel="stylesheet" href="search-polish.css?v=1">
+    <link rel="stylesheet" href="khaib-theme.css?v=1">
     <style>html.studio-booting .main-container{visibility:hidden!important}#studio-boot-splash{display:none}html.studio-booting #studio-boot-splash{display:grid;position:fixed;inset:0;z-index:1000;place-content:center;gap:13px;background:#090a0f;color:#f8f5fa;text-align:center;font:800 1.1rem Inter,Arial,sans-serif;letter-spacing:.12em}#studio-boot-splash span{color:#bba5d1;font-size:.68rem;font-weight:600;letter-spacing:.1em}</style>
     <script>(function(){var done=false;function reveal(){if(done)return;done=true;document.documentElement.classList.remove('studio-booting');}window.addEventListener('dag-ui-ready',reveal,{once:true});document.addEventListener('DOMContentLoaded',function(){if(document.querySelector('#studio-navigation'))reveal();});setTimeout(reveal,3500);})();</script>
 </head>
 <body>
 
 <audio id="main-audio" playsinline preload="auto"></audio>
-<div id="studio-boot-splash" role="status" aria-label="Загружается плеер">DAGSTUDIO PLAYER<span>Подготавливаем вашу музыку…</span></div>
+<div id="studio-boot-splash" role="status" aria-label="Загружается плеер">Khaib Player<span>Подготавливаем вашу музыку…</span></div>
 
 <div class="main-container">
     
     <div class="header-overlay">
         <div class="header-left">
-            <div class="brand-display">DAGSTUDIO <span>PLAYER</span></div>
+            <div class="brand-display"><img src="images/khaib-mark.svg" alt="" class="khaib-inline-mark"><span>Khaib</span><em>Player</em></div>
         </div>
         
         <div class="header-center"></div>
@@ -75,7 +76,7 @@
 
         <div class="track-info-display">
             <div class="np-title" id="track-title">ВЫБЕРИТЕ ТРЕК</div>
-            <div class="np-artist" id="track-artist">DAGSTUDIO PLAYER</div>
+            <div class="np-artist" id="track-artist">Khaib Player</div>
             <button type="button" id="now-playing-heart" class="now-playing-heart" onclick="savePlayingTrack()" disabled
                 title="Добавить в «Мне нравится»" aria-label="Добавить текущую песню в «Мне нравится»" aria-pressed="false"><i class="far fa-heart" aria-hidden="true"></i><span class="np-like-label">Нравится трек</span></button>
             <div class="wave-track-tools" role="group" aria-label="Действия с текущей песней">
@@ -113,7 +114,7 @@
 
         <div id="ios-install-banner" class="ios-install-banner" hidden role="region" aria-label="Установка на iPhone">
             <span class="ios-banner-icon"><i class="fab fa-apple"></i></span>
-            <span class="ios-banner-copy"><strong>DAGSTUDIO на iPhone</strong><small>Установи на экран «Домой»</small></span>
+            <span class="ios-banner-copy"><strong>Khaib Player на iPhone</strong><small>Установи на экран «Домой»</small></span>
             <button type="button" class="ios-banner-action" onclick="showIOSInstallGuide()">Как установить</button>
             <button type="button" class="ios-banner-close" onclick="dismissIOSInstallBanner()" aria-label="Скрыть"><i class="fas fa-xmark"></i></button>
         </div>
@@ -147,7 +148,7 @@
     <button type="button" class="modal-close" onclick="closeModal('ios-install-modal')" aria-label="Закрыть">&times;</button>
     <div class="ios-install-heading">
       <div class="ios-install-logo"><i class="fab fa-apple"></i></div>
-      <div><span class="quick-mixes-eyebrow">DAGSTUDIO PLAYER</span>
+      <div><span class="quick-mixes-eyebrow">Khaib Player</span>
         <h3 class="modal-title" id="ios-install-title">На экран iPhone</h3>
         <p>Как приложение — без IPA и без App Store.</p></div>
     </div>
@@ -168,7 +169,7 @@
         <div class="quick-mixes-heading">
             <div class="quick-mixes-logo" aria-hidden="true"><i class="fas fa-layer-group"></i></div>
             <div>
-                <div class="quick-mixes-eyebrow">DAGSTUDIO RADIO</div>
+                <div class="quick-mixes-eyebrow">KHAIB RADIO</div>
                 <h3 class="modal-title" id="quick-mixes-title">ПОДБОРКИ</h3>
                 <p class="quick-mixes-intro">Выбери подборку — сразу включим музыку, без дополнительных экранов.</p>
             </div>
@@ -199,7 +200,7 @@
 <div id="app-update-modal" class="modal-overlay dag-update-overlay" role="dialog" aria-modal="true" aria-labelledby="app-update-title" aria-describedby="app-update-available-message">
     <div class="modal-box dag-update-box">
         <div class="dag-update-glyph"><i class="fas fa-rotate" aria-hidden="true"></i></div>
-        <span class="dag-update-kicker">DAGSTUDIO PLAYER</span>
+        <span class="dag-update-kicker">Khaib Player</span>
         <h3 id="app-update-title">Доступно обновление</h3>
         <p id="app-update-available-message">Опубликована новая версия плеера.</p>
         <div id="app-update-available-version" class="dag-update-version"></div>
@@ -217,7 +218,7 @@
     <div class="modal-box menu-modal-box">
         <div class="menu-modal-heading">
             <button type="button" class="showcase-settings-back" onclick="closeModal('menu-modal')" aria-label="Вернуться к плееру"><i class="fas fa-arrow-left"></i><span>К музыке</span></button>
-            <div class="showcase-settings-title"><span>DAGSTUDIO PLAYER</span><strong>Настройки</strong></div>
+            <div class="showcase-settings-title"><span>Khaib Player</span><strong>Настройки</strong></div>
             <button type="button" class="modal-close showcase-settings-close" onclick="closeModal('menu-modal')" aria-label="Закрыть настройки"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="menu-layout">
@@ -233,7 +234,7 @@
         </div>
         
         <div id="user-section" style="display:none;">
-            <div class="user-card"><div class="user-avatar"><i class="fas fa-user"></i></div><div class="user-details"><div class="user-name" id="user-name-disp">USER</div><div class="user-status">DAGSTUDIO MEMBER</div></div></div>
+            <div class="user-card"><div class="user-avatar"><i class="fas fa-user"></i></div><div class="user-details"><div class="user-name" id="user-name-disp">USER</div><div class="user-status">KHAIB MEMBER</div></div></div>
             <button class="menu-list-btn" onclick="openManagePlaylists()"><i class="fas fa-list"></i> Управление плейлистами</button>
             <button id="playlist-sync-btn" class="menu-list-btn" onclick="manualSyncPlaylists()" type="button"><i class="fas fa-arrows-rotate"></i><span>Синхронизировать профиль и плейлисты</span></button>
             <div id="playlist-sync-status" class="playlist-sync-status" role="status" aria-live="polite">Плейлисты сохранены на устройстве</div>
@@ -254,7 +255,7 @@
                 <div class="theme-selector-wrapper">
                     <div class="theme-lbl">ОФОРМЛЕНИЕ ПЛЕЕРА <span>Все плитки и значки меняют оттенок</span></div>
                     <div class="theme-options" role="group" aria-label="Цветовая тема плеера">
-                        <button type="button" class="theme-dot theme-choice theme-choice-brown" data-theme="brown" onclick="setTheme('brown')" aria-label="Медная тема" aria-pressed="false"><i class="fas fa-sun" aria-hidden="true"></i><span>Медь</span></button>
+                        <button type="button" class="theme-dot theme-choice theme-choice-khaib" data-theme="khaib" onclick="setTheme('khaib')" aria-label="Фирменная бордовая тема Khaib" aria-pressed="false"><i class="fas fa-play" aria-hidden="true"></i><span>Khaib</span></button>
                         <button type="button" class="theme-dot theme-choice theme-choice-red" data-theme="red" onclick="setTheme('red')" aria-label="Алая тема" aria-pressed="false"><i class="fas fa-fire-flame-curved" aria-hidden="true"></i><span>Алый</span></button>
                         <button type="button" class="theme-dot theme-choice theme-choice-green" data-theme="green" onclick="setTheme('green')" aria-label="Зелёная тема" aria-pressed="false"><i class="fas fa-leaf" aria-hidden="true"></i><span>Лес</span></button>
                         <button type="button" class="theme-dot theme-choice theme-choice-blue" data-theme="blue" onclick="setTheme('blue')" aria-label="Синяя тема" aria-pressed="false"><i class="fas fa-water" aria-hidden="true"></i><span>Океан</span></button>
@@ -345,7 +346,7 @@
             <span>Обновить приложение</span>
         </button>
         <button type="button" id="ios-install-guide-btn" class="menu-list-btn" onclick="showIOSInstallGuide()" hidden><i class="fab fa-apple"></i> Установить на iPhone</button>
-        <a id="android-apk-download-btn" class="menu-list-btn" href="/apk-download.php" style="text-decoration:none;" download="DAGSTUDIO-PLAYER-Preview.apk"><i class="fab fa-android"></i> Скачать APK для Android</a>
+        <a id="android-apk-download-btn" class="menu-list-btn" href="/apk-download.php" style="text-decoration:none;" download="Khaib-Player.apk"><i class="fab fa-android"></i> Скачать APK для Android</a>
         <button type="button" class="menu-list-btn" onclick="openCacheDashboard()"><i class="fas fa-hard-drive"></i> Кэш и офлайн-хранилище</button>
         <button type="button" class="menu-list-btn" onclick="openPlayerDiagnostics()"><i class="fas fa-chart-line"></i> Проверка звука и сети</button>
         <button type="button" class="menu-list-btn" id="queue-menu-btn" onclick="openPlaybackQueue()"><i class="fas fa-list-ol"></i> Очередь воспроизведения <span id="queue-count"></span></button>
@@ -365,7 +366,7 @@
     <div class="playlist-editor-shell">
         <header class="playlist-editor-header">
             <button type="button" class="playlist-editor-back" onclick="closeModal('track-manager-modal')" aria-label="Назад к плейлистам"><i class="fas fa-arrow-left"></i><span>Назад</span></button>
-            <div><span class="studio-drawer-eyebrow">ВАША МУЗЫКА · DAGSTUDIO</span><h2>Редактор плейлиста</h2></div>
+            <div><span class="studio-drawer-eyebrow">ВАША МУЗЫКА · KHAIB</span><h2>Редактор плейлиста</h2></div>
             <button type="button" class="playlist-editor-done" onclick="closeModal('track-manager-modal')"><i class="fas fa-check"></i> Готово</button>
         </header>
         <div class="playlist-editor-columns">
@@ -415,7 +416,7 @@
         <button type="button" class="modal-close" onclick="closeModal('equalizer-modal')" aria-label="Закрыть эквалайзер">&times;</button>
         <div class="eq-head">
             <div>
-                <div class="eq-kicker">DAGSTUDIO SOUND</div>
+                <div class="eq-kicker">KHAIB SOUND</div>
                 <h3 class="modal-title eq-title">ЭКВАЛАЙЗЕР</h3>
             </div>
             <button id="eq-power-btn" class="eq-power-btn" type="button" onclick="toggleEqualizerPower()" aria-pressed="true">

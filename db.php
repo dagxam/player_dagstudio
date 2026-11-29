@@ -22,7 +22,7 @@ try {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT NOT NULL UNIQUE,
         password TEXT NOT NULL,
-        theme TEXT DEFAULT 'brown'
+        theme TEXT DEFAULT 'khaib'
     )");
     
     $pdo->exec("CREATE TABLE IF NOT EXISTS playlists (

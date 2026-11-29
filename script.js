@@ -571,7 +571,7 @@ window.manualUpdateApplication = async function() {
                 });
             } else {
                 setManualUpdateButtonState('is-current', 'Установлена последняя версия');
-                showNotification('У вас уже установлена последняя версия DAGSTUDIO PLAYER.');
+                showNotification('У вас уже установлена последняя версия Khaib Player.');
                 setTimeout(function() {
                     setManualUpdateButtonState('', 'Обновить приложение');
                 }, 2600);
@@ -791,7 +791,7 @@ async function findAvailableAppUpdate() {
                     kind: 'ota',
                     key: 'ota:' + meta.version,
                     version: 'OTA ' + meta.version,
-                    message: 'Доступно обновление поиска и интерфейса. Скачаем его внутри DAGSTUDIO PLAYER; плейлисты и настройки останутся.'
+                    message: 'Доступно обновление интерфейса Khaib Player; плейлисты и настройки останутся.'
                 };
             }
         }
@@ -941,7 +941,7 @@ async function offerNativeUpdateOnLaunch(force = false) {
 let serviceWorkerRegistrationPromise = Promise.resolve(null);
 if (!IS_NATIVE_APP && 'serviceWorker' in navigator) {
     serviceWorkerRegistrationPromise = navigator.serviceWorker
-            .register('/sw.js?v=2411', { scope: '/', updateViaCache: 'none' })
+            .register('/sw.js?v=2412', { scope: '/', updateViaCache: 'none' })
         .then(function(registration) {
             registration.update().catch(function() {});
             return registration;
@@ -1075,6 +1075,7 @@ window.skipCounter = 0; // Для предотвращения бесконеч�
 const SEARCH_HISTORY_KEY = 'dag_search_history';
 
 const colorThemes = {
+    khaib: {main:'#B77380',dark:'#673E49',rgb:'183, 115, 128',img:'images/cover.png'},
     rainbow:{main:'#c06cdb',dark:'#733d8d',rgb:'192, 108, 219',img:'images/cover.png'},
     brown: { main: '#C06C42', dark: '#8a4b2c', rgb: '192, 108, 66', img: 'images/cover.png' }, 
     red:   { main: '#D32F2F', dark: '#B71C1C', rgb: '211, 47, 47', img: 'images/r.png' },
@@ -2477,7 +2478,7 @@ function getOfflineCachedTracks() {
         )
         .map(entry => ({
             title: entry.title || 'Сохранённый трек',
-            artist: entry.artist || 'DAGSTUDIO',
+            artist: entry.artist || 'Khaib Player',
             url: entry.url,
             thumb: entry.thumb || '',
             source: entry.source || 'OFFLINE',
@@ -3473,7 +3474,7 @@ async function testMusicSourceHealth() {
     } finally { if(button) button.disabled=false; }
 }
 function copyPlayerDiagnostics() {
-    const content=['DAGSTUDIO PLAYER diagnostics',
+    const content=['Khaib Player diagnostics',
         document.getElementById('diagnostics-info')?.textContent || '',
         document.getElementById('source-health-info')?.textContent || '',
         document.getElementById('connectivity-check-info')?.textContent || '',
@@ -4684,7 +4685,7 @@ function offlineCandidateTracks(){
     const index=readNativeAudioIndex(),owner=currentCacheOwner();
     if(IS_NATIVE_APP)for(const row of Object.values(index)){
         if(row?.path&&(!Array.isArray(row.owners)||row.owners.includes(owner)))
-            add({title:row.title||'Сохранённая песня',artist:row.artist||'DAGSTUDIO',
+            add({title:row.title||'Сохранённая песня',artist:row.artist||'Khaib Player',
                 url:row.url,source:row.source||'',thumb:row.thumb||''});
     }
     for(const item of offlineCatalogRead())add(item);
@@ -4890,7 +4891,7 @@ async function playTrack(index, options = {}) {
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: track.title,
                 artist: track.artist,
-                album: 'DAGSTUDIO',
+                album: 'Khaib Player',
                 artwork: [{ src: playlistCoverUrl(playlists.find(pl=>String(pl.id)===String(playbackTab))?.cover)
                     || track.thumb || 'images/faviconch.png' }]
             });
@@ -5030,7 +5031,7 @@ function syncCarNativeMedia(playing) {
     const media = window.DAG_NATIVE_BRIDGE?.media;
     if (!IS_NATIVE_APP || !media || typeof media.update !== 'function') return;
     const track = playbackPlaylist[currentIndex];
-    media.update({playing: !!playing, title: track?.title || 'DAGSTUDIO PLAYER',
+    media.update({playing: !!playing, title: track?.title || 'Khaib Player',
         artist: track?.artist || ''}).catch(function(error) {
         console.warn('Android media service unavailable:', error);
     });
@@ -8505,7 +8506,7 @@ async function handleAuth() {
             window.DAG_PROFILE_SYNC?.start(currentUser).catch(()=>{});
             await loadUserData();
             showNotification(action === 'register'
-                ? 'Аккаунт создан. Вы вошли в DAGSTUDIO PLAYER.'
+                ? 'Аккаунт создан. Вы вошли в Khaib Player.'
                 : 'Добро пожаловать, ' + currentUser + '!');
             return;
         }
@@ -8562,7 +8563,7 @@ function blendThemeColors(base, tint, intensity) {
     return rgbHex(first.map((v, i) => v * (1 - intensity) + second[i] * intensity));
 }
 function applyThemePalette(themeName) {
-    const theme = colorThemes[themeName] || colorThemes.brown;
+    const theme = colorThemes[themeName] || colorThemes.khaib;
     const root = document.documentElement;
     const main = theme.main;
     const bright = blendThemeColors(main, '#ffffff', .36);
@@ -8715,6 +8716,7 @@ async function synchronizeProfileTheme(force=false) {
     finally {if(remoteThemeCheckInFlight===promise) remoteThemeCheckInFlight=null;}
 }
 function setTheme(themeName, save = true) {
+    if(themeName === 'brown') themeName = 'khaib';
     if(!colorThemes[themeName]) return;
     const t = colorThemes[themeName]; const root = document.documentElement;
     applyThemePalette(themeName);
@@ -8743,7 +8745,11 @@ function setTheme(themeName, save = true) {
     });
 }
 
-function loadTheme() { const saved = localStorage.getItem('dag_theme') || 'brown'; setTheme(saved, false); }
+function loadTheme() {
+    const marker = 'khaib_brand_applied_v1';
+    if(localStorage.getItem(marker) !== '1') {localStorage.setItem(marker,'1');localStorage.setItem('dag_theme','khaib');}
+    setTheme(localStorage.getItem('dag_theme') || 'khaib', false);
+}
 
 loadTheme();
 
