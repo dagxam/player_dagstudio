@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 500" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+  <stop stop-color="#1b151b"/><stop offset=".52" stop-color="#352029"/><stop offset="1" stop-color="#130f16"/>
+ </linearGradient>
+ <linearGradient id="wave" x1="0" x2="1" y1="0" y2="0">
+  <stop stop-color="#a75c69" stop-opacity="0"/><stop offset=".45" stop-color="#c1818d" stop-opacity=".54"/>
+  <stop offset="1" stop-color="#8d4b59" stop-opacity=".1"/>
+ </linearGradient>
+ <radialGradient id="halo"><stop stop-color="#b26d7e" stop-opacity=".36"/><stop offset="1" stop-color="#b26d7e" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1500" height="500" fill="url(#bg)"/>
+<ellipse cx="1140" cy="220" rx="480" ry="410" fill="url(#halo)"/>
+<path d="M-60 334C136 259 255 283 401 333S697 398 909 305 1249 218 1560 266L1560 530H-60z" fill="#713645" fill-opacity=".18"/>
+<path d="M-40 365C155 276 287 332 425 372 610 425 726 354 889 296c210-75 374-60 650 53" stroke="url(#wave)" stroke-width="30" fill="none" stroke-linecap="round"/>
+<path d="M-70 403C136 313 283 383 433 413S720 364 890 323C1166 256 1378 339 1570 296" stroke="#e7a6ae" stroke-opacity=".21" stroke-width="4" fill="none"/>
+<path d="M-40 456C170 393 280 446 457 463S722 422 901 389C1206 329 1356 414 1550 385" stroke="#d88593" stroke-opacity=".11" stroke-width="62" fill="none"/>
+<!-- Sophisticated monochrome over-ear headset silhouette, decorative only -->
+<g opacity=".72" transform="translate(1070,44)">
+ <path d="M58 278V192C58 32 285-3 321 164L331 276" stroke="#1e181f" stroke-width="67" fill="none" stroke-linecap="round"/>
+ <path d="M58 278V192C58 32 285-3 321 164L331 276" stroke="#c0808c" stroke-opacity=".64" stroke-width="15" fill="none" stroke-linecap="round"/>
+ <rect x="14" y="238" width="87" height="150" rx="37" fill="#100f14" stroke="#c58793" stroke-opacity=".6" stroke-width="9" transform="rotate(-8 60 310)"/>
+ <rect x="292" y="234" width="86" height="155" rx="37" fill="#141118" stroke="#d79da7" stroke-opacity=".7" stroke-width="9" transform="rotate(7 330 311)"/>
+ <path d="M104 376Q180 410 281 368" stroke="#b27480" stroke-opacity=".4" stroke-width="6" fill="none"/>
+ </g>
+</svg>
