@@ -21,7 +21,7 @@ jobs:
         run: |
           python - <<'PY'
           import json,urllib.request,urllib.error,urllib.parse
-          endpoint='https://pl.dagstudio.ru/hitmos-api.php?q=Miyagi&page=1'
+          endpoint='https://pl.khaib.ru/hitmos-api.php?q=Miyagi&page=1'
           req=urllib.request.Request(endpoint,headers={'Accept':'application/json','Cache-Control':'no-cache'},method='GET')
           try:
               with urllib.request.urlopen(req,timeout=30) as r:
@@ -58,7 +58,7 @@ jobs:
                             'type',e.headers.get('Content-Type',''))
                   except Exception as e:
                       print('HITMOS_DIRECT_AUDIO',method,'error',type(e).__name__,str(e)[:160])
-              proxy='https://pl.dagstudio.ru/proxy.php?'+urllib.parse.urlencode({'url':url,'source':'hitmos'})
+              proxy='https://pl.khaib.ru/proxy.php?'+urllib.parse.urlencode({'url':url,'source':'hitmos'})
               try:
                   req=urllib.request.Request(proxy,method='GET',
                       headers={'Range':'bytes=0-2047','Accept':'audio/*;q=0.9,*/*;q=0.1'})

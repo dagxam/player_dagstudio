@@ -24,7 +24,7 @@ let playheadEvents = 0;
 let metadataEvents = 0;
 audio.addEventListener('timeupdate',()=>playheadEvents++);
 audio.addEventListener('durationchange',()=>metadataEvents++);
-audio.src='https://pl.dagstudio.ru/proxy.php?url=demo';
+audio.src='https://pl.khaib.ru/proxy.php?url=demo';
 await audio.play();
 const event=new Event('dag-native-audio-status');
 event.detail={hasSource:true,state:'ready',playing:true,durationMs:240000,
@@ -63,7 +63,7 @@ const earlyAudio=new window.DAGNativeAudioAdapter();
 let endedEvents=0, prematureEvents=0;
 earlyAudio.addEventListener('ended',()=>endedEvents++);
 earlyAudio.addEventListener('prematureend',()=>prematureEvents++);
-earlyAudio.src='https://pl.dagstudio.ru/proxy.php?url=short';
+earlyAudio.src='https://pl.khaib.ru/proxy.php?url=short';
 await earlyAudio.play();
 const cut=new Event('dag-native-audio-status');
 cut.detail={hasSource:true,state:'ended',playing:false,durationMs:220000,
@@ -75,7 +75,7 @@ assert.equal(earlyAudio.ended,false);
 const completed=new window.DAGNativeAudioAdapter();
 let normalEnd=0;
 completed.addEventListener('ended',()=>normalEnd++);
-completed.src='https://pl.dagstudio.ru/proxy.php?url=complete';
+completed.src='https://pl.khaib.ru/proxy.php?url=complete';
 await completed.play();
 // Simulate a real song that has already played beyond the startup window.
 completed._loadedAt = Date.now()-240000;
@@ -90,7 +90,7 @@ const stale = new window.DAGNativeAudioAdapter();
 let staleEnded = 0, staleRecovered = 0;
 stale.addEventListener('ended',()=>staleEnded++);
 stale.addEventListener('prematureend',()=>staleRecovered++);
-stale.src='https://pl.dagstudio.ru/proxy.php?url=new-track';
+stale.src='https://pl.khaib.ru/proxy.php?url=new-track';
 await stale.play();
 const previousTrackStatus=new Event('dag-native-audio-status');
 previousTrackStatus.detail={hasSource:true,state:'ended',playing:false,
@@ -100,7 +100,7 @@ assert.equal(staleEnded,0,'stale previous-track status cannot skip fresh track')
 assert.equal(staleRecovered,1);
 console.log('MEDIA3_STALE_END_IGNORED_OK');
 const guarded=new window.DAGNativeAudioAdapter();
-guarded.src='https://pl.dagstudio.ru/proxy.php?url=guarded';
+guarded.src='https://pl.khaib.ru/proxy.php?url=guarded';
 await guarded.play();
 let leaks=0, errors=0;
 guarded.addEventListener('ended',()=>leaks++);
@@ -122,7 +122,7 @@ const unknown=new window.DAGNativeAudioAdapter();
 let early=0, finished=0;
 unknown.addEventListener('prematureend',()=>early++);
 unknown.addEventListener('ended',()=>finished++);
-unknown.src='https://pl.dagstudio.ru/proxy.php?url=unknown';
+unknown.src='https://pl.khaib.ru/proxy.php?url=unknown';
 await unknown.play();unknown._loadedAt=Date.now()-90000;
 const withoutDuration=new Event('dag-native-audio-status');
 withoutDuration.detail={hasSource:true,requestId:unknown._requestId,state:'ended',playing:false,durationMs:0,positionMs:24000,error:''};
@@ -133,7 +133,7 @@ console.log('MEDIA3_WEAK_NETWORK_GUARDS_OK');
 const switched=new window.DAGNativeAudioAdapter();
 let transitions=0;
 switched.addEventListener('playing',()=>transitions++);
-for (const url of ['https://pl.dagstudio.ru/uploads/a.mp3','https://pl.dagstudio.ru/uploads/b.mp3']) {
+for (const url of ['https://pl.khaib.ru/uploads/a.mp3','https://pl.khaib.ru/uploads/b.mp3']) {
   switched.src=url; await switched.play();
   const ready=new Event('dag-native-audio-status');
   ready.detail={hasSource:true,requestId:switched._requestId,state:'ready',playing:true,positionMs:3000,durationMs:200000,bufferedPositionMs:90000,error:''};
@@ -143,7 +143,7 @@ assert.equal(transitions,2,'each new track must emit playing even after a previo
 console.log('MEDIA3_TRACK_TRANSITIONS_OK');
 
 const resumed=new window.DAGNativeAudioAdapter();
-resumed.src='https://pl.dagstudio.ru/uploads/resume.mp3';
+resumed.src='https://pl.khaib.ru/uploads/resume.mp3';
 resumed.currentTime=42.5;
 await resumed.play();
 assert.equal(sent[sent.length-1].positionMs,42500,'Media3 begins at saved position, not byte zero');
@@ -152,14 +152,14 @@ console.log('MEDIA3_RESUME_INITIAL_POSITION_OK');
 
 // Native status must carry verified listening completion across WebView throttling.
 const cacheReady=new window.DAGNativeAudioAdapter();
-cacheReady.src='https://pl.dagstudio.ru/uploads/finished.mp3';
+cacheReady.src='https://pl.khaib.ru/uploads/finished.mp3';
 await cacheReady.play();
 const fullStatus=new Event('dag-native-audio-status');
 fullStatus.detail={hasSource:true,requestId:cacheReady._requestId,state:'ready',
   playing:true,durationMs:240000,positionMs:239000,bufferedPositionMs:240000,fullyHeard:true,error:''};
 window.dispatchEvent(fullStatus);
 assert.equal(cacheReady.fullyHeard,true);
-cacheReady.src='https://pl.dagstudio.ru/uploads/fresh.mp3';
+cacheReady.src='https://pl.khaib.ru/uploads/fresh.mp3';
 assert.equal(cacheReady.fullyHeard,false,'new song must not inherit prior listen status');
 assert.match(javaEngine,/copyFullyCachedAudio\(/);
 console.log('MEDIA3_COMPLETE_AUDIO_OFFLINE_REUSE_OK');

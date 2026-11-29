@@ -13,7 +13,7 @@ try{
     const page=await browser.newPage();
     await page.setViewport(viewport);
     const faults=[];page.on('pageerror',err=>faults.push(err.message));
-    const response=await page.goto((process.env.PLAYER_URL||'https://pl.dagstudio.ru/')+
+    const response=await page.goto((process.env.PLAYER_URL||'https://pl.khaib.ru/')+
       '?visualizer-smoke='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
     await page.waitForFunction(()=>!!document.querySelector('.main-container.vision-ui')&&
       document.querySelectorAll('[data-viz-palette]').length===9,{

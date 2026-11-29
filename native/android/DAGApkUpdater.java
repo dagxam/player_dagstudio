@@ -27,8 +27,8 @@ import org.json.JSONObject;
 
 /** Verified HTTPS APK updater, with explicit Android install confirmation. */
 final class DAGApkUpdater {
-    private static final String META = "https://pl.dagstudio.ru/apk/DAGSTUDIO-PLAYER-native-version.json";
-    private static final String PREFIX = "https://pl.dagstudio.ru/apk/DAGSTUDIO-PLAYER-Preview-";
+    private static final String META = "https://pl.khaib.ru/apk/DAGSTUDIO-PLAYER-native-version.json";
+    private static final String PREFIX = "https://pl.khaib.ru/apk/DAGSTUDIO-PLAYER-Preview-";
     private static final String GITHUB_META =
         "https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-native-version.json";
     private static final String GITHUB_APK =

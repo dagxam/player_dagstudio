@@ -151,9 +151,9 @@
         <h3 class="modal-title" id="ios-install-title">На экран iPhone</h3>
         <p>Как приложение — без IPA и без App Store.</p></div>
     </div>
-    <p id="ios-install-other-browser" class="ios-install-other-browser" hidden>Для простого и надёжного способа открой pl.dagstudio.ru в Safari на iPhone.</p>
+    <p id="ios-install-other-browser" class="ios-install-other-browser" hidden>Для простого и надёжного способа открой pl.khaib.ru в Safari на iPhone.</p>
     <div class="ios-install-steps">
-      <div class="ios-install-step"><b>1</b><span><strong>Открой pl.dagstudio.ru в Safari</strong><small>На своём iPhone или iPad.</small></span></div>
+      <div class="ios-install-step"><b>1</b><span><strong>Открой pl.khaib.ru в Safari</strong><small>На своём iPhone или iPad.</small></span></div>
       <div class="ios-install-step"><b>2</b><span><strong>Нажми «Поделиться» <i class="fas fa-arrow-up-from-bracket"></i></strong><small>Квадрат со стрелкой в панели Safari.</small></span></div>
       <div class="ios-install-step"><b>3</b><span><strong>Выбери «На экран Домой»</strong><small>При необходимости прокрути список. Затем «Добавить».</small></span></div>
     </div>

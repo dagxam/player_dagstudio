@@ -117,11 +117,11 @@ const audioCache = {
     let expectedBytes = 0;
     try {
       try {
-        // On CC3 FileTransfer resolves pl.dagstudio.ru via broken Android DNS.
+        // On CC3 FileTransfer resolves pl.khaib.ru via broken Android DNS.
         // Download complete audio via the same verified HTTPS transport as Media3.
         const official = new URL(url);
         const nativeAudio = hasAndroidMedia3 &&
-          official.protocol === 'https:' && official.hostname === 'pl.dagstudio.ru' &&
+          official.protocol === 'https:' && official.hostname === 'pl.khaib.ru' &&
           (!official.port || official.port === '443') &&
           (official.pathname === '/proxy.php' || official.pathname.startsWith('/uploads/'));
         if (nativeAudio) {
@@ -258,7 +258,7 @@ function ownServerRequest(options) {
   const method=String(options?.method || 'GET').toUpperCase();
   let url;
   try {url=new URL(String(options?.url || ''));} catch(e) {return false;}
-  if(url.protocol!=='https:' || url.hostname!=='pl.dagstudio.ru' ||
+  if(url.protocol!=='https:' || url.hostname!=='pl.khaib.ru' ||
      url.port || url.username || url.password) return false;
   if(method==='GET') return url.pathname==='/ota-bridge.php' ||
     url.pathname==='/deploy-version.txt';
@@ -373,7 +373,7 @@ window.DAG_NATIVE_BRIDGE = {
     const url = String(options?.url || '');
     // On car head units prefer Android ACTION_VIEW to Custom Tabs for the
     // official first-party APK attachment. All other URLs use Browser.open.
-    if (hasAndroidMedia3 && url === 'https://pl.dagstudio.ru/apk-download.php') {
+    if (hasAndroidMedia3 && url === 'https://pl.khaib.ru/apk-download.php') {
       try { return await DAGCarMode.openApkDownload(); }
       catch (error) { console.warn('System browser APK fallback:', error); }
     }

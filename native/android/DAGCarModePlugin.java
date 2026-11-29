@@ -83,7 +83,7 @@ public class DAGCarModePlugin extends Plugin {
         try {
             Uri uri = Uri.parse(url);
             if ("https".equalsIgnoreCase(uri.getScheme()))
-                return "pl.dagstudio.ru".equalsIgnoreCase(uri.getHost());
+                return "pl.khaib.ru".equalsIgnoreCase(uri.getHost());
             if ("file".equalsIgnoreCase(uri.getScheme())) {
                 File file = new File(uri.getPath()).getCanonicalFile();
                 File data = getContext().getDataDir().getCanonicalFile();
@@ -475,7 +475,7 @@ public class DAGCarModePlugin extends Plugin {
         activity.runOnUiThread(() -> {
             try {
                 Intent intent = new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://pl.dagstudio.ru/apk-download.php"));
+                    Uri.parse("https://pl.khaib.ru/apk-download.php"));
                 intent.addCategory(Intent.CATEGORY_BROWSABLE);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 activity.startActivity(intent);

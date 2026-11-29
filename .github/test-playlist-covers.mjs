@@ -19,10 +19,10 @@ const getCoverUrl = sourceBetween(js, 'function playlistCoverUrl(value)', 'funct
 const getArtwork = sourceBetween(showcase, 'function trackArtworkSource(track)', 'let currentArtworkSource=');
 const makeContext = native => ({
   IS_NATIVE_APP: native,
-  appServerUrl: path => 'https://pl.dagstudio.ru' + path,
+  appServerUrl: path => 'https://pl.khaib.ru' + path,
   URL,
-  location: { origin: 'https://pl.dagstudio.ru' },
-  document: { baseURI: 'https://pl.dagstudio.ru/' },
+  location: { origin: 'https://pl.khaib.ru' },
+  document: { baseURI: 'https://pl.khaib.ru/' },
   playbackTab: 42,
   playlists: [{ id: 42, cover: 'images/playlist-covers/' + 'a'.repeat(32) + '.webp' }],
   placeholderArtwork: /^\/images\/(?:cover|faviconch)\.png$/i
@@ -31,10 +31,10 @@ const makeContext = native => ({
 for (const native of [false, true]) {
   const ctx = makeContext(native);
   runInNewContext(getCoverUrl + '\n' + getArtwork, ctx);
-  const expected = (native ? 'https://pl.dagstudio.ru' : '') + '/images/playlist-covers/' + 'a'.repeat(32) + '.webp';
+  const expected = (native ? 'https://pl.khaib.ru' : '') + '/images/playlist-covers/' + 'a'.repeat(32) + '.webp';
   assert.equal(ctx.playlistCoverUrl(ctx.playlists[0].cover), expected);
   assert.equal(ctx.trackArtworkSource({ thumb: 'https://example.com/song.jpg' }),
-    'https://pl.dagstudio.ru/images/playlist-covers/' + 'a'.repeat(32) + '.webp');
+    'https://pl.khaib.ru/images/playlist-covers/' + 'a'.repeat(32) + '.webp');
 
   ctx.playbackTab = 'wave';
   assert.equal(ctx.trackArtworkSource({ thumb: 'https://example.com/song.jpg' }), 'https://example.com/song.jpg');

@@ -45,7 +45,7 @@ jobs:
           for attempt in $(seq 1 36); do
             ACTUAL="$(curl --fail --silent --show-error --location --max-time 10 \
               -H 'Cache-Control: no-cache' \
-              "https://pl.dagstudio.ru/deploy-$EXPECTED.txt" || true)"
+              "https://pl.khaib.ru/deploy-$EXPECTED.txt" || true)"
             if [ "$ACTUAL" = "$EXPECTED" ]; then
               echo "Production verified at $EXPECTED"
               exit 0
@@ -56,21 +56,21 @@ jobs:
           exit 1
       - name: Test visualizer palettes and transparent background on Android screens
         env:
-          PLAYER_URL: https://pl.dagstudio.ru/
+          PLAYER_URL: https://pl.khaib.ru/
         run: node .github/live-visualizer-settings.mjs
       - name: Test download and add-to-playlist across all music screens
         env:
-          PLAYER_URL: https://pl.dagstudio.ru/
+          PLAYER_URL: https://pl.khaib.ru/
         run: node .github/live-song-actions.mjs
       - name: Test My Wave Home text and controls fit Android screens
         env:
-          PLAYER_URL: https://pl.dagstudio.ru/
+          PLAYER_URL: https://pl.khaib.ru/
         run: node .github/live-android-home-hero.mjs
       - name: Test brand player stays visible across sidebar collapse
         env:
-          PLAYER_URL: https://pl.dagstudio.ru/
+          PLAYER_URL: https://pl.khaib.ru/
         run: node .github/live-sidebar-player.mjs
       - name: Test Wave autoplay and desktop/mobile/car layout
         env:
-          PLAYER_URL: https://pl.dagstudio.ru/
+          PLAYER_URL: https://pl.khaib.ru/
         run: node .github/live-wave-autoplay.mjs

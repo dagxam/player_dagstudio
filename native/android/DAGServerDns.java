@@ -14,13 +14,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import okhttp3.Dns;
 
 /**
- * First-party HTTPS DNS recovery. Resolve pl.dagstudio.ru to an initial known
+ * First-party HTTPS DNS recovery. Resolve pl.khaib.ru to an initial known
  * address immediately, while refreshing the system DNS in the background.
  * The URL never changes: OkHttp still verifies the certificate, SNI and
- * hostname of pl.dagstudio.ru for every IP (including newly discovered IPs).
+ * hostname of pl.khaib.ru for every IP (including newly discovered IPs).
  */
 public final class DAGServerDns implements Dns {
-    public static final String HOST = "pl.dagstudio.ru";
+    public static final String HOST = "pl.khaib.ru";
     public static final String FALLBACK_IP = "188.127.241.85";
     private static final long SUCCESS_TTL_MS = 5 * 60 * 1000L;
     private static final long RETRY_TTL_MS = 30 * 1000L;

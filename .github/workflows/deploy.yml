@@ -1,4 +1,4 @@
-name: Deploy pl.dagstudio.ru
+name: Deploy pl.khaib.ru
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
       FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
       # Document root поддомена на текущем хостинге.
-      FTP_SERVER_DIR: /www/pl.dagstudio.ru/
+      FTP_SERVER_DIR: /www/pl.khaib.ru/
 
     steps:
       - name: Checkout
@@ -68,6 +68,7 @@ jobs:
           node .github/test-collapsed-collections.mjs
           node .github/test-playlist-visual.mjs
           node .github/test-update-notifications.mjs
+          node .github/test-domain-migration.mjs
           node .github/test-pwa-offline-recovery.mjs
           node .github/test-playlist-source-recovery.mjs
           node .github/test-listen-cache.mjs
@@ -359,20 +360,20 @@ jobs:
         if: ${{ env.FTP_SERVER != '' && env.FTP_USERNAME != '' && env.FTP_PASSWORD != '' && env.FTP_SERVER_DIR != '' }}
         run: |
           # Fail over to the trusted IP but retain SNI, TLS chain and hostname verification.
-          curl() { command curl "$@" || command curl --resolve pl.dagstudio.ru:443:188.127.241.85 "$@"; }
+          curl() { command curl "$@" || command curl --resolve pl.khaib.ru:443:188.127.241.85 "$@"; }
           EXPECTED="$GITHUB_SHA"
 
-          UNIQUE_URL="https://pl.dagstudio.ru/deploy-$EXPECTED.txt"
+          UNIQUE_URL="https://pl.khaib.ru/deploy-$EXPECTED.txt"
           UNIQUE_ACTUAL="$(curl --fail --silent --show-error --location --retry 3 --retry-delay 2 --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "$UNIQUE_URL" || true)"
           if [ "$UNIQUE_ACTUAL" != "$EXPECTED" ]; then
-            echo "Unique production probe is not visible at pl.dagstudio.ru."
-            echo "FTP upload succeeded, but the configured FTP_SERVER_DIR is not the active document root for pl.dagstudio.ru, or the hosting proxy is serving a different origin."
+            echo "Unique production probe is not visible at pl.khaib.ru."
+            echo "FTP upload succeeded, but the configured FTP_SERVER_DIR is not the active document root for pl.khaib.ru, or the hosting proxy is serving a different origin."
             echo "Expected commit: $EXPECTED"
             echo "Unique probe response: $UNIQUE_ACTUAL"
             exit 1
           fi
 
-          ACTUAL="$(curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "https://pl.dagstudio.ru/deploy-version.txt?v=$EXPECTED")"
+          ACTUAL="$(curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "https://pl.khaib.ru/deploy-version.txt?v=$EXPECTED")"
           if [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "Unique probe is current, but deploy-version.txt is cached. Continuing because the uncached unique probe verified the deployment."
           fi
@@ -380,10 +381,10 @@ jobs:
           # Own adapter endpoint must be deployed and return structured JSON.
           # External access may remain blocked; that must not invalidate Muzofond.
           HITMOS_JSON="$(curl --fail --silent --show-error --location --max-time 20 \
-            "https://pl.dagstudio.ru/hitmos-api.php?q=Miyagi&page=1")"
+            "https://pl.khaib.ru/hitmos-api.php?q=Miyagi&page=1")"
           printf '%s' "$HITMOS_JSON" | python -c 'import sys,json; d=json.load(sys.stdin); assert d.get("provider")=="Hitmos.site" and d.get("status") in ("blocked","unreachable","redirect_unsupported","no_playable_tracks","candidates_found","upstream_error"); assert isinstance(d.get("data"),list); print("HITMOS_OWN_API",{"status":d["status"],"http":d["upstream_http"],"tracks":d["count"],"audio_verified":d["audio_verified"]})'
 
-          INDEX_HTML="$(curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' "https://pl.dagstudio.ru/?v=$EXPECTED")"
+          INDEX_HTML="$(curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' "https://pl.khaib.ru/?v=$EXPECTED")"
           EXPECTED_SCRIPT="$(sed -n 's/.*src="\(script\.js?v=[^"]*\)".*/\1/p' index.php | head -n 1)"
           echo "Website HTML received: ${#INDEX_HTML} bytes; expected JS: ${EXPECTED_SCRIPT:-missing}"
           test -n "$EXPECTED_SCRIPT"
@@ -413,7 +414,7 @@ jobs:
           grep -Fq "$EXPECTED_VISION_SCRIPT" <<< "$INDEX_HTML"
           for asset in studio-vision.css studio-vision.js images/vision-hero.svg; do
             curl --fail --silent --show-error --location --retry 2 --retry-delay 2 --max-time 25 \
-              "https://pl.dagstudio.ru/$asset?v=$EXPECTED" \
+              "https://pl.khaib.ru/$asset?v=$EXPECTED" \
               -o "/tmp/dag-$(basename "$asset")"
             test -s "/tmp/dag-$(basename "$asset")"
           done
@@ -424,36 +425,36 @@ jobs:
             exit 1
           fi
 
-          MANIFEST_JSON="$(curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' "https://pl.dagstudio.ru/manifest.json?v=$EXPECTED")"
+          MANIFEST_JSON="$(curl --fail --silent --show-error --location --max-time 20 -H 'Cache-Control: no-cache' "https://pl.khaib.ru/manifest.json?v=$EXPECTED")"
           echo "$MANIFEST_JSON" | python -m json.tool > /dev/null
           echo "Live PWA shell and manifest verified"
           for font in solid-900 regular-400 brands-400; do
             curl --fail --silent --show-error --location --max-time 20 \
-              "https://pl.dagstudio.ru/vendor/fontawesome/webfonts/fa-$font.woff2" \
+              "https://pl.khaib.ru/vendor/fontawesome/webfonts/fa-$font.woff2" \
               -o "/tmp/dag-font-$font.woff2"
             test "$(wc -c < "/tmp/dag-font-$font.woff2")" -gt 10000
           done
           curl --fail --silent --show-error --location --max-time 20 \
-            "https://pl.dagstudio.ru/vendor/fontawesome/css/all.min.css?v=6722" \
+            "https://pl.khaib.ru/vendor/fontawesome/css/all.min.css?v=6722" \
             -o /tmp/dag-fontawesome.css
           grep -q 'Font Awesome Free 6.7.2' /tmp/dag-fontawesome.css
           echo "Local icon fonts available without CDN"
 
-          CHECK_AUTH="$(curl --fail --silent --show-error --location --max-time 20 -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"action":"check_auth"}' "https://pl.dagstudio.ru/api.php?t=$EXPECTED")"
+          CHECK_AUTH="$(curl --fail --silent --show-error --location --max-time 20 -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"action":"check_auth"}' "https://pl.khaib.ru/api.php?t=$EXPECTED")"
           echo "CHECK_AUTH=$CHECK_AUTH"
           echo "$CHECK_AUTH" | python -c 'import sys,json; d=json.load(sys.stdin); assert "logged_in" in d'
 
-          REG_INVALID="$(curl --fail --silent --show-error --location --max-time 20 -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"action":"register","name":"ab","pass":"1"}' "https://pl.dagstudio.ru/api.php?t=$EXPECTED")"
+          REG_INVALID="$(curl --fail --silent --show-error --location --max-time 20 -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"action":"register","name":"ab","pass":"1"}' "https://pl.khaib.ru/api.php?t=$EXPECTED")"
           echo "REG_INVALID=$REG_INVALID"
           echo "$REG_INVALID" | python -c 'import sys,json; d=json.load(sys.stdin); assert "не менее 3" in d.get("error","")'
 
-          LOGIN_INVALID="$(curl --fail --silent --show-error --location --max-time 20 -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"action":"login","name":"__dagstudio_smoke_invalid__","pass":"__invalid__"}' "https://pl.dagstudio.ru/api.php?t=$EXPECTED")"
+          LOGIN_INVALID="$(curl --fail --silent --show-error --location --max-time 20 -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"action":"login","name":"__dagstudio_smoke_invalid__","pass":"__invalid__"}' "https://pl.khaib.ru/api.php?t=$EXPECTED")"
           echo "LOGIN_INVALID=$LOGIN_INVALID"
           echo "$LOGIN_INVALID" | python -c 'import sys,json; d=json.load(sys.stdin); assert "Неверный логин или пароль" in d.get("error","")'
 
           echo "Live auth API smoke checks passed"
 
-          SEARCH_JSON="$(curl --fail --silent --show-error --location --retry 2 --retry-delay 2 --max-time 40 -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"action":"search_global","query":"Miyagi","page":1}' "https://pl.dagstudio.ru/api.php?t=$EXPECTED")"
+          SEARCH_JSON="$(curl --fail --silent --show-error --location --retry 2 --retry-delay 2 --max-time 40 -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"action":"search_global","query":"Miyagi","page":1}' "https://pl.khaib.ru/api.php?t=$EXPECTED")"
           printf '%s' "$SEARCH_JSON" | python -c 'import sys,json; d=json.load(sys.stdin); assert d.get("success") is True; sources=d.get("sources") or {}; assert set(sources)=={"muzo","hitmoz"}, f"Unexpected sources: {list(sources)}"; print("LIVE_SEARCH_SOURCES", {key: {"http":v.get("http"),"matches":v.get("matching_tracks"),"ok":v.get("ok"),"error":v.get("error")} for key,v in sources.items()}); print("LIVE_SEARCH_TRACKS",len(d.get("data") or []))'
           printf '%s' "$SEARCH_JSON" | python -c 'import sys,json,urllib.parse; d=json.load(sys.stdin); rows=d.get("data") or []; by={}; [by.setdefault(str(t.get("source")),set()).add((urllib.parse.urlsplit(t.get("url") or "").hostname or "").lower()) for t in rows]; print("LIVE_AUDIO_HOSTS_BY_PROVIDER", {k: sorted(v) for k,v in by.items()})'
           AUDIO_INFO="$(printf '%s' "$SEARCH_JSON" | python -c 'import sys,json,urllib.parse; d=json.load(sys.stdin); allowed=("ru.hitmoz.org","hitmoz.org","muzofond.fm"); items=d.get("data",[]); x=next((i for i in items if i.get("url") and any((urllib.parse.urlparse(i["url"]).hostname or "").lower()==domain or (urllib.parse.urlparse(i["url"]).hostname or "").lower().endswith("."+domain) for domain in allowed)), None); assert x, "No playable whitelisted search result"; print(x["url"]+"\t"+str(x.get("source","")))')"
@@ -462,7 +463,7 @@ jobs:
           ENCODED_URL="$(python -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$AUDIO_URL")"
 
           rm -f /tmp/dag-audio.bin /tmp/dag-audio.headers
-          curl --fail --silent --show-error --location --retry 2 --retry-delay 2 --max-time 40 --range 0-2047 -D /tmp/dag-audio.headers -o /tmp/dag-audio.bin "https://pl.dagstudio.ru/proxy.php?url=$ENCODED_URL&source=$AUDIO_SOURCE&retry=0"
+          curl --fail --silent --show-error --location --retry 2 --retry-delay 2 --max-time 40 --range 0-2047 -D /tmp/dag-audio.headers -o /tmp/dag-audio.bin "https://pl.khaib.ru/proxy.php?url=$ENCODED_URL&source=$AUDIO_SOURCE&retry=0"
           test -s /tmp/dag-audio.bin
           grep -Eiq '^content-type: audio/' /tmp/dag-audio.headers
 
@@ -491,14 +492,14 @@ jobs:
         run: |
           set -e
           curl --fail --silent --show-error --location --head --retry 3 --retry-delay 3 --max-time 45 \
-            "https://pl.dagstudio.ru/apk-download.php?check=$GITHUB_SHA" -o /tmp/dag-apk-download-headers.txt
+            "https://pl.khaib.ru/apk-download.php?check=$GITHUB_SHA" -o /tmp/dag-apk-download-headers.txt
           grep -qi '^content-disposition: attachment; filename="DAGSTUDIO-PLAYER-Preview.apk"' /tmp/dag-apk-download-headers.txt
           grep -qi '^content-type: application/vnd.android.package-archive' /tmp/dag-apk-download-headers.txt
           BYTES="$(awk 'tolower($1)=="content-length:" {gsub("\r","",$2); print $2}' /tmp/dag-apk-download-headers.txt | tail -n 1)"
           test "${BYTES:-0}" -gt 1000000
           curl --fail --silent --show-error --location --range 0-63 --retry 2 --max-time 45 \
             -D /tmp/dag-apk-range-headers.txt \
-            "https://pl.dagstudio.ru/apk-download.php?range-check=$GITHUB_SHA" \
+            "https://pl.khaib.ru/apk-download.php?range-check=$GITHUB_SHA" \
             -o /tmp/dag-apk-first64.bin
           test "$(wc -c < /tmp/dag-apk-first64.bin)" -eq 64
           grep -Eq '^HTTP/[0-9.]+ 206' /tmp/dag-apk-range-headers.txt

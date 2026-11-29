@@ -4,7 +4,7 @@
 
 ## Адрес
 
-GET https://pl.dagstudio.ru/hitmos-api.php?q=Miyagi&page=1
+GET https://pl.khaib.ru/hitmos-api.php?q=Miyagi&page=1
 
 Также доступен POST с JSON вида {"q":"Miyagi","page":1}.
 

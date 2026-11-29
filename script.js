@@ -1,6 +1,6 @@
 // script.js - V2232 (web + Capacitor native shell)
 
-const DAG_SERVER_ORIGIN = 'https://pl.dagstudio.ru';
+const DAG_SERVER_ORIGIN = 'https://pl.khaib.ru';
 const NATIVE_SESSION_KEY = 'dag_native_session';
 const IS_NATIVE_APP = window.DAG_NATIVE_APP === true ||
     (!!window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() !== 'web');
@@ -95,12 +95,12 @@ async function nativeHttpRequest(options) {
 }
 
 const NATIVE_UPDATE_META_URL =
-    'https://pl.dagstudio.ru/ota-bridge.php';
+    'https://pl.khaib.ru/ota-bridge.php';
 const NATIVE_UPDATE_BACKUP_META_URL =
     'https://github.com/dagxam/player_dagstudio/releases/download/android-web/DAGSTUDIO-PLAYER-web-version.json';
 // The first-party APK mirror can lag behind if FTP deployment fails.
 // The signed Preview release is published and SHA-verified independently.
-const ANDROID_APK_DOWNLOAD_URL = 'https://pl.dagstudio.ru/apk-download.php';
+const ANDROID_APK_DOWNLOAD_URL = 'https://pl.khaib.ru/apk-download.php';
 const ANDROID_APK_FALLBACK_URL = 'https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-Preview.apk';
 // Release 2320: low-bandwidth radio and compact mobile library.
 const WEB_BUILD_LABEL = '2393';
@@ -1503,7 +1503,7 @@ function buildProxyUrl(trackOrUrl, options = {}) {
     const resolvedUrl = resolveMediaUrl(track.url);
     if (!resolvedUrl) return '';
 
-    // Файлы, загруженные самим пользователем на pl.dagstudio.ru,
+    // Файлы, загруженные самим пользователем на pl.khaib.ru,
     // в нативном приложении можно воспроизводить напрямую.
     if (isDagServerMedia(resolvedUrl)) return resolvedUrl;
 
@@ -2706,7 +2706,7 @@ function showInstallHelpForCurrentBrowser() {
     } else if (info.androidWebView) {
         help.innerHTML =
             '<b>Встроенный браузер Android / WebView не даёт сайту системный install prompt.</b><br><br>' +
-            'Откройте pl.dagstudio.ru в Chrome, Edge, Яндекс Браузере или Samsung Internet.';
+            'Откройте pl.khaib.ru в Chrome, Edge, Яндекс Браузере или Samsung Internet.';
     } else if (info.safari && info.mac) {
         help.innerHTML = 'В Safari выберите <b>Файл → Добавить в Dock</b>.';
     } else if (info.firefox && (info.windows || info.mac || info.linux)) {
@@ -2908,15 +2908,15 @@ async function api(action, data = {}) {
                 error_code: 'timeout' };
         }
         if (isDnsResolutionFailure(e)) {
-            return { error: 'Ошибка DNS: магнитола не может определить адрес pl.dagstudio.ru.',
+            return { error: 'Ошибка DNS: магнитола не может определить адрес pl.khaib.ru.',
                 error_code: 'dns' };
         }
         if (/SSL|certificate|CERT_/i.test(detail)) {
-            return { error: 'Ошибка защищённого соединения с pl.dagstudio.ru.',
+            return { error: 'Ошибка защищённого соединения с pl.khaib.ru.',
                 error_code: 'tls' };
         }
         if (/timeout|timed out/i.test(detail)) {
-            return { error: 'Сервер pl.dagstudio.ru не ответил вовремя.', error_code: 'timeout' };
+            return { error: 'Сервер pl.khaib.ru не ответил вовремя.', error_code: 'timeout' };
         }
         return { error: explainConnectionFailure(e), error_code: 'network' };
     }

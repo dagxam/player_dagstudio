@@ -4,7 +4,7 @@
 // metadata readable from the app origin (https://localhost) with strict CORS.
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $allowed = ['https://localhost', 'capacitor://localhost', 'ionic://localhost',
-    'https://pl.dagstudio.ru', 'http://localhost'];
+    'https://pl.khaib.ru', 'http://localhost'];
 if (in_array($origin, $allowed, true)) {
     header('Access-Control-Allow-Origin: '.$origin);
     header('Vary: Origin');

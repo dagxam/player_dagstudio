@@ -78,10 +78,10 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --location --max-time 35 --retry 2 --retry-delay 2 \
-            --resolve pl.dagstudio.ru:443:188.127.241.85 \
+            --resolve pl.khaib.ru:443:188.127.241.85 \
             -H 'Content-Type: application/json' \
             --data '{"action":"search_global","query":"Miyagi","page":1,"network":"weak"}' \
-            https://pl.dagstudio.ru/api.php -o /tmp/dag-pinned-api.json
+            https://pl.khaib.ru/api.php -o /tmp/dag-pinned-api.json
           python - <<'PY'
           import json
           payload=json.load(open('/tmp/dag-pinned-api.json'))
@@ -157,6 +157,7 @@ jobs:
           node .github/test-collapsed-collections.mjs
           node .github/test-playlist-visual.mjs
           node .github/test-update-notifications.mjs
+          node .github/test-domain-migration.mjs
           node .github/test-pwa-offline-recovery.mjs
           node .github/test-playlist-source-recovery.mjs
 
@@ -353,7 +354,7 @@ jobs:
           payload={
             "version":version+"-preview",
             "version_code":int(code),
-            "url":"https://pl.dagstudio.ru/apk/"+name,
+            "url":"https://pl.khaib.ru/apk/"+name,
             "sha256":hashlib.sha256(pathlib.Path("apk-publish",name).read_bytes()).hexdigest(),
             "signer_sha256":os.environ["DAG_NATIVE_SIGNER_SHA"],
             "commit":commit
@@ -373,7 +374,7 @@ jobs:
           protocol: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
           port: ${{ secrets.FTP_PORT || 21 }}
           local-dir: ./apk-publish/
-          server-dir: /www/pl.dagstudio.ru/apk/
+          server-dir: /www/pl.khaib.ru/apk/
           timeout: 180000
 
       - name: Retry APK mirror upload after transient FTP timeout
@@ -388,7 +389,7 @@ jobs:
           protocol: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
           port: ${{ secrets.FTP_PORT || 21 }}
           local-dir: ./apk-publish/
-          server-dir: /www/pl.dagstudio.ru/apk/
+          server-dir: /www/pl.khaib.ru/apk/
           timeout: 180000
 
       - name: Recover mirror via staged FTP if both Actions time out
@@ -405,27 +406,27 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --location --max-time 45 --retry 3 --retry-delay 2 \
-            --resolve pl.dagstudio.ru:443:188.127.241.85 \
-            https://pl.dagstudio.ru/apk/DAGSTUDIO-PLAYER-native-version.json \
+            --resolve pl.khaib.ru:443:188.127.241.85 \
+            https://pl.khaib.ru/apk/DAGSTUDIO-PLAYER-native-version.json \
             -o /tmp/dag-native-meta.json
           python - <<'PY'
           import json,os
           data=json.load(open('/tmp/dag-native-meta.json'))
           assert data["commit"]==os.environ["GITHUB_SHA"]
           assert data["version"]==os.environ["DAG_NATIVE_VERSION"]
-          assert data["url"].startswith("https://pl.dagstudio.ru/apk/DAGSTUDIO-PLAYER-Preview-")
+          assert data["url"].startswith("https://pl.khaib.ru/apk/DAGSTUDIO-PLAYER-Preview-")
           PY
           URL="$(python -c 'import json; print(json.load(open("/tmp/dag-native-meta.json"))["url"])')"
           curl --fail --silent --show-error --location --max-time 180 --retry 2 --retry-delay 2 \
-            --resolve pl.dagstudio.ru:443:188.127.241.85 "$URL" \
+            --resolve pl.khaib.ru:443:188.127.241.85 "$URL" \
             -o /tmp/dag-native-public.apk
           test "$(sha256sum /tmp/dag-native-public.apk | awk '{print $1}')" = \
             "$(python -c 'import json; print(json.load(open("/tmp/dag-native-meta.json"))["sha256"])')"
           unzip -t /tmp/dag-native-public.apk >/dev/null
           # The stable link is used by the public website and is checked too.
           curl --fail --silent --show-error --location --max-time 180 --retry 2 --retry-delay 2 \
-            --resolve pl.dagstudio.ru:443:188.127.241.85 \
-            https://pl.dagstudio.ru/apk/DAGSTUDIO-PLAYER-Preview.apk \
+            --resolve pl.khaib.ru:443:188.127.241.85 \
+            https://pl.khaib.ru/apk/DAGSTUDIO-PLAYER-Preview.apk \
             -o /tmp/dag-native-latest.apk
           cmp /tmp/dag-native-public.apk /tmp/dag-native-latest.apk
           echo "NATIVE_APK_MIRROR_TLS_SHA256_OK"

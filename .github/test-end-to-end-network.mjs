@@ -19,9 +19,9 @@ const ctx={
   localStorage:{getItem:()=>'',setItem:()=>{},removeItem:()=>{}},
   nativeSessionToken:()=>'',
   nativeApiReachable:false,
-  appServerUrl:path=>'https://pl.dagstudio.ru'+path,
+  appServerUrl:path=>'https://pl.khaib.ru'+path,
   isWeakConnection:()=>false,
-  nativeHttpRequest:async()=>{throw new Error('Unable to resolve host "pl.dagstudio.ru": No address associated with hostname')},
+  nativeHttpRequest:async()=>{throw new Error('Unable to resolve host "pl.khaib.ru": No address associated with hostname')},
 };
 runInNewContext(code.slice(connStart,connEnd)+code.slice(endpointStart,endpointEnd)+'\nglobalThis.__api=api;',ctx);
 const failure=await ctx.__api('search_global',{query:'Miyagi'});

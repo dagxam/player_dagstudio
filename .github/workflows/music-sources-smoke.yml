@@ -59,7 +59,7 @@ jobs:
           for query in ['Miyagi','Мика Рамазанова','Кавказ']:
               payload=json.dumps({'action':'search_global','query':query,'page':1,'network':'weak',
                   'mode':'full'},ensure_ascii=False).encode()
-              req=urllib.request.Request('https://pl.dagstudio.ru/api.php',data=payload,
+              req=urllib.request.Request('https://pl.khaib.ru/api.php',data=payload,
                   headers={'Content-Type':'application/json','Accept':'application/json',
                            'User-Agent':'DAGSTUDIO-PLAYER-source-health/2.0'},
                   method='POST')

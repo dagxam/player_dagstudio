@@ -19,7 +19,7 @@ try {
   ];
   for (const viewport of viewports) {
     await page.setViewport(viewport);
-    await page.goto((process.env.PLAYER_URL||'https://pl.dagstudio.ru/')+
+    await page.goto((process.env.PLAYER_URL||'https://pl.khaib.ru/')+
       '?hero-fit='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
     await page.waitForFunction(()=>Boolean(document.querySelector('#vision-home-hero .vision-hero-copy'))&&
       Boolean(document.querySelector('.main-container.vision-ui')),

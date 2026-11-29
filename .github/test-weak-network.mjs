@@ -28,7 +28,7 @@ assert.ok(start>0&&end>start);
 let queued=[],recoveries=0,frozen=false,loaderCalls=0;
 const ctx={
  NATIVE_MEDIA3_ACTIVE:false,
- playbackPlaylist:[{url:'https://pl.dagstudio.ru/proxy.php?url=track'}],
+ playbackPlaylist:[{url:'https://pl.khaib.ru/proxy.php?url=track'}],
  currentIndex:0, mainAudio:{ended:false},playbackWanted:true,
  streamRecoveryTimer:null,currentPlaybackToken:2,
  getNetworkProfile:()=>({weak:true,veryWeak:true}),

@@ -33,7 +33,7 @@ function dagCatalogFetch(string $url): string {
         CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
         CURLOPT_ENCODING => '',
-        CURLOPT_USERAGENT => 'DAGSTUDIO-PLAYER/1.0 (https://pl.dagstudio.ru; music release metadata)',
+        CURLOPT_USERAGENT => 'DAGSTUDIO-PLAYER/1.0 (https://pl.khaib.ru; music release metadata)',
         CURLOPT_HTTPHEADER => ['Accept: application/json,application/rss+xml,application/xml,text/html;q=0.8'],
         CURLOPT_WRITEFUNCTION => static function($handle, string $chunk) use (&$buffer): int {
             if (strlen($buffer) + strlen($chunk) > 600000) return 0;

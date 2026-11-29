@@ -4,7 +4,7 @@
 // включая слабый мобильный интернет и старые WebView.
 
 $allowedOrigins = [
-    'https://pl.dagstudio.ru',
+    'https://pl.khaib.ru',
     'https://localhost',
     'capacitor://localhost',
     'ionic://localhost',

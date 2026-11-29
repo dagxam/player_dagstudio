@@ -12,7 +12,7 @@ const errors = [];
 page.on('pageerror', error => errors.push(String(error)));
 try {
   await page.setViewport({width:1400,height:900});
-  await page.goto((process.env.PLAYER_URL || 'https://pl.dagstudio.ru/') +
+  await page.goto((process.env.PLAYER_URL || 'https://pl.khaib.ru/') +
     '?sidebar-player-test=' + Date.now(), {waitUntil:'domcontentloaded',timeout:45000});
   await page.waitForFunction(() => {
     const root = document.querySelector('.main-container.studio-showcase.vision-ui');

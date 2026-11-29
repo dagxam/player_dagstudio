@@ -32,7 +32,7 @@ const ctx={
 runInNewContext(bridge.slice(a,b)+
  '\nglobalThis.test={nativeHttpWithBrowserFallback,safeWebviewRead};',ctx);
 const run=ctx.test.nativeHttpWithBrowserFallback;
-const opts={url:'https://pl.dagstudio.ru/api.php?t=1',method:'POST',
+const opts={url:'https://pl.khaib.ru/api.php?t=1',method:'POST',
  data:{action:'search_global',query:'Miyagi'},headers:{'Content-Type':'application/json'}};
 await run(opts);
 assert.equal(direct.length,1);assert.equal(capacitor.length,0);

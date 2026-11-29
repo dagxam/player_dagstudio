@@ -41,7 +41,7 @@ assert.ok(start>0&&end>start);
 runInNewContext(bridge.slice(start,end)+
  '\nglobalThis.test={nativeHttpWithBrowserFallback,safeWebviewRead,ownServerRequest};',context);
 const {nativeHttpWithBrowserFallback:safeHttp,safeWebviewRead,ownServerRequest}=context.test;
-const search={url:'https://pl.dagstudio.ru/api.php?t=1',method:'POST',
+const search={url:'https://pl.khaib.ru/api.php?t=1',method:'POST',
  data:{action:'search_global',query:'Miyagi'},headers:{'Content-Type':'application/json'}};
 const songs=await safeHttp(search);
 assert.equal(songs.data.data[0].title,'Miyagi');
@@ -59,11 +59,11 @@ await assert.rejects(safeHttp({...search,data:{action:'update_theme',theme:'red'
 assert.equal(calls.length,3,'A mutation is never replayed after a network failure');
 assert.equal(webCalls,0,'No mutation retries through WebView');
 networkFailure=false;
-const version=await safeHttp({url:'https://pl.dagstudio.ru/ota-bridge.php',method:'GET'});
+const version=await safeHttp({url:'https://pl.khaib.ru/ota-bridge.php',method:'GET'});
 assert.equal(version.status,200);
 assert.equal(calls.length,4);
 assert.equal(ownServerRequest({...search,url:'https://evil.test/api.php'}),false);
-assert.equal(ownServerRequest({...search,url:'http://pl.dagstudio.ru/api.php'}),false);
+assert.equal(ownServerRequest({...search,url:'http://pl.khaib.ru/api.php'}),false);
 await assert.rejects(safeHttp({...search,url:'https://evil.test/api.php'}),/Unable to resolve host/);
 assert.equal(calls.length,4);
 console.log('PINNED_IP_FAST_SEARCH_SESSION_PROFILE_AND_OTA_TLS_OK');

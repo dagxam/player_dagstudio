@@ -13,7 +13,7 @@ assert.equal(ctx.isDnsResolutionFailure('net::ERR_NAME_NOT_RESOLVED'),true);
 assert.equal(ctx.isDnsResolutionFailure('Temporary failure in name resolution'),true);
 assert.equal(ctx.isDnsResolutionFailure('Ошибка DNS: адреса серверов не определяются'),true);
 assert.equal(ctx.isDnsResolutionFailure('HTTP 503'),false);
-assert.match(ctx.explainConnectionFailure(new Error('Unable to resolve host "pl.dagstudio.ru"')),/DNS/);
+assert.match(ctx.explainConnectionFailure(new Error('Unable to resolve host "pl.khaib.ru"')),/DNS/);
 assert.doesNotMatch(ctx.explainConnectionFailure('Unable to resolve host "github.com"'),/Unable to resolve/);
 assert.match(ctx.explainConnectionFailure(new Error('Read timed out')),/долго/);
 ctx.navigator.onLine=false;

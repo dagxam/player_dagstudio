@@ -16,7 +16,7 @@ import ssl
 import time
 
 ROOT = Path("apk-publish")
-DEST = "/www/pl.dagstudio.ru/apk/"
+DEST = "/www/pl.khaib.ru/apk/"
 CHUNK = 65536
 
 

@@ -15,7 +15,7 @@ const proxyEnd=source.indexOf('\nfunction nativeSessionToken()',proxyStart);
 assert.ok(proxyStart>0 && proxyEnd>proxyStart);
 const proxyCtx={
   resolveMediaUrl:value=>String(value?.url || value || ''),
-  isDagServerMedia:value=>String(value||'').startsWith('https://pl.dagstudio.ru/uploads/'),
+  isDagServerMedia:value=>String(value||'').startsWith('https://pl.khaib.ru/uploads/'),
   URL
 };
 runInNewContext(source.slice(proxyStart,proxyEnd)+
@@ -27,7 +27,7 @@ assert.equal(proxyCtx.needsRelay('https://my.music-cdn.example/song.mp3'),false)
 assert.equal(proxyCtx.needsRelay('https://fake.slider.kz.attacker.example/track.mp3'),false,
   'Relay allowlist may not match a spoofed hostname suffix');
 assert.equal(proxyCtx.needsRelay('https://cdn.slider.kz/track.mp3'),true);
-assert.equal(proxyCtx.needsRelay('https://pl.dagstudio.ru/uploads/song.mp3'),false);
+assert.equal(proxyCtx.needsRelay('https://pl.khaib.ru/uploads/song.mp3'),false);
 
 const original='https://old.example/song.mp3';
 const matches=[

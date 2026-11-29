@@ -5,7 +5,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 $origins = [
-    'https://pl.dagstudio.ru', 'https://localhost',
+    'https://pl.khaib.ru', 'https://localhost',
     'capacitor://localhost', 'ionic://localhost', 'http://localhost'
 ];
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';

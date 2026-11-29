@@ -22,7 +22,7 @@ function dagExtraMusicHttpJson(string $url, int $seconds = 4): array {
         CURLOPT_FOLLOWLOCATION=>false, CURLOPT_SSL_VERIFYPEER=>true,
         CURLOPT_SSL_VERIFYHOST=>2, CURLOPT_CONNECTTIMEOUT=>min(3,$seconds),
         CURLOPT_TIMEOUT=>$seconds, CURLOPT_ENCODING=>'', CURLOPT_IPRESOLVE=>CURL_IPRESOLVE_WHATEVER,
-        CURLOPT_USERAGENT=>'DAGSTUDIO-PLAYER/1.0 (https://pl.dagstudio.ru; licensed music search)',
+        CURLOPT_USERAGENT=>'DAGSTUDIO-PLAYER/1.0 (https://pl.khaib.ru; licensed music search)',
         CURLOPT_HTTPHEADER=>['Accept: application/json'],
         CURLOPT_WRITEFUNCTION=>static function($c,string $chunk) use (&$buf): int {
             if (strlen($buf) + strlen($chunk) > 1100000) return 0;

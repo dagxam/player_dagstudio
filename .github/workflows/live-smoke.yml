@@ -50,7 +50,7 @@ jobs:
           set -e
           EXPECTED="$GITHUB_SHA"
           for attempt in $(seq 1 36); do
-            ACTUAL="$(curl --fail --silent --show-error --location --max-time 10 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "https://pl.dagstudio.ru/deploy-$EXPECTED.txt" || true)"
+            ACTUAL="$(curl --fail --silent --show-error --location --max-time 10 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "https://pl.khaib.ru/deploy-$EXPECTED.txt" || true)"
             if [ "$ACTUAL" = "$EXPECTED" ]; then
               echo "Production is ready at $EXPECTED"
               exit 0
@@ -63,5 +63,5 @@ jobs:
 
       - name: Run live browser smoke test
         env:
-          PLAYER_URL: https://pl.dagstudio.ru/
+          PLAYER_URL: https://pl.khaib.ru/
         run: node .github/live-smoke.mjs

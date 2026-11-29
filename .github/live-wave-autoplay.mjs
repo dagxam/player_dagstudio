@@ -12,7 +12,7 @@ try{
  await page.evaluateOnNewDocument(()=>{
    try{sessionStorage.setItem('dag_sw_reloaded_2293','1');}catch(e){}
  });
- await page.goto((process.env.PLAYER_URL||'https://pl.dagstudio.ru/')+
+ await page.goto((process.env.PLAYER_URL||'https://pl.khaib.ru/')+
    '?wave_one_tap='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
  await page.waitForFunction(()=>typeof openStudioWave==='function'&&
    typeof findWaveNextTrack==='function'&&

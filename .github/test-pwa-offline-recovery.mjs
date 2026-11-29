@@ -15,7 +15,7 @@ assert.doesNotMatch(manualUpdate, /caches\.delete\(|shellKeys|dagstudio-player-s
 
 const listeners = {};
 const storage = new Map();
-const origin = 'https://pl.dagstudio.ru';
+const origin = 'https://pl.khaib.ru';
 const shell = version => '<!doctype html><html><button id="app-update-btn">Обновить</button>' +
   '<script src="script.js?v=' + version + '" defer></script></html>';
 const ctx = {

@@ -10,7 +10,7 @@ try{
     const pageErrors=[];
     page.on('pageerror',e=>pageErrors.push(String(e?.message||e)));
     await page.setViewport(viewport);
-    const navigation=await page.goto((process.env.PLAYER_URL||'https://pl.dagstudio.ru/')+
+    const navigation=await page.goto((process.env.PLAYER_URL||'https://pl.khaib.ru/')+
       '?song-actions='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
     try{
       await page.waitForFunction(()=>Boolean(document.querySelector('.main-container.vision-ui'))&&

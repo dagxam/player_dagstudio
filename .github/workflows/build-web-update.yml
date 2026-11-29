@@ -59,7 +59,7 @@ jobs:
           node .github/test-web-apk-parity.mjs
           grep -q 'DAG_NATIVE_APP' www/index.html
           grep -q "$GITHUB_SHA" www/index.html
-          grep -q 'https://pl.dagstudio.ru' www/script.js
+          grep -q 'https://pl.khaib.ru' www/script.js
 
       - name: Test fast startup and OTA-only update actions
         run: |
@@ -88,6 +88,7 @@ jobs:
           node .github/test-collapsed-collections.mjs
           node .github/test-playlist-visual.mjs
           node .github/test-update-notifications.mjs
+          node .github/test-domain-migration.mjs
           node .github/test-pwa-offline-recovery.mjs
           node .github/test-playlist-source-recovery.mjs
           node .github/test-local-icons.mjs
@@ -150,7 +151,7 @@ jobs:
           version,name,sha,commit=sys.argv[1:]
           payload={
             "version":version,
-            "url":"https://pl.dagstudio.ru/ota/"+name,
+            "url":"https://pl.khaib.ru/ota/"+name,
             "fallback_url":"https://github.com/dagxam/player_dagstudio/releases/download/android-web/DAGSTUDIO-PLAYER-web.zip",
             "checksum":sha,
             "sha256":sha,
@@ -185,7 +186,7 @@ jobs:
           protocol: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
           port: ${{ secrets.FTP_PORT || 21 }}
           local-dir: ./ota-publish/
-          server-dir: /www/pl.dagstudio.ru/ota/
+          server-dir: /www/pl.khaib.ru/ota/
           timeout: 180000
 
       - name: Retry OTA FTP upload after connection timeout
@@ -198,16 +199,16 @@ jobs:
           protocol: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
           port: ${{ secrets.FTP_PORT || 21 }}
           local-dir: ./ota-publish/
-          server-dir: /www/pl.dagstudio.ru/ota/
+          server-dir: /www/pl.khaib.ru/ota/
           timeout: 180000
 
       - name: Verify primary OTA manifest and ZIP from public URL
         run: |
           set -euo pipefail
           # Try normal DNS first, then validated original-hostname HTTPS pinned IP.
-          curl() { command curl "$@" || command curl --resolve pl.dagstudio.ru:443:188.127.241.85 "$@"; }
+          curl() { command curl "$@" || command curl --resolve pl.khaib.ru:443:188.127.241.85 "$@"; }
           VERSION="1000.0.$GITHUB_RUN_NUMBER"
-          URL="https://pl.dagstudio.ru/ota/DAGSTUDIO-PLAYER-web-version.json?verify=$GITHUB_SHA"
+          URL="https://pl.khaib.ru/ota/DAGSTUDIO-PLAYER-web-version.json?verify=$GITHUB_SHA"
           curl --fail --silent --show-error --location --retry 3 --retry-delay 3 --max-time 45 "$URL" -o /tmp/dag-ota.json
           python - "$VERSION" "$GITHUB_SHA" <<'PY'
           import json,sys,re
@@ -216,7 +217,7 @@ jobs:
           assert info.get('version')==version, 'OTA version was not published'
           assert info.get('commit')==commit, 'OTA belongs to another commit'
           assert re.fullmatch('[a-f0-9]{64}',info.get('checksum','')), 'Missing SHA-256'
-          assert info.get('url')==f'https://pl.dagstudio.ru/ota/DAGSTUDIO-PLAYER-web-{version}.zip'
+          assert info.get('url')==f'https://pl.khaib.ru/ota/DAGSTUDIO-PLAYER-web-{version}.zip'
           PY
           OTA_URL="$(python -c 'import json;print(json.load(open("/tmp/dag-ota.json"))["url"])')"
           curl --fail --silent --show-error --location --retry 3 --retry-delay 3 --max-time 90 "$OTA_URL" -o /tmp/dag-ota-public.zip

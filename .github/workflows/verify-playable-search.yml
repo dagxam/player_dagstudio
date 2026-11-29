@@ -1,7 +1,7 @@
 name: Verify Live Playable Multi-Source Search
 on:
   workflow_run:
-    workflows: ["Deploy pl.dagstudio.ru"]
+    workflows: ["Deploy pl.khaib.ru"]
     types: [completed]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         run: |
           python - <<'PY'
           import urllib.request,urllib.error,json,time,urllib.parse
-          base='https://pl.dagstudio.ru/api.php'
+          base='https://pl.khaib.ru/api.php'
           for query in ('Miyagi','Ислам Итляшев'):
               payload=json.dumps({'action':'search_playable_catalog','query':query},ensure_ascii=False).encode('utf-8')
               data=None
@@ -44,7 +44,7 @@ jobs:
                   print('LIVE_SONG',source,str(track.get('artist'))[:55],str(track.get('title'))[:60],host,flush=True)
               if songs:
                   track=songs[0]
-                  proxy='https://pl.dagstudio.ru/proxy.php?'+urllib.parse.urlencode({
+                  proxy='https://pl.khaib.ru/proxy.php?'+urllib.parse.urlencode({
                       'url':track['url'],'source':track['source'].strip('[]')})
                   req=urllib.request.Request(proxy,method='GET',headers={'Range':'bytes=0-511','Accept':'audio/*'})
                   with urllib.request.urlopen(req,timeout=28) as response:
