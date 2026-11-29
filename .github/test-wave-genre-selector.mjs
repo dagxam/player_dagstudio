@@ -80,12 +80,12 @@ assert.match(css,/\.vision-ui \.vision-wave-genre-option\.active\{[\s\S]*?box-sh
  'Selected station uses a slim theme-colored accent instead of a filled tile');
 
 assert.match(css,/@media\(max-width:768px\)/);
-assert.match(html,/script\.js\?v=2393/);
+assert.match(html,/script\.js\?v=2394/);
 assert.match(html,/studio-vision\.js\?v=14/);
 assert.match(html,/studio-vision\.css\?v=16/);
-assert.match(sw,/dagstudio-player-shell-v2412/);
+assert.match(sw,/dagstudio-player-shell-v2413/);
 
-const transparent=css.split('/* === WAVE UNIFIED TRANSPARENT BACKDROP 2393 ===')[1];
+const transparent=css.split('/* === WAVE UNIFIED TRANSPARENT BACKDROP 2394 ===')[1];
 assert.ok(transparent,'Missing unified Wave background');
 assert.match(transparent,/url\('images\/vision-hero\.svg'\) center center \/ cover no-repeat!important/,
   'Wave background should continue across the player and the station rail');

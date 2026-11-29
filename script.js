@@ -941,7 +941,7 @@ async function offerNativeUpdateOnLaunch(force = false) {
 let serviceWorkerRegistrationPromise = Promise.resolve(null);
 if (!IS_NATIVE_APP && 'serviceWorker' in navigator) {
     serviceWorkerRegistrationPromise = navigator.serviceWorker
-            .register('/sw.js?v=2412', { scope: '/', updateViaCache: 'none' })
+            .register('/sw.js?v=2413', { scope: '/', updateViaCache: 'none' })
         .then(function(registration) {
             registration.update().catch(function() {});
             return registration;
@@ -8758,8 +8758,10 @@ function applyThemeLogos(themeName) {
     const touch = document.querySelector('link[rel="apple-touch-icon"]');
     if (touch) touch.setAttribute('href','/'+placeholder);
 }
-window.getKhaibThemeLogo = getKhaibThemeLogo;
-window.applyThemeLogos = applyThemeLogos;
+if (typeof window !== 'undefined') {
+    window.getKhaibThemeLogo = getKhaibThemeLogo;
+    window.applyThemeLogos = applyThemeLogos;
+}
 
 function setTheme(themeName, save = true) {
     if(themeName === 'brown') themeName = 'khaib';
