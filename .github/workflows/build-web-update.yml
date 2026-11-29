@@ -173,9 +173,9 @@ jobs:
           NOTES="Автоматический web-layer update DAGSTUDIO PLAYER. Commit: $GITHUB_SHA"
           if gh release view android-web >/dev/null 2>&1; then
             gh release upload android-web DAGSTUDIO-PLAYER-web.zip DAGSTUDIO-PLAYER-web-version.json --clobber
-            gh release edit android-web               --title "DAGSTUDIO PLAYER Web Update"               --notes "$NOTES"               --prerelease
+            gh release edit android-web               --title "Khaib Player Web Update"               --notes "$NOTES"               --prerelease
           else
-            gh release create android-web               DAGSTUDIO-PLAYER-web.zip               DAGSTUDIO-PLAYER-web-version.json               --title "DAGSTUDIO PLAYER Web Update"               --notes "$NOTES"               --prerelease
+            gh release create android-web               DAGSTUDIO-PLAYER-web.zip               DAGSTUDIO-PLAYER-web-version.json               --title "Khaib Player Web Update"               --notes "$NOTES"               --prerelease
           fi
 
       - name: Publish OTA directly to the DAGSTUDIO website

@@ -16,6 +16,8 @@ assert.match(js,/khaib: \{main:'#B77380'/);
 assert.match(js,/khaib_brand_applied_v1/);
 assert.equal(mf.name,'Khaib Player');assert.equal(cap.appName,'Khaib Player');
 assert.equal(cap.appId,'ru.dagstudio.player');
+assert.match(read('native/android/DAGMediaService.java'),/Воспроизведение Khaib Player/);
+assert.match(read('native/native-audio-adapter.js'),/'Khaib Player'/);
 assert.ok(theme.includes('--kh-rose:#ba7782'));
 assert.match(builder,/import sharp from 'sharp'/);
 assert.match(builder,/\['icon\.png',1024\]/);

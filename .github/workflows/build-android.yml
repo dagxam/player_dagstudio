@@ -211,7 +211,7 @@ jobs:
           }
           MEDIA3_GRADLE
 
-      - name: Generate DAGSTUDIO icons and splash
+      - name: Generate Khaib Player icons and splash
         run: |
           npx @capacitor/assets generate --android \
             --iconBackgroundColor "#0b0b0b" \
@@ -335,13 +335,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          NOTES="Автоматическая Preview-сборка DAGSTUDIO PLAYER $DAG_NATIVE_VERSION. Package: ru.dagstudio.player.preview. Commit: $GITHUB_SHA"
+          NOTES="Автоматическая Preview-сборка Khaib Player $DAG_NATIVE_VERSION. Package: ru.dagstudio.player.preview. Commit: $GITHUB_SHA"
           if gh release view android-preview >/dev/null 2>&1; then
             gh release upload android-preview DAGSTUDIO-PLAYER-Preview.apk DAGSTUDIO-PLAYER-Preview.apk.sha256 DAGSTUDIO-PLAYER-native-version.json --clobber
-            gh release edit android-preview --title "DAGSTUDIO PLAYER Android Preview" --notes "$NOTES" --prerelease
+            gh release edit android-preview --title "Khaib Player Android Preview" --notes "$NOTES" --prerelease
           else
             gh release create android-preview DAGSTUDIO-PLAYER-Preview.apk DAGSTUDIO-PLAYER-Preview.apk.sha256 DAGSTUDIO-PLAYER-native-version.json \
-              --title "DAGSTUDIO PLAYER Android Preview" \
+              --title "Khaib Player Android Preview" \
               --notes "$NOTES" \
               --prerelease
           fi

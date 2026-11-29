@@ -1,10 +1,10 @@
-# DAGSTUDIO PLAYER — нативное приложение
+# Khaib Player — нативное приложение
 
 В репозитории используется Capacitor 8. Интерфейс HTML/CSS/JS упаковывается внутрь Android/iOS-приложения, а серверные функции остаются на https://pl.khaib.ru.
 
 ## Что хранится внутри приложения
 
-- интерфейс DAGSTUDIO PLAYER;
+- интерфейс Khaib Player;
 - CSS;
 - JavaScript;
 - изображения и иконки;

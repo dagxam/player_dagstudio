@@ -112,7 +112,7 @@ public class DAGCarModePlugin extends Plugin {
                     !DAGServerDns.HOST.equalsIgnoreCase(uri.getHost()) ||
                     (uri.getPort() != -1 && uri.getPort() != 443) ||
                     uri.getUserInfo() != null) {
-                call.reject("Only the official DAGSTUDIO HTTPS server is allowed");
+                call.reject("Only the official Khaib Player HTTPS server is allowed");
                 return;
             }
             boolean safeGet = "GET".equals(method) &&
@@ -490,7 +490,7 @@ public class DAGCarModePlugin extends Plugin {
     public void loadAudio(PluginCall call) {
         String url = call.getString("url", "");
         if (!isAllowedAudioUrl(url)) {
-            call.reject("Media3 URL must be a DAGSTUDIO proxy or a private cached file");
+            call.reject("Media3 URL must be a Khaib Player proxy or a private cached file");
             return;
         }
         Intent intent = new Intent(getContext(), DAGMediaService.class);
@@ -499,7 +499,7 @@ public class DAGCarModePlugin extends Plugin {
         intent.putExtra("cacheKey", call.getString("cacheKey", ""));
         intent.putExtra("requestId", call.getString("requestId", ""));
         intent.putExtra("positionMs", Math.max(0L, (long)(double)call.getDouble("positionMs", 0.0)));
-        intent.putExtra("title", call.getString("title", "DAGSTUDIO PLAYER"));
+        intent.putExtra("title", call.getString("title", "Khaib Player"));
         intent.putExtra("artist", call.getString("artist", ""));
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
@@ -555,7 +555,7 @@ public class DAGCarModePlugin extends Plugin {
         Intent intent = new Intent(getContext(), DAGMediaService.class);
         intent.setAction(DAGMediaService.ACTION_UPDATE);
         intent.putExtra("playing", playing);
-        intent.putExtra("title", String.valueOf(call.getString("title", "DAGSTUDIO PLAYER")));
+        intent.putExtra("title", String.valueOf(call.getString("title", "Khaib Player")));
         intent.putExtra("artist", String.valueOf(call.getString("artist", "")));
         try {
             if (playing && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

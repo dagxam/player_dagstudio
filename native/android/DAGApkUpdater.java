@@ -407,7 +407,7 @@ final class DAGApkUpdater {
                     if (activity != null) activity.runOnUiThread(() ->
                         activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                             Uri.parse("package:" + plugin.getContext().getPackageName()))));
-                    call.reject("Разрешите установку из DAGSTUDIO PLAYER и нажмите обновить ещё раз.");
+                    call.reject("Разрешите установку из Khaib Player и нажмите обновить ещё раз.");
                     return;
                 }
                 JSONObject data = manifest();

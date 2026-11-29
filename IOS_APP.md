@@ -1,4 +1,4 @@
-# DAGSTUDIO PLAYER на iPhone
+# Khaib Player на iPhone
 
 ## Установка без IPA — работает сейчас
 

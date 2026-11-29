@@ -116,7 +116,7 @@
           await bridge.load({
             url: this._src,
             cacheKey: window.DAG_ACTIVE_MEDIA_CACHE_KEY || '',
-            title: window.DAG_ACTIVE_MEDIA_TITLE || 'DAGSTUDIO PLAYER',
+            title: window.DAG_ACTIVE_MEDIA_TITLE || 'Khaib Player',
             artist: window.DAG_ACTIVE_MEDIA_ARTIST || '',
             positionMs: this._position * 1000,
             requestId: this._requestId

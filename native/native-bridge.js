@@ -287,7 +287,7 @@ async function browserNetworkRead(options) {
   }finally{clearTimeout(timeout);}
 }
 function legacyPluginUnsupported(error) {
-  return /Only read-only search and update checks are allowed|Only allowlisted app API actions and update checks are allowed|Only the official DAGSTUDIO HTTPS server is allowed/i
+  return /Only read-only search and update checks are allowed|Only allowlisted app API actions and update checks are allowed|Only the official (?:DAGSTUDIO|Khaib Player) HTTPS server is allowed/i
     .test(String(error?.message || error || ''));
 }
 async function nativeHttpWithBrowserFallback(options) {

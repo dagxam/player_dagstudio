@@ -38,7 +38,7 @@ public final class DAGMediaService extends Service {
     private DAGAudioEngine audioEngine;
     private PowerManager.WakeLock wakeLock;
     private boolean playing = false;
-    private String title = "DAGSTUDIO PLAYER";
+    private String title = "Khaib Player";
     private String artist = "";
     private final Handler positionHandler = new Handler(Looper.getMainLooper());
     private final Runnable positionTicker = new Runnable() {
@@ -54,7 +54,7 @@ public final class DAGMediaService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                "Воспроизведение DAGSTUDIO", NotificationManager.IMPORTANCE_LOW);
+                "Воспроизведение Khaib Player", NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Управление музыкой на автомагнитоле");
             nm.createNotificationChannel(channel);
         }
@@ -134,7 +134,7 @@ public final class DAGMediaService extends Service {
             ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
         return b.setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(title)
-            .setContentText(artist.isEmpty() ? "DAGSTUDIO PLAYER" : artist)
+            .setContentText(artist.isEmpty() ? "Khaib Player" : artist)
             .setContentIntent(openPending)
             .setOngoing(playing)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -172,7 +172,7 @@ public final class DAGMediaService extends Service {
         if (ACTION_AUDIO_LOAD.equals(action)) {
             title = intent.getStringExtra("title");
             artist = intent.getStringExtra("artist");
-            if (title == null || title.isEmpty()) title = "DAGSTUDIO PLAYER";
+            if (title == null || title.isEmpty()) title = "Khaib Player";
             if (artist == null) artist = "";
             session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
@@ -225,7 +225,7 @@ public final class DAGMediaService extends Service {
             playing = intent.getBooleanExtra("playing", false);
             title = intent.getStringExtra("title");
             artist = intent.getStringExtra("artist");
-            if (title == null || title.isEmpty()) title = "DAGSTUDIO PLAYER";
+            if (title == null || title.isEmpty()) title = "Khaib Player";
             if (artist == null) artist = "";
             session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
