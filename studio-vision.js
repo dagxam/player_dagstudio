@@ -501,7 +501,7 @@
   const title = el('h1', '', 'Khaib Player');
   title.id = 'vision-home-title';
   body.appendChild(title);
-  body.appendChild(el('p', '', 'Твоя музыка. Твой ритм. Слушай любимое в одном месте.'));
+  body.appendChild(el('p', '', 'Твоя музыка. Твой ритм.'));
   const buttons = el('div', 'vision-hero-buttons');
   const listen = button('vision-primary', 'Открыть Мою волну', 'play', openWave);
   listen.appendChild(el('span', '', 'Слушать'));
