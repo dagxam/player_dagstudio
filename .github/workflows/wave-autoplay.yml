@@ -16,6 +16,7 @@ on:
       - "studio-vision.js"
       - ".github/live-visualizer-settings.mjs"
       - ".github/test-visualizer-theme-modes.mjs"
+      - ".github/test-vision-ui.mjs"
       - "studio-sidebar-modern.css"
       - "khaib-theme.css"
       - ".github/live-sidebar-player.mjs"

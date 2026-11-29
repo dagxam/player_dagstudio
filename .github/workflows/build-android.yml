@@ -38,6 +38,7 @@ on:
       - 'images/khaib-mark-*.svg'
       - '.github/test-khaib-theme-switch.mjs'
       - '.github/test-visualizer-theme-modes.mjs'
+      - '.github/test-vision-ui.mjs'
       - 'images/khaib-hero.svg'
       - 'khaib-theme.css'
       - 'scripts/build-native-web.mjs'

@@ -167,18 +167,20 @@ assert.deepEqual(selectedPages,['likes','wave']);
 
 // Visualizer preferences are sanitized and do not inject another audio pipeline.
 const currentHTML = html;
-for(const id of ['mode','intensity','color','quality']){
+for(const id of ['mode','intensity','quality']){
  assert.match(currentHTML,new RegExp('id="vision-viz-'+id+'"'));
  assert.match(vision,new RegExp('vision-viz-'+id));
 }
+assert.doesNotMatch(currentHTML,/id="vision-viz-(?:color|custom-color)"/);
+assert.match(currentHTML,/id="vision-viz-theme-name"/);
 assert.match(vision,/const VISUALIZER_KEY = 'dag_visualizer_settings_v1'/);
 assert.match(vision,/visualizerSettings=normalizeVisualizerSettings/);
 assert.match(vision,/localStorage\.setItem\(VISUALIZER_KEY,JSON\.stringify\(visualizerSettings\)\)/);
 assert.doesNotMatch(vision,/createMediaElementSource|new AudioContext|\.playTrack\(|new Audio\s*\(/);
-const vizModes=['bars','wave','circle','pulse','particles','off'];
+const vizModes=['bars','auto','wave','circle','pulse','particles','neon','minimal','impulse','off'];
 for(const mode of vizModes){
  assert.ok(currentHTML.includes('value="'+mode+'"'),'Setting offers '+mode);
- if(mode!=='off')assert.ok(vision.includes("mode==='"+mode+"'"),'Visualizer draws '+mode);
+ if(mode!=='off'&&mode!=='auto')assert.ok(vision.includes("mode==='"+mode+"'"),'Visualizer draws '+mode);
 }
 assert.match(css,/\.vision-ui\.vision-player-expanded\.vision-viz-visible>\.left-col \.vinyl-wrapper\{display:none!important\}/);
 assert.match(css,/#menu-modal \.vision-viz-settings-grid/);
