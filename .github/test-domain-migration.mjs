@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const host='pl.khaib.ru';
 const old='pl.'+'dagstudio.ru';
+const escapedOld=String.raw`pl\.dagstudio\.ru`;
 const paths=[
  'script.js','index.php','api.php','proxy.php','hitmos-api.php','ota-bridge.php',
  'native/native-bridge.js','native/android/DAGCarModePlugin.java',
@@ -16,6 +17,7 @@ const paths=[
 for(const path of paths){
  const source=read(path);
  assert.ok(!source.includes(old),'Stale production domain in '+path);
+ assert.ok(!source.includes(escapedOld),'Stale escaped production domain in '+path);
  assert.ok(source.includes(host),'New domain absent in '+path);
 }
 assert.match(read('script.js'),/const DAG_SERVER_ORIGIN = 'https:\/\/pl\.khaib\.ru'/);

@@ -11,7 +11,6 @@ if (!class_exists('DOMDocument')) {
 
 // --- 1. БЕЗОПАСНОСТЬ CORS ---
 $allowed_origins = [
-    'https://dagstudio.ru',
     'https://pl.khaib.ru',
     'https://localhost',
     'capacitor://localhost',

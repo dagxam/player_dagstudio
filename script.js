@@ -146,7 +146,7 @@ async function fetchUpdateJson(url) {
 // Only trusted release endpoints can supply executable web bundles.
 function trustedOtaDownloadUrl(url) {
     const value = String(url || '');
-    return /^https:\/\/pl\.dagstudio\.ru\/ota\/DAGSTUDIO-PLAYER-web-\d+\.\d+\.\d+\.zip$/.test(value) ||
+    return /^https:\/\/pl\.khaib\.ru\/ota\/DAGSTUDIO-PLAYER-web-\d+\.\d+\.\d+\.zip$/.test(value) ||
         value === 'https://github.com/dagxam/player_dagstudio/releases/download/android-web/DAGSTUDIO-PLAYER-web.zip';
 }
 function validOtaManifest(meta) {

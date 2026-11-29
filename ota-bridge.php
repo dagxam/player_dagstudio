@@ -30,7 +30,7 @@ $data = json_decode((string) file_get_contents($path), true);
 if (!is_array($data)
     || !preg_match('/^\d+\.\d+\.\d+$/', (string) ($data['version'] ?? ''))
     || !preg_match('/^[a-f0-9]{64}$/i', (string) ($data['checksum'] ?? ''))
-    || !preg_match('~^https://pl\.dagstudio\.ru/ota/DAGSTUDIO-PLAYER-web-\d+\.\d+\.\d+\.zip$~',
+    || !preg_match('~^https://pl\.khaib\.ru/ota/DAGSTUDIO-PLAYER-web-\d+\.\d+\.\d+\.zip$~',
         (string) ($data['url'] ?? ''))) {
     http_response_code(503);
     echo json_encode(['error'=>'Некорректный манифест OTA']);
