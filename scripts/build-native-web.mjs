@@ -2,11 +2,21 @@ import { cp, copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/prom
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as esbuild } from 'esbuild';
+import sharp from 'sharp';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'www');
 const assetsDir = join(root, 'assets');
 const buildVersion = process.env.DAG_NATIVE_BUILD_VERSION || process.env.GITHUB_SHA || 'dev';
+
+// Khaib Player: render app icons from the same committed SVG brand master.
+const iconMaster=join(root,'images','khaib-mark.svg');
+for(const [name,size] of [['icon.png',1024],['faviconch.png',512],['icon-192.png',192],['cover.png',512]]){
+  const target=join(root,'images',name);
+  await sharp(iconMaster).resize(size,size).png().toFile(target+'.tmp.png');
+  await rm(target,{force:true});
+  await (await import('node:fs/promises')).rename(target+'.tmp.png',target);
+}
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
@@ -112,6 +122,7 @@ await copyFile(join(root, 'studio-center.js'), join(out, 'studio-center.js'));
 await copyFile(join(root, 'studio-vision.js'), join(out, 'studio-vision.js'));
 await copyFile(join(root, 'studio-vision.css'), join(out, 'studio-vision.css'));
 await copyFile(join(root, 'studio-sidebar-modern.css'), join(out, 'studio-sidebar-modern.css'));
+await copyFile(join(root, 'khaib-theme.css'), join(out, 'khaib-theme.css'));
 await copyFile(join(root, 'search-polish.css'), join(out, 'search-polish.css'));
 
 await esbuild({

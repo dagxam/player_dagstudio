@@ -42,6 +42,8 @@ jobs:
           node --check studio-center.js
           node --check studio-vision.js
           node --check sw.js
+          test -s khaib-theme.css
+          test -s images/khaib-mark.svg
           node .github/test-cc3-offline-failover.mjs
           node .github/test-ota-update.mjs
           node .github/test-android-ota-priority.mjs
@@ -70,6 +72,7 @@ jobs:
           node .github/test-update-notifications.mjs
           node .github/test-domain-migration.mjs
           node .github/test-atomic-deploy.mjs
+          node .github/test-khaib-brand.mjs
           node .github/test-pwa-offline-recovery.mjs
           node .github/test-playlist-source-recovery.mjs
           node .github/test-listen-cache.mjs
@@ -202,7 +205,7 @@ jobs:
           html = html.replace(token, 'content="' + commit + '"')
           # Give each successful website commit unique local CSS/JS URLs so
           # an old service worker cannot load old UI files after "Обновить".
-          pattern = r'((?:src|href)="(?:profile-sync\.js|script\.js|studio(?:-next|-center|-vision)?\.js|(?:style|modern|studio|studio-next|studio-touch|studio-vision|studio-sidebar-modern)\.css)\?v=\d+)(?=")'
+          pattern = r'((?:src|href)="(?:profile-sync\.js|script\.js|studio(?:-next|-center|-vision)?\.js|(?:style|modern|studio|studio-next|studio-touch|studio-vision|studio-sidebar-modern|khaib-theme)\.css)\?v=\d+)(?=")'
           html, count = re.subn(pattern, lambda m: m.group(1) + '-' + commit[:12], html)
           assert count >= 9, 'Revisioned CSS/JS assets are missing'
           file.write_text(html, encoding='utf-8')

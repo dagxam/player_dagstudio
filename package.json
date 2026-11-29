@@ -1,8 +1,8 @@
 {
-  "name": "dagstudio-player-native",
+  "name": "khaib-player-native",
   "version": "1.1.1",
   "private": true,
-  "description": "Native Capacitor shell for DAGSTUDIO PLAYER",
+  "description": "Native Capacitor shell for Khaib Player",
   "scripts": {
     "native:web": "node scripts/build-native-web.mjs",
     "native:android:sync": "npm run native:web && npx cap sync android",
@@ -22,7 +22,8 @@
   "devDependencies": {
     "@capacitor/assets": "3.0.5",
     "@capacitor/cli": "^8.0.0",
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.25.0",
+    "sharp": "0.32.6"
   },
   "engines": {
     "node": ">=22"

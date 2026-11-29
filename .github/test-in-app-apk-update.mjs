@@ -83,7 +83,7 @@ assert.match(apkPhp,/Content-Range/);
 assert.match(apkPhp,/Accept-Ranges: bytes/);
 
 assert.match(script,/function downloadLatestAndroidApk\(/);
-assert.match(script,/link\.setAttribute\('download', 'DAGSTUDIO-PLAYER-Preview\.apk'\)/);
+assert.match(script,/link\.setAttribute\('download', 'Khaib-Player\.apk'\)/);
 assert.match(script,/downloadLatestAndroidApk\(\)/);
 assert.match(bridge,/DAGCarMode\.downloadLatestApk\(\)/);
 assert.match(plugin,/public void downloadLatestApk\(PluginCall call\)/);

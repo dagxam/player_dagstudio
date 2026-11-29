@@ -46,6 +46,8 @@ jobs:
           test -f www/studio-vision.js
           test -f www/studio-vision.css
           test -s www/studio-sidebar-modern.css
+          test -s www/khaib-theme.css
+          test -s www/images/khaib-mark.svg
           node --check www/studio-vision.js
           node --check www/studio.js
           test -f www/native-bridge.js
@@ -92,6 +94,7 @@ jobs:
           node .github/test-pwa-offline-recovery.mjs
           node .github/test-playlist-source-recovery.mjs
           node .github/test-local-icons.mjs
+          node .github/test-khaib-brand.mjs
           node .github/test-fresh-mixes.mjs
           node .github/test-four-instant-collections.mjs
           node .github/test-caucasus-catalogs.mjs
