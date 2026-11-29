@@ -1,0 +1,22 @@
+name: Diagnose mobile blank screen on pl.khaib.ru
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/mobile-diagnostic.yml"
+      - ".github/mobile-diagnostic.mjs"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Chrome tooling
+        run: |
+          which google-chrome || which chromium || which chromium-browser
+          npm install --no-save --package-lock=false puppeteer-core@24.16.0
+      - name: Inspect public page, assets, and mobile browser rendering
+        run: node .github/mobile-diagnostic.mjs
