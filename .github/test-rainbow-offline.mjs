@@ -16,7 +16,7 @@ assert.match(js,/function setRainbowSpeed\(value\)/);
 assert.match(js,/startRainbowCycle\(\)/);
 assert.match(js,/setInterval\(\(\)=>applyRainbowFrame\(\),180\)/);
 assert.match(js,/document\.hidden/);
-assert.match(js,/rainbow:\{main:/);
+assert.match(js,/rainbow:\s*\{main:/);
 const start=js.indexOf('function rainbowRgb(');
 const end=js.indexOf('\nfunction applyRainbowFrame(',start);
 assert.ok(start>0&&end>start,'Rainbow colour conversion exists');
