@@ -54,7 +54,7 @@ try {
     if(!measured.visible||h.height<125||measured.tag.top<h.top-3||
       measured.description.top<measured.title.bottom-2||
       measured.actions.bottom>h.bottom-1||measured.scroll>measured.client+2||
-      measured.actionCount!==2||!measured.text.includes('Бесконечный поток')) {
+      measured.actionCount!==2||!measured.text.includes('Твоя музыка. Твой ритм.')) {
       throw new Error('MY_WAVE_HERO_CLIPPED_'+viewport.width+'x'+viewport.height+
         ' '+JSON.stringify(measured));
     }

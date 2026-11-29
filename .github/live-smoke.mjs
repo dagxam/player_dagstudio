@@ -344,7 +344,7 @@ try {
       const cardArt=document.querySelector('#studio-curations .showcase-card-art');
       const navIcon=document.querySelector('#showcase-search i');
       const tile=document.querySelector('#studio-curations .showcase-curation-card');
-      for(const name of ['brown','red','green','blue','purple']){
+      for(const name of ['khaib','red','green','blue','purple']){
         setTheme(name,false);title.textContent='Жиганская';
         await delay(80);
         themes[name]={
