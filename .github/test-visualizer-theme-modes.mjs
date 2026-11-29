@@ -4,7 +4,10 @@ import {runInNewContext} from 'node:vm';
 const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const js=read('studio-vision.js'),html=read('index.php'),css=read('studio-vision.css');
 const sound=read('script.js'),sw=read('sw.js');
-const options=[...html.matchAll(/<option value="(auto|bars|wave|circle|pulse|particles|neon|minimal|impulse|off)">([^<]+)<\/option>/g)]
+const modeStart=html.indexOf('<select id="vision-viz-mode">');
+assert.ok(modeStart>0);
+const modeMarkup=html.slice(modeStart,html.indexOf('</select>',modeStart)+9);
+const options=[...modeMarkup.matchAll(/<option value="(auto|bars|wave|circle|pulse|particles|neon|minimal|impulse|off)">([^<]+)<\/option>/g)]
   .map(v=>v[1]);
 assert.deepEqual(options,['bars','auto','wave','circle','pulse','particles','neon','minimal','impulse','off']);
 assert.match(html,/Цвет как у плеера/);
