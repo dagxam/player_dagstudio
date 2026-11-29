@@ -35,7 +35,7 @@ if not DIRECTORY.startswith("/www/") or not DIRECTORY.endswith("/"):
 # and local CSS/JS loaded by the website. FTP bulk sync handles fonts/images.
 files = sorted(
     [p for p in ROOT.iterdir() if p.is_file() and
-     (p.suffix in (".php", ".js", ".css", ".json") or p.name == ".htaccess")
+     (p.suffix in (".php", ".js", ".css") or p.name in (".htaccess", "manifest.json"))
      and p.name != "index.php"],
     key=lambda p: (p.suffix not in (".php",), p.name),
 )
