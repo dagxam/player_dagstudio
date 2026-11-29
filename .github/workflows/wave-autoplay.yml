@@ -15,6 +15,7 @@ on:
       - "studio-vision.css"
       - "studio-vision.js"
       - ".github/live-visualizer-settings.mjs"
+      - ".github/test-visualizer-theme-modes.mjs"
       - "studio-sidebar-modern.css"
       - "khaib-theme.css"
       - ".github/live-sidebar-player.mjs"
@@ -57,7 +58,7 @@ jobs:
           done
           echo "Release not yet verified on the public site."
           exit 1
-      - name: Test visualizer palettes and transparent background on Android screens
+      - name: Test visualizer theme sync, new animation modes and transparent stage
         env:
           PLAYER_URL: https://pl.khaib.ru/
         run: node .github/live-visualizer-settings.mjs

@@ -1,5 +1,5 @@
 // sw.js - Service Worker Khaib Player PWA
-const CACHE_NAME = 'dagstudio-player-shell-v2415';
+const CACHE_NAME = 'dagstudio-player-shell-v2416';
 const RUNTIME_CACHE = 'dagstudio-player-runtime-v2297';
 
 const CORE_ASSETS = [
@@ -8,18 +8,18 @@ const CORE_ASSETS = [
     '/style.css?v=2229',
     '/modern.css?v=16',
     '/profile-sync.js?v=1',
-    '/script.js?v=2395',
+    '/script.js?v=2396',
     '/studio.css?v=6',
     '/studio.js?v=9',
     '/studio-next.css?v=23',
     '/studio-next.js?v=23',
     '/studio-center.js?v=9',
     '/studio-touch.css?v=12',
-    '/studio-vision.css?v=16',
+    '/studio-vision.css?v=17',
     '/studio-sidebar-modern.css?v=12',
     '/search-polish.css?v=1',
     '/khaib-theme.css?v=2',
-    '/studio-vision.js?v=16',
+    '/studio-vision.js?v=17',
     '/images/vision-hero.svg',
     '/images/khaib-hero.svg',
     '/images/khaib-mark.svg',
@@ -77,10 +77,10 @@ self.addEventListener('install', function(event) {
             return cache.add(asset).catch(function() { return null; });
         }));
         const index=await cache.match('/index.php');
-        const controller=await cache.match('/script.js?v=2395');
+        const controller=await cache.match('/script.js?v=2396');
         if (!index || !controller ||
-            !(await index.text()).includes('script.js?v=2395') ||
-            !(await controller.text()).includes("WEB_BUILD_LABEL = '2395'")) {
+            !(await index.text()).includes('script.js?v=2396') ||
+            !(await controller.text()).includes("WEB_BUILD_LABEL = '2396'")) {
             await caches.delete(CACHE_NAME);
             throw new Error('PWA update deferred: incomplete web deployment');
         }

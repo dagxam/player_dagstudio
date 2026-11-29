@@ -25,54 +25,60 @@ try{
       const menu=document.getElementById('menu-modal');
       const preview=document.getElementById('vision-viz-preview');
       const stage=document.querySelector('.vision-viz-stage');
-      const theme=localStorage.getItem('dag_theme')||'brown';
-      const clicks=()=>[...document.querySelectorAll('[data-viz-palette]')];
+      const theme=localStorage.getItem('dag_theme')||'khaib';
       const state=()=>JSON.parse(localStorage.getItem('dag_visualizer_settings_v1')||'null');
-      if(!settings||!preview||!stage||!menu)throw Error('Required visualization UI missing');
-      if(!state()){
-        const themeButton=clicks().find(b=>b.dataset.vizPalette==='theme');
-        const match=()=>settings.style.getPropertyValue('--viz-selected-color')===
-          getComputedStyle(document.documentElement).getPropertyValue('--theme-bright').trim();
-        if(themeButton?.getAttribute('aria-pressed')!=='true'||!match())
-          throw Error('Visualization must default to player theme color');
-        if(typeof window.setTheme==='function'){
-          window.setTheme('blue',false);
-          if(!match())throw Error('Theme change did not recolor visualization preview');
-          window.setTheme(theme,false);
-        }
+      const expectedColor=()=>getComputedStyle(document.documentElement)
+        .getPropertyValue('--theme-bright').trim();
+      const previewColor=()=>getComputedStyle(settings)
+        .getPropertyValue('--viz-selected-color').trim();
+      const name=document.getElementById('vision-viz-theme-name');
+      const hint=document.getElementById('vision-viz-mode-hint');
+      if(!settings||!preview||!stage||!menu||!name||!hint)
+        throw Error('Required visualization UI missing');
+      if(document.querySelector('[data-viz-palette]') ||
+         document.getElementById('vision-viz-custom-color') ||
+         document.getElementById('vision-viz-color'))
+         throw Error('Duplicated independent color palette is still present');
+      if(previewColor()!==expectedColor())
+         throw Error('Visualizer does not use the player theme');
+      // Old cloud settings may contain a manual color. It cannot override
+      // the user's current appearance after migrating to theme-only colors.
+      window.dispatchEvent(new CustomEvent('dag-profile-visualizer',{
+        detail:{value:{mode:'bars',intensity:'normal',quality:'auto',
+          color:'custom',customColor:'#FF0000'}}
+      }));
+      if(previewColor()!==expectedColor())
+        throw Error('Legacy manual color is still overriding player theme');
+      const expectedNames={khaib:'Khaib',brown:'Khaib',red:'Рубин',
+        green:'Шалфей',blue:'Сталь',purple:'Слива',rainbow:'Радуга'};
+      const autoModes={khaib:'bars',brown:'bars',red:'pulse',green:'wave',
+        blue:'circle',purple:'neon',rainbow:'neon'};
+      const mode=document.getElementById('vision-viz-mode');
+      mode.value='auto';mode.dispatchEvent(new Event('change',{bubbles:true}));
+      for(const chosen of ['red','green','blue','purple','khaib']){
+        window.setTheme(chosen,false);
+        if(previewColor()!==expectedColor() ||
+           preview.dataset.vizMode!==autoModes[chosen] ||
+           name.textContent!==expectedNames[chosen])
+           throw Error('Auto visualizer did not follow the theme '+chosen);
       }
+      window.setTheme(theme,false);
       menu.classList.add('show');
       const card=settings.getBoundingClientRect(),w=window.innerWidth;
       if(card.width<160||card.left<0||card.right>w+2)
         throw Error('Settings card out of viewport '+JSON.stringify({w,card:card.toJSON()}));
       const marks=preview.querySelectorAll('.vision-viz-preview-mark').length;
       if(marks!==17)throw Error('Preview not initialized: '+marks);
-      for(const color of ['mint','rose','ocean','ice','white','copper','violet','theme']){
-        const button=clicks().find(b=>b.dataset.vizPalette===color);
-        button.click();
-        if(state()?.color!==color||button.getAttribute('aria-pressed')!=='true')
-          throw Error('Palette selection failed '+color);
-        if(clicks().filter(b=>b.getAttribute('aria-pressed')==='true').length!==1)
-          throw Error('More than one palette selected');
+      const modes=['bars','wave','circle','pulse','particles','neon','minimal','impulse','auto'];
+      for(const selected of modes){
+        mode.value=selected;mode.dispatchEvent(new Event('change',{bubbles:true}));
+        const rendered=selected==='auto'?(autoModes[theme]||'bars'):selected;
+        if(preview.dataset.vizMode!==rendered||state()?.mode!==selected)
+          throw Error('Animation selection failed '+selected);
       }
-      const input=document.getElementById('vision-viz-custom-color');
-      input.value='#25c9d4';
-      input.dispatchEvent(new Event('input',{bubbles:true}));
       const persisted=state();
-      if(persisted?.color!=='custom'||persisted?.customColor!=='#25C9D4')
-        throw Error('Custom color not persisted '+JSON.stringify(persisted));
-      if(settings.style.getPropertyValue('--viz-selected-color')!=='#25C9D4')
-        throw Error('Preview custom color differs from saved color');
-      if(localStorage.getItem('dag_theme')!==theme &&
-         !(theme==='brown'&&!localStorage.getItem('dag_theme')))
-         throw Error('Visualizer changed global player palette');
-      for(const mode of ['bars','wave','circle','pulse','particles']){
-        const control=document.getElementById('vision-viz-mode');
-        control.value=mode;control.dispatchEvent(new Event('change',{bubbles:true}));
-        if(preview.dataset.vizMode!==mode||state().mode!==mode)
-          throw Error('Preview mode mismatch '+mode);
-      }
-      const mode=document.getElementById('vision-viz-mode');
+      if(persisted?.color!==undefined||persisted?.customColor!==undefined)
+        throw Error('Old separate palette must not persist in new settings');
       mode.value='off';mode.dispatchEvent(new Event('change',{bubbles:true}));
       if(!preview.classList.contains('is-off') ||
          !document.getElementById('vision-viz-status').classList.contains('is-off'))
@@ -101,12 +107,12 @@ try{
         throw Error('Expanded visualizer clipped '+JSON.stringify(bounds.toJSON()));
       root.classList.remove('vision-player-expanded');
       return {viewport:window.innerWidth+'x'+window.innerHeight,
-        choices:clicks().length,previewMarks:marks,customColor:persisted.customColor,
+        choices:modes.length,previewMarks:marks,themeColor:expectedColor(),
         transparent:true,stageSize:[Math.round(bounds.width),Math.round(bounds.height)],
-        themeUnchanged:true};
+        themeSynced:true};
     });
     assert.equal(faults.length,0,'Browser errors '+faults.join('; '));
-    console.log('VISUALIZER_PALETTE_AND_TRANSPARENT_STAGE_OK',JSON.stringify(result));
+    console.log('VISUALIZER_AUTO_THEME_AND_NEW_MODES_TRANSPARENT_STAGE_OK',JSON.stringify(result));
     await page.close();
   }
   console.log('VISUALIZER_ANDROID_TEYES_MOBILE_DESKTOP_SETTINGS_SUCCESS');

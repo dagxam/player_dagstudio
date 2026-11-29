@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="studio.css?v=6">
     <link rel="stylesheet" href="studio-next.css?v=23">
     <link rel="stylesheet" href="studio-touch.css?v=12">
-    <link rel="stylesheet" href="studio-vision.css?v=16">
+    <link rel="stylesheet" href="studio-vision.css?v=17">
     <link rel="stylesheet" href="studio-sidebar-modern.css?v=12">
     <link rel="stylesheet" href="search-polish.css?v=1">
     <link rel="stylesheet" href="khaib-theme.css?v=2">
@@ -336,42 +336,26 @@
                         <span class="vision-viz-preview-caption"><i class="fas fa-sparkles" aria-hidden="true"></i> Живой предпросмотр</span>
                         <span class="vision-viz-preview-off" aria-hidden="true">Анимация выключена</span>
                     </div>
-                    <fieldset class="vision-viz-palette" aria-label="Отдельный выбор цвета визуализации">
-                        <legend>Цвет визуализации <small>По умолчанию — цвет темы сайта</small></legend>
-                        <div class="vision-viz-palette-choices" role="group" aria-label="Готовые цвета визуализации">
-                            <button type="button" class="vision-viz-swatch" data-viz-palette="theme" aria-label="Цвет темы плеера" aria-pressed="false"><span class="vision-viz-swatch-dot viz-theme"></span><span>Тема</span></button>
-                            <button type="button" class="vision-viz-swatch" data-viz-palette="violet" aria-label="Фиолетовый цвет визуализации" aria-pressed="false"><span class="vision-viz-swatch-dot viz-violet"></span><span>Неон</span></button>
-                            <button type="button" class="vision-viz-swatch" data-viz-palette="copper" aria-label="Медный цвет визуализации" aria-pressed="false"><span class="vision-viz-swatch-dot viz-copper"></span><span>Медь</span></button>
-                            <button type="button" class="vision-viz-swatch" data-viz-palette="ocean" aria-label="Голубой цвет визуализации" aria-pressed="false"><span class="vision-viz-swatch-dot viz-ocean"></span><span>Океан</span></button>
-                            <button type="button" class="vision-viz-swatch" data-viz-palette="mint" aria-label="Мятный цвет визуализации" aria-pressed="false"><span class="vision-viz-swatch-dot viz-mint"></span><span>Мята</span></button>
-                            <button type="button" class="vision-viz-swatch" data-viz-palette="rose" aria-label="Розовый цвет визуализации" aria-pressed="false"><span class="vision-viz-swatch-dot viz-rose"></span><span>Роза</span></button>
-                            <button type="button" class="vision-viz-swatch" data-viz-palette="ice" aria-label="Ледяной цвет визуализации" aria-pressed="false"><span class="vision-viz-swatch-dot viz-ice"></span><span>Лёд</span></button>
-                            <button type="button" class="vision-viz-swatch" data-viz-palette="white" aria-label="Белый цвет визуализации" aria-pressed="false"><span class="vision-viz-swatch-dot viz-white"></span><span>Белый</span></button>
-                            <button type="button" class="vision-viz-swatch" data-viz-palette="custom" aria-label="Свой цвет визуализации" aria-pressed="false"><span class="vision-viz-swatch-dot viz-custom"><i class="fas fa-palette" aria-hidden="true"></i></span><span>Свой</span></button>
-                        </div>
-                        <label class="vision-viz-custom-picker" for="vision-viz-custom-color">
-                            <span><i class="fas fa-eye-dropper" aria-hidden="true"></i> Свой оттенок <small>Выбрать любой цвет</small></span>
-                            <input id="vision-viz-custom-color" type="color" value="#BFA7FF" aria-label="Выбрать свой оттенок визуализации">
-                        </label>
-                        <label class="vision-viz-sr-only" for="vision-viz-color">Текущий цвет визуализации</label>
-                        <select class="vision-viz-sr-only" id="vision-viz-color" aria-hidden="true" tabindex="-1">
-                            <option value="theme">По теме</option><option value="violet">Неон</option>
-                            <option value="copper">Медь</option><option value="ocean">Океан</option>
-                            <option value="mint">Мята</option><option value="rose">Роза</option>
-                            <option value="ice">Лёд</option><option value="white">Белый</option>
-                            <option value="custom">Свой</option>
-                        </select>
-                    </fieldset>
+                    <div class="vision-viz-theme-sync" aria-label="Цвет визуализации совпадает с темой плеера">
+                        <span class="vision-viz-theme-dot" aria-hidden="true"></span>
+                        <div><strong>Цвет как у плеера</strong><small>Меняется автоматически вместе с оформлением выше</small></div>
+                        <span class="vision-viz-theme-name" id="vision-viz-theme-name">Khaib</span>
+                    </div>
                     <div class="vision-viz-settings-grid">
                         <label class="vision-viz-setting" for="vision-viz-mode">Вид анимации
                             <select id="vision-viz-mode">
-                                <option value="bars">Эквалайзер</option>
+                                <option value="bars">Эквалайзер · по умолчанию</option>
+                                <option value="auto">Авто · под тему плеера</option>
                                 <option value="wave">Волна</option>
-                                <option value="circle">Круговой эквалайзер</option>
+                                <option value="circle">Круговой спектр</option>
                                 <option value="pulse">Пульс</option>
                                 <option value="particles">Частицы</option>
+                                <option value="neon">Неоновое кольцо</option>
+                                <option value="minimal">Минималистичные полосы</option>
+                                <option value="impulse">Центральный импульс</option>
                                 <option value="off">Без анимации (обложка)</option>
                             </select>
+                            <small id="vision-viz-mode-hint" class="vision-viz-mode-hint" aria-live="polite">Цвет синхронизируется с темой плеера</small>
                         </label>
                         <label class="vision-viz-setting" for="vision-viz-intensity">Интенсивность
                             <select id="vision-viz-intensity">
@@ -390,7 +374,7 @@
                         </label>
                     </div>
                     <div class="vision-viz-note"><i class="fas fa-circle-info" aria-hidden="true"></i>
-                        <span>По умолчанию анимация повторяет цвет темы сайта. Можно выбрать отдельный оттенок. На магнитоле Android частота кадров подбирается автоматически. Настройки сохраняются на устройстве и не изменяют звук.</span>
+                        <span>Цвет полностью совпадает с темой плеера. «Авто» подбирает рисунок под выбранную тему. Анимация декоративная и не вмешивается в звук или эквалайзер; на слабых Android частота кадров снижается автоматически.</span>
                     </div>
                 </section>
                 <div class="menu-column-label">Приложение</div>
@@ -556,11 +540,11 @@
 
 <!-- Build 2393: transparent full-width My Wave artwork, floating radio selector and synchronized Android. -->
 <script src="profile-sync.js?v=1" defer></script>
-<script src="script.js?v=2395" defer></script>
+<script src="script.js?v=2396" defer></script>
 <script src="studio.js?v=9" defer></script>
 <script src="studio-next.js?v=23" defer></script>
 <script src="studio-center.js?v=9" defer></script>
-<script src="studio-vision.js?v=16" defer></script>
+<script src="studio-vision.js?v=17" defer></script>
 
 </body>
 </html>

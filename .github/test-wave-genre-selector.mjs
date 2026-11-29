@@ -80,10 +80,10 @@ assert.match(css,/\.vision-ui \.vision-wave-genre-option\.active\{[\s\S]*?box-sh
  'Selected station uses a slim theme-colored accent instead of a filled tile');
 
 assert.match(css,/@media\(max-width:768px\)/);
-assert.match(html,/script\.js\?v=2395/);
+assert.match(html,/script\.js\?v=2396/);
 assert.match(html,/studio-vision\.js\?v=16/);
 assert.match(html,/studio-vision\.css\?v=16/);
-assert.match(sw,/dagstudio-player-shell-v2415/);
+assert.match(sw,/dagstudio-player-shell-v2416/);
 
 const khaib=read('khaib-theme.css');
 const waveBackground=khaib.split('/* === KHAIB WAVE THEME-BACKDROP === */')[1];

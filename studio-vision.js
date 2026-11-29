@@ -82,20 +82,22 @@
   // Visuals are deliberately independent of MediaElementSource and Media3.
   // There must be only one audio pipeline: the existing EQ and native player.
   const VISUALIZER_KEY = 'dag_visualizer_settings_v1';
+  // The sound equalizer is separate. These are lightweight decorative Canvas
+  // scenes, not FFT measurements: Web Audio may silence cross-origin tracks,
+  // while native Media3 plays outside the browser audio graph.
   const VISUALIZER_OPTIONS = {
-    mode: ['bars','wave','circle','pulse','particles','off'],
+    mode: ['auto','bars','wave','circle','pulse','particles','neon','minimal','impulse','off'],
     intensity: ['soft','normal','strong'],
-    color: ['theme','copper','violet','ocean','mint','rose','ice','white','custom'],
     quality: ['auto','smooth','economy','off']
   };
-  const visualizerDefaults = {mode:'bars',intensity:'normal',color:'theme',quality:'auto',customColor:'#C78D99'};
+  const visualizerDefaults = {mode:'bars',intensity:'normal',quality:'auto'};
   const normalizeVisualizerSettings = candidate => {
     const cfg = {};
     for (const [key, allowed] of Object.entries(VISUALIZER_OPTIONS)) {
       cfg[key] = allowed.includes(candidate?.[key]) ? candidate[key] : visualizerDefaults[key];
     }
-    const raw = String(candidate?.customColor || '');
-    cfg.customColor = /^#[0-9a-fA-F]{6}$/.test(raw) ? raw.toUpperCase() : visualizerDefaults.customColor;
+    // Drop legacy color/customColor values. Appearance owns the only palette;
+    // old local/cloud settings must never override the player's current theme.
     return cfg;
   };
   let visualizerSettings = visualizerDefaults;
@@ -115,8 +117,8 @@
   const vizPreview = document.getElementById('vision-viz-preview');
   const vizPreviewArt = vizPreview?.querySelector('.vision-viz-preview-art');
   const vizSettingsCard = document.querySelector('.vision-viz-settings');
-  const vizColorButtons = [...document.querySelectorAll('[data-viz-palette]')];
-  const vizCustomColor = document.getElementById('vision-viz-custom-color');
+  const vizThemeName = document.getElementById('vision-viz-theme-name');
+  const vizModeHint = document.getElementById('vision-viz-mode-hint');
   const vizStatus = document.getElementById('vision-viz-status');
   // CSS preview: lightweight on low-power Android head units, no second audio/canvas pipeline.
   if(vizPreviewArt){
@@ -137,7 +139,6 @@
   const vizInputs = {
     mode: document.getElementById('vision-viz-mode'),
     intensity: document.getElementById('vision-viz-intensity'),
-    color: document.getElementById('vision-viz-color'),
     quality: document.getElementById('vision-viz-quality')
   };
   let vizFrame = 0;
@@ -166,17 +167,29 @@
   };
   const visualizerActive = () => root.classList.contains('vision-player-expanded') &&
     visualizerSettings.mode !== 'off' && visualizerFrameRate() > 0 && !document.hidden;
-  const VISUALIZER_COLORS = Object.freeze({
-    copper:'#FFB978',violet:'#D2A1FF',ocean:'#83DCE9',
-    mint:'#78EACB',rose:'#FF88BC',ice:'#A7CFFF',white:'#F5F7FF'
+  const VISUALIZER_THEME_NAMES = Object.freeze({
+    khaib:'Khaib',brown:'Khaib',red:'Рубин',green:'Шалфей',
+    blue:'Сталь',purple:'Слива',rainbow:'Радуга'
   });
-  const visualizerColor = () => {
-    if(visualizerSettings.color==='custom')return visualizerSettings.customColor;
-    if(visualizerSettings.color!=='theme')
-      return VISUALIZER_COLORS[visualizerSettings.color]||VISUALIZER_COLORS.violet;
-    const styles=window.getComputedStyle(root);
-    return styles.getPropertyValue('--theme-bright').trim()||'#FFB978';
-  };
+  const VISUALIZER_THEME_MODES = Object.freeze({
+    khaib:'bars',brown:'bars',red:'pulse',green:'wave',
+    blue:'circle',purple:'neon',rainbow:'neon'
+  });
+  const VISUALIZER_MODE_NAMES = Object.freeze({
+    bars:'Эквалайзер',wave:'Волна',circle:'Круговой спектр',
+    pulse:'Пульс',particles:'Частицы',neon:'Неоновое кольцо',
+    minimal:'Минималистичные полосы',impulse:'Центральный импульс'
+  });
+  const activeVisualizerTheme = () => String(
+    document.documentElement.dataset.dagTheme ||
+    localStorage.getItem('dag_theme') || 'khaib').toLowerCase();
+  const effectiveVisualizerMode = () => visualizerSettings.mode==='auto'
+    ? VISUALIZER_THEME_MODES[activeVisualizerTheme()] || 'bars'
+    : visualizerSettings.mode;
+  // The live Canvas and CSS preview read exactly the same --theme-bright
+  // token as all other player controls. Rainbow therefore works as well.
+  const visualizerColor = () => window.getComputedStyle(document.documentElement)
+    .getPropertyValue('--theme-bright').trim() || '#FFB978';
   const roundedVisualizerRect = (ctx,x,y,w,h,r) => {
     const radius = Math.min(r,w/2,h/2);
     ctx.beginPath();
@@ -219,7 +232,7 @@
     const w=rect.width,h=rect.height,cx=w/2,cy=h/2;
     ctx.clearRect(0,0,w,h);
     const color=visualizerColor();
-    const mode=visualizerSettings.mode;
+    const mode=effectiveVisualizerMode();
     const quality=rate <= 18;
     ctx.save();
     // Slight internal aura, not a giant background painting over the album.
@@ -294,6 +307,60 @@
         ctx.globalAlpha=.35+e*.55;ctx.fillStyle=color;
         ctx.beginPath();ctx.arc(x,y,1.6+e*3.5,0,Math.PI*2);ctx.fill();
       }
+    } else if (mode==='neon') {
+      // Glowing orbital rings; a capped number of arcs for slow Android GPUs.
+      const r=Math.min(w,h)*.29;
+      for(let ring=0;ring<3;ring++){
+        const energy=visualizerEnergy(ring*7,vizPhase,playing);
+        ctx.lineWidth=ring===0?4:2;
+        ctx.globalAlpha=.28+energy*.48;
+        ctx.strokeStyle=color;
+        const radius=r*(.64+ring*.23)+energy*5;
+        ctx.beginPath();
+        ctx.arc(cx,cy,radius,vizPhase*(ring%2?-.16:.22)+ring,
+          vizPhase*(ring%2?-.16:.22)+ring+Math.PI*(ring===0?1.55:1.18));
+        ctx.stroke();
+      }
+      const nodes=quality?12:22;
+      for(let i=0;i<nodes;i++){
+        const angle=i/nodes*Math.PI*2+(playing?vizPhase*.16:0);
+        const energy=visualizerEnergy(i,vizPhase,playing);
+        ctx.globalAlpha=.3+energy*.7;ctx.fillStyle=color;
+        ctx.beginPath();ctx.arc(cx+Math.cos(angle)*r*1.14,
+          cy+Math.sin(angle)*r*1.14,1.5+energy*2.2,0,Math.PI*2);ctx.fill();
+      }
+    } else if (mode==='minimal') {
+      // Sparse symmetrical bars, with no large glow on economy settings.
+      ctx.shadowBlur=quality?0:4;
+      const count=quality?13:21, span=Math.min(w*.68,360);
+      const gap=Math.max(4,span/(count*3)),bw=(span-gap*(count-1))/count;
+      const start=cx-span/2;
+      for(let i=0;i<count;i++){
+        const dist=Math.abs(i-(count-1)/2)/((count-1)/2);
+        const e=visualizerEnergy(i,vizPhase,playing);
+        const barHeight=Math.max(5,(1-dist*.48)*e*h*.5);
+        ctx.fillStyle=color;ctx.globalAlpha=.35+.55*e;
+        roundedVisualizerRect(ctx,start+i*(bw+gap),cy-barHeight/2,
+          Math.max(2,bw),barHeight,Math.min(bw/2,4));ctx.fill();
+      }
+    } else if (mode==='impulse') {
+      // A flowing, central electric pulse: visually distinct from pulse rings.
+      const span=Math.min(w*.82,520),start=cx-span/2;
+      const e=visualizerEnergy(5,vizPhase,playing);
+      const peak=(playing?1:.08)*(h*.34)*e;
+      ctx.strokeStyle=color;ctx.lineWidth=quality?2:3;ctx.globalAlpha=.88;
+      ctx.beginPath();
+      for(let x=0;x<=span;x+=quality?5:3){
+        const t=(x-span/2)/(span*.5);
+        const envelope=Math.exp(-Math.pow(t*5,2));
+        const y=cy-peak*envelope*Math.sin(t*22+vizPhase*2);
+        if(x===0)ctx.moveTo(start+x,y);else ctx.lineTo(start+x,y);
+      }
+      ctx.stroke();
+      ctx.beginPath();ctx.globalAlpha=.36;ctx.lineWidth=1;
+      ctx.moveTo(start,cy);ctx.lineTo(start+span,cy);ctx.stroke();
+      ctx.globalAlpha=.72;ctx.fillStyle=color;
+      ctx.beginPath();ctx.arc(cx,cy,Math.max(2.4,3+e*3),0,Math.PI*2);ctx.fill();
     }
     ctx.restore();
   };
@@ -318,17 +385,17 @@
   }
   const syncVisualizerControls=()=>{
     for(const [key,item] of Object.entries(vizInputs))if(item)item.value=visualizerSettings[key];
-    if(vizCustomColor)vizCustomColor.value=visualizerSettings.customColor;
-    for(const btn of vizColorButtons){
-      const active=btn.dataset.vizPalette===visualizerSettings.color;
-      btn.classList.toggle('is-selected',active);
-      btn.setAttribute('aria-pressed',String(active));
+    const theme=activeVisualizerTheme(),mode=effectiveVisualizerMode();
+    if(vizPreview){
+      vizPreview.dataset.vizMode=mode;
+      vizPreview.setAttribute('aria-label','Предпросмотр: '+
+        (VISUALIZER_MODE_NAMES[mode]||'без анимации')+', цвет темы '+(VISUALIZER_THEME_NAMES[theme]||'Khaib'));
     }
-    const color=visualizerColor();
-    vizSettingsCard?.style.setProperty('--viz-selected-color',color);
-    vizPreview?.style.setProperty('--viz-selected-color',color);
-    if(vizPreview)vizPreview.dataset.vizMode=visualizerSettings.mode;
-    const off=visualizerSettings.mode==='off'||visualizerSettings.quality==='off';
+    if(vizThemeName)vizThemeName.textContent=VISUALIZER_THEME_NAMES[theme]||'Khaib';
+    if(vizModeHint)vizModeHint.textContent=visualizerSettings.mode==='auto'
+      ?'Сейчас: '+(VISUALIZER_MODE_NAMES[mode]||'Эквалайзер')+' · по оформлению плеера'
+      :'Цвет синхронизируется с темой плеера';
+    const off=mode==='off'||visualizerSettings.quality==='off';
     vizPreview?.classList.toggle('is-off',off);
     if(vizStatus){
       vizStatus.textContent=off?'ВЫКЛЮЧЕНА':'ВКЛЮЧЕНА';
@@ -346,25 +413,21 @@
     if(!control)continue;
     control.addEventListener('change',()=>updateVizSettings({[name]:control.value}));
   }
-  for(const btn of vizColorButtons){
-    btn.addEventListener('click',()=>{
-      updateVizSettings({color:btn.dataset.vizPalette});
-      if(btn.dataset.vizPalette==='custom')vizCustomColor?.focus();
-    });
-  }
-  vizCustomColor?.addEventListener('input',()=>{
-    updateVizSettings({color:'custom',customColor:vizCustomColor.value});
-  });
   window.addEventListener('dag-profile-visualizer',event=>{
     visualizerSettings=normalizeVisualizerSettings(event.detail?.value);
     syncVisualizerControls();
     refreshVisualizer();
   });
   syncVisualizerControls();
-  // Keep the selected palette synced with the site theme, including Rainbow.
-  // No second audio processing or animation loop is introduced.
+  // Theme changes update the preview pattern and label. The CSS and canvas
+  // colors track --theme-bright directly, even during live Rainbow cycling.
+  let lastVisualizerTheme=activeVisualizerTheme();
   window.addEventListener('dag-theme-applied',()=>{
-    if(visualizerSettings.color==='theme')syncVisualizerControls();
+    const next=activeVisualizerTheme();
+    if(next!==lastVisualizerTheme){
+      lastVisualizerTheme=next;
+      syncVisualizerControls();
+    }
   },{passive:true});
   document.addEventListener('visibilitychange',refreshVisualizer,{passive:true});
   window.addEventListener('pagehide', () => {

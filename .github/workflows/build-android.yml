@@ -37,6 +37,7 @@ on:
       - 'images/khaib-mark.svg'
       - 'images/khaib-mark-*.svg'
       - '.github/test-khaib-theme-switch.mjs'
+      - '.github/test-visualizer-theme-modes.mjs'
       - 'images/khaib-hero.svg'
       - 'khaib-theme.css'
       - 'scripts/build-native-web.mjs'
@@ -165,6 +166,7 @@ jobs:
           node .github/test-rainbow-offline.mjs
           node .github/test-fast-search-wave.mjs
           node .github/test-vision-ui.mjs
+          node .github/test-visualizer-theme-modes.mjs
           node .github/test-player-back-button.mjs
           node .github/test-search-history-ui.mjs
           node .github/test-collapsed-collections.mjs
