@@ -56,7 +56,7 @@ assert.match(java,/result\.put\("channel", "different-package"\)/);
 assert.match(java,/requireGitHubTls\(response\)/);
 assert.match(script,/getNativeAppInfoSafe\(\)/);
 assert.match(script,/appInfo\.id !== 'ru\.dagstudio\.player\.preview'/);
-assert.match(script,/const ANDROID_APK_DOWNLOAD_URL = 'https:\/\/pl\.dagstudio\.ru\/apk-download\.php'/);
+assert.match(script,/const ANDROID_APK_DOWNLOAD_URL = 'https:\/\/pl\.khaib\.ru\/apk-download\.php'/);
 assert.match(script,/const ANDROID_APK_FALLBACK_URL = 'https:\/\/github\.com\/dagxam\/player_dagstudio/);
 assert.match(plugin,/public void openApkDownload\(PluginCall call\)/);
 assert.match(bridge,/DAGCarMode\.openApkDownload\(\)/);

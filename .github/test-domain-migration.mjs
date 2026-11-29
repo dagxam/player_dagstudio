@@ -21,7 +21,7 @@ for(const path of paths){
  assert.ok(source.includes(host),'New domain absent in '+path);
 }
 assert.match(read('script.js'),/const DAG_SERVER_ORIGIN = 'https:\/\/pl\.khaib\.ru'/);
-assert.match(read('script.js'),/NATIVE_UPDATE_META_URL = 'https:\/\/pl\.khaib\.ru\/ota-bridge\.php'/);
+assert.match(read('script.js'),/NATIVE_UPDATE_META_URL\s*=\s*'https:\/\/pl\.khaib\.ru\/ota-bridge\.php'/);
 assert.match(read('native/native-bridge.js'),/url\.hostname!=='pl\.khaib\.ru'/);
 assert.match(read('native/android/DAGServerDns.java'),/HOST = "pl\.khaib\.ru"/);
 assert.match(read('native/android/DAGApkUpdater.java'),/https:\/\/pl\.khaib\.ru\/apk\//);
