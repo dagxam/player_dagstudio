@@ -9,6 +9,7 @@ on:
       # All shared player code is bundled into the downloadable APK.
       - 'script.js'
       - '.github/test-four-instant-collections.mjs'
+      - '.github/test-domain-migration.mjs'
       - '.github/test-wave-2026-start.mjs'
       - '.github/test-wave-genre-selector.mjs'
       - 'studio.js'
@@ -74,7 +75,7 @@ jobs:
       - name: Install native dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Verify trusted server IP with original HTTPS hostname
+      - name: Verify pl.khaib.ru HTTPS certificate and trusted server IP
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --location --max-time 35 --retry 2 --retry-delay 2 \
