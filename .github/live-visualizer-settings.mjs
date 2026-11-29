@@ -16,7 +16,8 @@ try{
     const response=await page.goto((process.env.PLAYER_URL||'https://pl.khaib.ru/')+
       '?visualizer-smoke='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
     await page.waitForFunction(()=>!!document.querySelector('.main-container.vision-ui')&&
-      document.querySelectorAll('[data-viz-palette]').length===9,{
+      !!document.getElementById('vision-viz-mode') &&
+      !!document.getElementById('vision-viz-theme-name'),{
         timeout:20000
       });
     const result=await page.evaluate(async()=>{
