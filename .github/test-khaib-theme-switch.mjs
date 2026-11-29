@@ -47,6 +47,7 @@ const touch={href:'/images/faviconch.png',setAttribute(k,v){this[k]=v}};
 const store=new Map([['dag_theme','khaib']]);
 const document={
  documentElement:{style:{setProperty(){}},dataset:{}},
+ getElementById(id){return id==='cover-img'?cover:null},
  querySelectorAll(sel) {
   if(sel.includes('img[data-khaib-brand]'))return [brand];
   if(sel==='img.theme-aware-thumb')return [placeholder];
