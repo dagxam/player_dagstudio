@@ -28,8 +28,8 @@ assert.ok(wave.indexOf('primeWaveAudioFromClick(true)')<wave.indexOf("startQuick
 assert.match(wave,/playbackTab!=='mix:wave'/,'Do not unnecessarily restart current Wave');
 assert.match(script,/function primeWaveAudioFromClick\(forCollection=false\)/);
 assert.match(script,/if\(NATIVE_MEDIA3_ACTIVE\|\|navigator\.onLine===false\|\|playbackWanted\|\|/);
-assert.match(index,/studio\.js\?v=8/);
-assert.match(index,/studio-next\.js\?v=22/);
+assert.match(index,/studio\.js\?v=9/);
+assert.match(index,/studio-next\.js\?v=23/);
 assert.match(index,/studio-vision\.js\?v=16/);
 assert.match(index,/script\.js\?v=2394/);
 assert.match(sw,/dagstudio-player-shell-v2414/);
