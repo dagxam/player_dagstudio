@@ -53,7 +53,7 @@
     <link rel="stylesheet" href="studio-vision.css?v=17">
     <link rel="stylesheet" href="studio-sidebar-modern.css?v=12">
     <link rel="stylesheet" href="search-polish.css?v=1">
-    <link rel="stylesheet" href="khaib-theme.css?v=2">
+    <link rel="stylesheet" href="khaib-theme.css?v=3">
     <style>
         html.studio-booting .main-container{visibility:hidden!important}
         #studio-boot-splash{display:none}
@@ -306,14 +306,41 @@
             </section>
             <section class="menu-action-column" aria-label="Оформление и приложение">
                 <div class="theme-selector-wrapper">
-                    <div class="theme-lbl">ОФОРМЛЕНИЕ ПЛЕЕРА <span>Все плитки и значки меняют оттенок</span></div>
+                    <div class="theme-lbl">
+                        <span class="theme-label-kicker"><i class="fas fa-palette" aria-hidden="true"></i> ПЕРСОНАЛИЗАЦИЯ</span>
+                        <strong>Оформление плеера</strong>
+                        <span>Выбери атмосферу — логотип, кнопки и визуализация изменятся вместе с цветом</span>
+                    </div>
+                    <div class="theme-current-summary" aria-live="polite" aria-atomic="true">
+                        <span class="theme-current-orb" aria-hidden="true"></span>
+                        <span>Сейчас выбрана тема <strong id="player-theme-current">Khaib</strong></span>
+                        <i class="fas fa-check-circle" aria-hidden="true"></i>
+                    </div>
                     <div class="theme-options" role="group" aria-label="Цветовая тема плеера">
-                        <button type="button" class="theme-dot theme-choice theme-choice-khaib" data-theme="khaib" onclick="setTheme('khaib')" aria-label="Фирменная бордовая тема Khaib" aria-pressed="false"><i class="fas fa-play" aria-hidden="true"></i><span>Khaib</span></button>
-                        <button type="button" class="theme-dot theme-choice theme-choice-red" data-theme="red" onclick="setTheme('red')" aria-label="Алая тема" aria-pressed="false"><i class="fas fa-fire-flame-curved" aria-hidden="true"></i><span>Алый</span></button>
-                        <button type="button" class="theme-dot theme-choice theme-choice-green" data-theme="green" onclick="setTheme('green')" aria-label="Зелёная тема" aria-pressed="false"><i class="fas fa-leaf" aria-hidden="true"></i><span>Лес</span></button>
-                        <button type="button" class="theme-dot theme-choice theme-choice-blue" data-theme="blue" onclick="setTheme('blue')" aria-label="Синяя тема" aria-pressed="false"><i class="fas fa-water" aria-hidden="true"></i><span>Океан</span></button>
-                        <button type="button" class="theme-dot theme-choice theme-choice-purple" data-theme="purple" onclick="setTheme('purple')" aria-label="Фиолетовая тема" aria-pressed="false"><i class="fas fa-gem" aria-hidden="true"></i><span>Неон</span></button>
-                        <button type="button" class="theme-dot theme-choice theme-choice-rainbow" data-theme="rainbow" onclick="setTheme('rainbow')" aria-label="Радужная тема с автоматической сменой цветов" aria-pressed="false"><i class="fas fa-palette" aria-hidden="true"></i><span>Радуга</span></button>
+                        <button type="button" class="theme-dot theme-choice theme-choice-khaib" data-theme="khaib" onclick="setTheme('khaib')" aria-label="Фирменная бордовая тема Khaib" aria-pressed="false">
+                            <span class="theme-choice-visual" aria-hidden="true"><span class="theme-choice-glow"></span><img class="theme-choice-mark" src="images/khaib-mark.svg" alt="" loading="lazy" decoding="async"><span class="theme-choice-wave"><b></b><b></b><b></b><b></b><b></b></span></span>
+                            <strong class="theme-choice-name">Khaib</strong><small class="theme-choice-note">Фирменный</small>
+                        </button>
+                        <button type="button" class="theme-dot theme-choice theme-choice-red" data-theme="red" onclick="setTheme('red')" aria-label="Тема Рубин, рубиновый цвет" aria-pressed="false">
+                            <span class="theme-choice-visual" aria-hidden="true"><span class="theme-choice-glow"></span><img class="theme-choice-mark" src="images/khaib-mark-red.svg" alt="" loading="lazy" decoding="async"><span class="theme-choice-wave"><b></b><b></b><b></b><b></b><b></b></span></span>
+                            <strong class="theme-choice-name">Рубин</strong><small class="theme-choice-note">Тёплый акцент</small>
+                        </button>
+                        <button type="button" class="theme-dot theme-choice theme-choice-green" data-theme="green" onclick="setTheme('green')" aria-label="Тема Шалфей, зелёный цвет" aria-pressed="false">
+                            <span class="theme-choice-visual" aria-hidden="true"><span class="theme-choice-glow"></span><img class="theme-choice-mark" src="images/khaib-mark-green.svg" alt="" loading="lazy" decoding="async"><span class="theme-choice-wave"><b></b><b></b><b></b><b></b><b></b></span></span>
+                            <strong class="theme-choice-name">Шалфей</strong><small class="theme-choice-note">Мягкий зелёный</small>
+                        </button>
+                        <button type="button" class="theme-dot theme-choice theme-choice-blue" data-theme="blue" onclick="setTheme('blue')" aria-label="Тема Сталь, стальной синий" aria-pressed="false">
+                            <span class="theme-choice-visual" aria-hidden="true"><span class="theme-choice-glow"></span><img class="theme-choice-mark" src="images/khaib-mark-blue.svg" alt="" loading="lazy" decoding="async"><span class="theme-choice-wave"><b></b><b></b><b></b><b></b><b></b></span></span>
+                            <strong class="theme-choice-name">Сталь</strong><small class="theme-choice-note">Холодный синий</small>
+                        </button>
+                        <button type="button" class="theme-dot theme-choice theme-choice-purple" data-theme="purple" onclick="setTheme('purple')" aria-label="Тема Слива, лиловый цвет" aria-pressed="false">
+                            <span class="theme-choice-visual" aria-hidden="true"><span class="theme-choice-glow"></span><img class="theme-choice-mark" src="images/khaib-mark-purple.svg" alt="" loading="lazy" decoding="async"><span class="theme-choice-wave"><b></b><b></b><b></b><b></b><b></b></span></span>
+                            <strong class="theme-choice-name">Слива</strong><small class="theme-choice-note">Нежный лиловый</small>
+                        </button>
+                        <button type="button" class="theme-dot theme-choice theme-choice-rainbow" data-theme="rainbow" onclick="setTheme('rainbow')" aria-label="Тема Радуга, плавная автоматическая смена цветов" aria-pressed="false">
+                            <span class="theme-choice-visual" aria-hidden="true"><span class="theme-choice-glow"></span><img class="theme-choice-mark" src="images/khaib-mark.svg" alt="" loading="lazy" decoding="async"><span class="theme-choice-wave"><b></b><b></b><b></b><b></b><b></b></span></span>
+                            <strong class="theme-choice-name">Радуга</strong><small class="theme-choice-note">Живой перелив</small>
+                        </button>
                     </div>
                     <div id="rainbow-speed-control" class="rainbow-speed-control" hidden>
                         <label for="rainbow-speed-input"><i class="fas fa-gauge-high" aria-hidden="true"></i> Скорость смены цветов <strong id="rainbow-speed-value">16 с / круг</strong></label>
@@ -540,11 +567,11 @@
 
 <!-- Build 2393: transparent full-width My Wave artwork, floating radio selector and synchronized Android. -->
 <script src="profile-sync.js?v=1" defer></script>
-<script src="script.js?v=2396" defer></script>
+<script src="script.js?v=2397" defer></script>
 <script src="studio.js?v=9" defer></script>
 <script src="studio-next.js?v=23" defer></script>
 <script src="studio-center.js?v=9" defer></script>
-<script src="studio-vision.js?v=17" defer></script>
+<script src="studio-vision.js?v=18" defer></script>
 
 </body>
 </html>

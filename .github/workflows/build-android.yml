@@ -37,6 +37,7 @@ on:
       - 'images/khaib-mark.svg'
       - 'images/khaib-mark-*.svg'
       - '.github/test-khaib-theme-switch.mjs'
+      - '.github/test-brand-theme-cards.mjs'
       - '.github/test-visualizer-theme-modes.mjs'
       - '.github/test-vision-ui.mjs'
       - '.github/test-player-back-button.mjs'
@@ -121,6 +122,7 @@ jobs:
           node .github/test-local-icons.mjs
           node .github/test-khaib-brand.mjs
           node .github/test-khaib-theme-switch.mjs
+          node .github/test-brand-theme-cards.mjs
 
       - name: Test WebView fallback for CC3 DNS failures
         run: node .github/test-native-http-fallback.mjs

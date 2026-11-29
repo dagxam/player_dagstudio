@@ -559,24 +559,51 @@
   const veil = el('div', 'vision-hero-veil');
   hero.appendChild(veil);
   const body = el('div', 'vision-hero-copy');
+  // Hero identity uses the same live logo as the sidebar, splash and favicon.
+  // Its artwork is decorative; theme changes may never change song artwork.
+  const identity = el('div', 'vision-hero-identity');
+  const mark = el('span', 'vision-hero-mark');
+  const heroLogo = el('img', 'vision-hero-logo');
+  heroLogo.src = window.getKhaibThemeLogo?.() || 'images/khaib-mark.svg';
+  heroLogo.alt = '';
+  heroLogo.decoding = 'async';
+  heroLogo.dataset.khaibBrand = '1';
+  mark.appendChild(heroLogo);
+  identity.appendChild(mark);
+  const identityText = el('div', 'vision-hero-identity-text');
   const tag = el('span', 'vision-hero-tag');
   tag.appendChild(icon('wave-square'));
   tag.appendChild(document.createTextNode(' МУЗЫКАЛЬНЫЙ ПЛЕЕР'));
-  body.appendChild(tag);
-  const title = el('h1', '', 'Khaib Player');
+  identityText.appendChild(tag);
+  const title = el('h1');
   title.id = 'vision-home-title';
-  body.appendChild(title);
+  title.setAttribute('aria-label', 'Khaib Player');
+  title.appendChild(el('span', 'vision-hero-title-main', 'Khaib'));
+  title.appendChild(el('span', 'vision-hero-title-accent', 'Player'));
+  identityText.appendChild(title);
+  identity.appendChild(identityText);
+  body.appendChild(identity);
   body.appendChild(el('p', '', 'Твоя музыка. Твой ритм.'));
   const buttons = el('div', 'vision-hero-buttons');
   const listen = button('vision-primary', 'Открыть Мою волну', 'play', openWave);
   listen.appendChild(el('span', '', 'Слушать'));
   buttons.appendChild(listen);
-  const tune = button('vision-hero-settings', 'Открыть музыкальные подборки', 'sliders',
-    () => { if (typeof window.openQuickMixes === 'function') window.openQuickMixes(); });
+  const tune = button('vision-hero-settings', 'Выбрать цвет плеера', 'palette', openSettings);
+  tune.appendChild(el('span', 'vision-hero-settings-label', 'Цвет'));
   buttons.appendChild(tune);
   body.appendChild(buttons);
   hero.appendChild(body);
   pane.insertBefore(hero, gallery);
+  const syncThemeDisplay = () => {
+    const name = document.documentElement.dataset.dagTheme ||
+      localStorage.getItem('dag_theme') || 'khaib';
+    const label = VISUALIZER_THEME_NAMES[name] || 'Khaib';
+    const target = document.getElementById('player-theme-current');
+    if (target && target.textContent !== label) target.textContent = label;
+    tune.title = 'Изменить оформление · ' + label;
+  };
+  window.addEventListener('dag-theme-applied', syncThemeDisplay, {passive:true});
+  syncThemeDisplay();
 
   const quick = el('section', 'vision-quick');
   const quickHead = el('div', 'vision-section-title');

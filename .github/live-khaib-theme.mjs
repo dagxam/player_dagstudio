@@ -28,7 +28,8 @@ try {
      });
      assert.equal(response?.status(),200,'Page did not load');
      await page.waitForFunction(
-       ()=>typeof window.setTheme==='function' && document.querySelector('.showcase-brand-icon'),
+       ()=>typeof window.setTheme==='function' && document.querySelector('.showcase-brand-icon') &&
+         !!document.querySelector('#vision-home-hero .vision-hero-logo'),
        {timeout:15000}
      );
      for(const [name,[accent,logo]] of Object.entries(expected)){
@@ -38,7 +39,20 @@ try {
          button.click(); // Use actual settings button, not only setTheme().
          const brand=document.querySelector('.showcase-brand-icon');
          const mobile=document.querySelector('.vision-top-brand-art');
+         const hero=document.querySelector('#vision-home-hero');
+         const heroLogo=hero?.querySelector('.vision-hero-logo');
+         const heroTitle=hero?.querySelector('#vision-home-title');
+         const visual=button.querySelector('.theme-choice-visual');
          return {
+           heroLogo:heroLogo?.getAttribute('src'),
+           heroTitle:heroTitle?.textContent.replace(/\s+/g,''),
+           heroLogoVisible:!!heroLogo && heroLogo.getBoundingClientRect().width>24,
+           themeName:document.getElementById('player-theme-current')?.textContent.trim(),
+           options:document.querySelectorAll('.theme-dot[data-theme]').length,
+           activeChoices:document.querySelectorAll('.theme-dot.active[data-theme]').length,
+           previewLogo:visual?.querySelector('img')?.getAttribute('src'),
+           themeCTA:hero?.querySelector('.vision-hero-settings')?.getAttribute('aria-label'),
+
            selected:localStorage.getItem('dag_theme'),
            rootTheme:document.documentElement.dataset.dagTheme,
            icon:brand?.getAttribute('src'),
@@ -53,6 +67,15 @@ try {
        assert.equal(result.selected,name, 'Theme was not saved');
        assert.equal(result.rootTheme,name,'UI theme token did not switch');
        assert.equal(result.icon,logo,'Sidebar logo did not switch');
+       assert.equal(result.heroLogo,logo,'Home logo did not follow theme');
+       assert.equal(result.heroLogoVisible,true,'Home logo invisible');
+       assert.equal(result.heroTitle,'KhaibPlayer','Home wordmark missing');
+       assert.equal(result.themeName,({khaib:'Khaib',red:'Рубин',green:'Шалфей',
+         blue:'Сталь',purple:'Слива'})[name],'Theme label did not sync');
+       assert.equal(result.options,6,'Theme card count changed');
+       assert.equal(result.activeChoices,1,'Multiple or no selected theme');
+       assert.equal(result.previewLogo,logo,'Theme tile must preview its own logo');
+       assert.match(result.themeCTA,/цвет плеера/i,'Home shortcut must open palette');
        assert.equal(result.mobileIcon,logo,'Mobile logo did not switch');
        assert.equal(result.favicon,'/'+logo,'Favicon did not switch');
        assert.equal(result.accent,accent,'Dynamic UI palette did not switch');

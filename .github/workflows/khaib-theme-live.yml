@@ -10,6 +10,7 @@ on:
       - "khaib-theme.css"
       - "images/khaib-mark*.svg"
       - ".github/live-khaib-theme.mjs"
+      - ".github/test-brand-theme-cards.mjs"
       - ".github/workflows/khaib-theme-live.yml"
   workflow_dispatch:
 permissions:

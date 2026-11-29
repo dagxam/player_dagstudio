@@ -76,6 +76,7 @@ jobs:
           node .github/test-atomic-deploy.mjs
           node .github/test-khaib-brand.mjs
           node .github/test-khaib-theme-switch.mjs
+          node .github/test-brand-theme-cards.mjs
           node .github/test-pwa-offline-recovery.mjs
           node .github/test-playlist-source-recovery.mjs
           node .github/test-listen-cache.mjs

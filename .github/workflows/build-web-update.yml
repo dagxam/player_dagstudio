@@ -98,6 +98,7 @@ jobs:
           node .github/test-local-icons.mjs
           node .github/test-khaib-brand.mjs
           node .github/test-khaib-theme-switch.mjs
+          node .github/test-brand-theme-cards.mjs
           node .github/test-fresh-mixes.mjs
           node .github/test-four-instant-collections.mjs
           node .github/test-caucasus-catalogs.mjs
