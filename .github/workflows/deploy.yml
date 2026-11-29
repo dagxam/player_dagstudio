@@ -446,7 +446,7 @@ jobs:
           set -e
           curl --fail --silent --show-error --location --head --retry 3 --retry-delay 3 --max-time 45 \
             "https://pl.khaib.ru/apk-download.php?check=$GITHUB_SHA" -o /tmp/dag-apk-download-headers.txt
-          grep -qi '^content-disposition: attachment; filename="DAGSTUDIO-PLAYER-Preview.apk"' /tmp/dag-apk-download-headers.txt
+          grep -qi '^content-disposition: attachment; filename="Khaib-Player.apk"' /tmp/dag-apk-download-headers.txt
           grep -qi '^content-type: application/vnd.android.package-archive' /tmp/dag-apk-download-headers.txt
           BYTES="$(awk 'tolower($1)=="content-length:" {gsub("\r","",$2); print $2}' /tmp/dag-apk-download-headers.txt | tail -n 1)"
           test "${BYTES:-0}" -gt 1000000

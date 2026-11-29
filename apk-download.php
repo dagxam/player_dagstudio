@@ -64,7 +64,7 @@ if ($range !== '') {
     header('Content-Range: bytes ' . $start . '-' . $end . '/' . $size);
 }
 header('Content-Type: application/vnd.android.package-archive');
-header('Content-Disposition: attachment; filename="DAGSTUDIO-PLAYER-Preview.apk"');
+header('Content-Disposition: attachment; filename="Khaib-Player.apk"');
 header('Accept-Ranges: bytes');
 header('Content-Length: ' . ($end - $start + 1));
 header('Cache-Control: no-store');

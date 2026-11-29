@@ -21,6 +21,6 @@ assert.match(patch,/prefers-reduced-motion:reduce/);
 assert.match(index,/studio-sidebar-modern\.css\?v=12/);
 assert.match(sw,/studio-sidebar-modern\.css\?v=12/);
 assert.match(index,/script\.js\?v=2393/);
-assert.match(sw,/dagstudio-player-shell-v2411/);
+assert.match(sw,/dagstudio-player-shell-v2412/);
 assert.match(js,/WEB_BUILD_LABEL = '2393'/);
 console.log('ANDROID_LANDSCAPE_AND_MOBILE_SIDEBAR_HORIZONTAL_TOUCH_MENU_OK');

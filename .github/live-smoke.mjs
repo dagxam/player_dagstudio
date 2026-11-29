@@ -1362,7 +1362,7 @@ try {
   if(!searchLayout.visible || !searchLayout.listVisible || !searchLayout.brandFits ||
     !searchLayout.standaloneSearch || !searchLayout.legacyHeaderHidden ||
     !searchLayout.shuffleInHeading || !searchLayout.shuffleFits ||
-    searchLayout.name!=='DAGSTUDIO')throw new Error('Search field hidden or brand clipped');
+    searchLayout.name!=='Khaib')throw new Error('Search field hidden or brand clipped');
   await page.$eval('#search-input',input=>{
     input.value='Miyagi';
     input.dispatchEvent(new Event('input',{bubbles:true}));
@@ -1396,7 +1396,7 @@ try {
   });
   console.log('DNS_SEARCH_LAYOUT_1280',JSON.stringify(statusLayout));
   if(!statusLayout.below || !statusLayout.buttonFits || !statusLayout.brandFits ||
-      statusLayout.brand!=='DAGSTUDIO')throw Error('Network error UI clipping');
+      statusLayout.brand!=='Khaib')throw Error('Network error UI clipping');
   await page.evaluate(()=>searchStatus(''));
   await page.setViewport({width:1024,height:600});
 

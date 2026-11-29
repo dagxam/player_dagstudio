@@ -293,7 +293,7 @@ function configureAndroidDownloadLink() {
     // A normal same-origin attachment is not a new document or a popup.
     link.href = ANDROID_APK_DOWNLOAD_URL;
     link.removeAttribute('target');
-    link.setAttribute('download', 'DAGSTUDIO-PLAYER-Preview.apk');
+    link.setAttribute('download', 'Khaib-Player.apk');
     link.onclick = function(event) {
         if (!IS_NATIVE_APP) return;
         event.preventDefault();
