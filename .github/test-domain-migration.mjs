@@ -26,7 +26,7 @@ assert.match(read('native/native-bridge.js'),/url\.hostname!=='pl\.khaib\.ru'/);
 assert.match(read('native/android/DAGServerDns.java'),/HOST = "pl\.khaib\.ru"/);
 assert.match(read('native/android/DAGApkUpdater.java'),/https:\/\/pl\.khaib\.ru\/apk\//);
 assert.match(read('.github/workflows/deploy.yml'),/FTP_SERVER_DIR: \/www\/pl\.khaib\.ru\//);
-assert.match(read('.github/workflows/build-web-update.yml'),/server-dir: \/www\/pl\.khaib\.ru\/ota\//);
+assert.match(read('.github/workflows/build-web-update.yml'),/FTP_SERVER_DIR: \/www\/pl\.khaib\.ru\/ota\//);
 assert.match(read('.github/workflows/build-android.yml'),/server-dir: \/www\/pl\.khaib\.ru\/apk\//);
 assert.match(read('api.php'),/https:\/\/pl\.khaib\.ru/);
 assert.match(read('proxy.php'),/https:\/\/pl\.khaib\.ru/);
