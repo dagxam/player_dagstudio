@@ -21,7 +21,7 @@ assert.match(patch,/\.vision-ui\.vision-player-expanded \.vision-bottom-nav/);
 assert.match(html,/studio-sidebar-modern\.css\?v=12/);
 assert.match(sw,/studio-sidebar-modern\.css\?v=12/);
 assert.match(html,/script\.js\?v=2394/);
-assert.match(sw,/dagstudio-player-shell-v2413/);
+assert.match(sw,/dagstudio-player-shell-v2414/);
 assert.match(script,/WEB_BUILD_LABEL = '2394'/);
 const uncomments=css.replace(/\/\*[\s\S]*?\*\//g,'');
 assert.equal((uncomments.match(/\{/g)||[]).length,(uncomments.match(/\}/g)||[]).length,'Balanced layout blocks');

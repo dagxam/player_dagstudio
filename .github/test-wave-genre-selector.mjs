@@ -81,9 +81,9 @@ assert.match(css,/\.vision-ui \.vision-wave-genre-option\.active\{[\s\S]*?box-sh
 
 assert.match(css,/@media\(max-width:768px\)/);
 assert.match(html,/script\.js\?v=2394/);
-assert.match(html,/studio-vision\.js\?v=15/);
+assert.match(html,/studio-vision\.js\?v=16/);
 assert.match(html,/studio-vision\.css\?v=16/);
-assert.match(sw,/dagstudio-player-shell-v2413/);
+assert.match(sw,/dagstudio-player-shell-v2414/);
 
 const khaib=read('khaib-theme.css');
 const waveBackground=khaib.split('/* === KHAIB WAVE THEME-BACKDROP === */')[1];
