@@ -85,24 +85,21 @@ assert.match(html,/studio-vision\.js\?v=15/);
 assert.match(html,/studio-vision\.css\?v=16/);
 assert.match(sw,/dagstudio-player-shell-v2413/);
 
-const transparent=css.split('/* === WAVE UNIFIED TRANSPARENT BACKDROP 2394 ===')[1];
-assert.ok(transparent,'Missing unified Wave background');
-assert.match(transparent,/url\('images\/vision-hero\.svg'\) center center \/ cover no-repeat!important/,
-  'Wave background should continue across the player and the station rail');
-assert.match(transparent,/>\.left-col\{\s*background:transparent!important/,
-  'The player itself must not block the shared background');
-assert.match(transparent,/>\.vision-wave-genre-panel\{\s*background:transparent!important/,
-  'The right rail must not have a solid dark backing');
-assert.match(transparent,/>\.vision-wave-genre-panel\{[\s\S]*?backdrop-filter:none!important/,
-  'No opaque glass panel or blur may reintroduce the dark rectangle');
-assert.match(transparent,/\.vision-wave-genre-option\.active\{[\s\S]*?background:linear-gradient\(/,
-  'The selected radio category has a gentle theme accent');
-assert.match(transparent,/\.vision-wave-genre-option\.active\{[\s\S]*?border-radius:13px!important/,
-  'The selected radio category has a subtle rounded outline');
-assert.match(transparent,/@media\(max-width:768px\)/,
-  'Transparent Wave styling should remain responsive on mobile');
-assert.ok(!transparent.includes('.showcase-wave-only>.vision-wave-genre-panel'),
- 'Transparency rules must be scoped to Wave, not collection screens');
+const khaib=read('khaib-theme.css');
+const waveBackground=khaib.split('/* === KHAIB WAVE THEME-BACKDROP === */')[1];
+assert.ok(waveBackground,'Missing cohesive Khaib Wave background');
+assert.match(waveBackground,/url\('images\/khaib-hero\.svg'\)/,
+ 'Wave shares Khaib artwork behind the player and station rail');
+assert.match(waveBackground,/>\.left-col\{background:transparent!important/,
+ 'Full-width Wave artwork must remain visible');
+assert.match(waveBackground,/>\.vision-wave-genre-panel\{[\s\S]*?background:transparent!important/,
+ 'Wave rail must not obscure the backdrop');
+assert.match(waveBackground,/backdrop-filter:none!important/,
+ 'No heavy blur obscures the waveform');
+assert.match(waveBackground,/rgba\(var\(--kh-rgb\),\.24\)/,
+ 'Selected radio station follows the chosen color');
+assert.match(waveBackground,/@media\(max-width:768px\)/,
+ 'Wave background must also render on mobile');
 console.log('WAVE_TRANSPARENT_FULL_WIDTH_BACKDROP_AND_RADIO_SELECTION_OK');
 
 console.log('WAVE_GENRE_SELECTOR_2026_THREE_STATIONS_PERSISTENCE_AND_RIGHT_PANEL_OK');

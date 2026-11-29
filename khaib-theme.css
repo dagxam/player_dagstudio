@@ -426,3 +426,24 @@ html[data-dag-theme="rainbow"] .khaib-inline-mark{
 @media(prefers-reduced-motion:reduce){
   img[data-khaib-brand],.khaib-inline-mark{transition:none!important}
 }
+
+/* === KHAIB WAVE THEME-BACKDROP === */
+/* Consistent themed background for Wave player and station rail. */
+.vision-ui.showcase-wave-only{
+  background:linear-gradient(115deg,rgba(var(--kh-rgb),.12),rgba(13,11,17,.68)),
+    url('images/khaib-hero.svg') center center / cover no-repeat!important;
+}
+.vision-ui.showcase-wave-only>.left-col{background:transparent!important}
+.vision-ui.showcase-wave-only>.vision-wave-genre-panel{
+  background:transparent!important;
+  backdrop-filter:none!important;
+  border-color:rgba(var(--kh-rgb),.25)!important;
+}
+.vision-ui.showcase-wave-only .vision-wave-genre-option.active{
+  background:linear-gradient(110deg,rgba(var(--kh-rgb),.24),rgba(var(--kh-rgb),.05))!important;
+  border:1px solid rgba(var(--kh-rgb),.32)!important;
+  border-radius:13px!important;
+}
+@media(max-width:768px){
+ .vision-ui.showcase-wave-only>.vision-wave-genre-panel{background:transparent!important}
+}
