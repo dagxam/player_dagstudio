@@ -22,6 +22,6 @@ assert.match(html,/studio-sidebar-modern\.css\?v=12/);
 assert.match(sw,/studio-vision\.js\?v=15/);
 assert.match(sw,/studio-sidebar-modern\.css\?v=12/);
 assert.match(html,/script\.js\?v=2394/);
-assert.match(sw,/dagstudio-player-shell-v2413/);
+assert.match(sw,/dagstudio-player-shell-v2414/);
 assert.match(js,/WEB_BUILD_LABEL = '2394'/);
 console.log('MOBILE_FULLSCREEN_BOTTOM_MENU_VISIBLE_AND_BRANDS_NOT_CLICKABLE_OK');

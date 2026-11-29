@@ -9,6 +9,25 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="referrer" content="no-referrer">
     <meta name="dag-build-commit" content="__DAG_BUILD_COMMIT__">
+    <script>(function(){
+        var logos={khaib:'khaib-mark.svg',red:'khaib-mark-red.svg',green:'khaib-mark-green.svg',blue:'khaib-mark-blue.svg',purple:'khaib-mark-purple.svg',rainbow:'khaib-mark.svg'};
+        var rgb={khaib:'183,115,128',red:'185,99,113',green:'114,156,131',blue:'115,148,184',purple:'157,133,181',rainbow:'183,115,128'};
+        var accent={khaib:'#B77380',red:'#B96371',green:'#729C83',blue:'#7394B8',purple:'#9D85B5',rainbow:'#B77380'};
+        var name='khaib';
+        try{
+            if(localStorage.getItem('khaib_brand_applied_v1')!=='1'){
+                localStorage.setItem('khaib_brand_applied_v1','1');
+                localStorage.setItem('dag_theme','khaib');
+            }
+            name=localStorage.getItem('dag_theme')||'khaib';
+        }catch(e){}
+        if(!logos[name])name='khaib';
+        var root=document.documentElement;
+        root.dataset.dagTheme=name;
+        root.style.setProperty('--kh-boot-logo','url("images/'+logos[name]+'")');
+        root.style.setProperty('--kh-boot-rgb',rgb[name]);
+        root.style.setProperty('--kh-boot-accent',accent[name]);
+    })();</script>
     <link rel="manifest" href="/manifest.json?v=2218">
     <link rel="icon" type="image/png" sizes="512x512" href="/images/faviconch.png?v=kh1">
     <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png?v=kh1">
@@ -35,13 +54,47 @@
     <link rel="stylesheet" href="studio-sidebar-modern.css?v=12">
     <link rel="stylesheet" href="search-polish.css?v=1">
     <link rel="stylesheet" href="khaib-theme.css?v=2">
-    <style>html.studio-booting .main-container{visibility:hidden!important}#studio-boot-splash{display:none}html.studio-booting #studio-boot-splash{display:grid;position:fixed;inset:0;z-index:1000;place-content:center;gap:13px;background:#090a0f;color:#f8f5fa;text-align:center;font:800 1.1rem Inter,Arial,sans-serif;letter-spacing:.12em}#studio-boot-splash span{color:#bba5d1;font-size:.68rem;font-weight:600;letter-spacing:.1em}</style>
-    <script>(function(){var done=false;function reveal(){if(done)return;done=true;document.documentElement.classList.remove('studio-booting');}window.addEventListener('dag-ui-ready',reveal,{once:true});document.addEventListener('DOMContentLoaded',function(){if(document.querySelector('#studio-navigation'))reveal();});setTimeout(reveal,3500);})();</script>
+    <style>
+        html.studio-booting .main-container{visibility:hidden!important}
+        #studio-boot-splash{display:none}
+        html.studio-booting #studio-boot-splash{
+            display:grid;position:fixed;inset:0;z-index:10000;
+            justify-items:center;align-content:center;gap:14px;padding:24px;
+            background:radial-gradient(circle at 50% 38%,rgba(var(--kh-boot-rgb,183,115,128),.13),transparent 46%),#100f14;
+            color:#f8f5fa;text-align:center;font:800 1.12rem Inter,Arial,sans-serif;letter-spacing:.075em
+        }
+        html.studio-booting #studio-boot-splash:before{
+            content:"";display:block;width:92px;height:92px;margin-bottom:8px;
+            background:var(--kh-boot-logo,url("images/khaib-mark.svg")) center/contain no-repeat
+        }
+        #studio-boot-splash span{color:var(--kh-boot-accent,#b77380);font-size:.75rem;font-weight:600;letter-spacing:.025em;max-width:330px;line-height:1.6}
+        #studio-boot-splash button{padding:12px 22px;border:1px solid var(--kh-boot-accent,#b77380);border-radius:12px;background:#201c24;color:#fff;font:700 14px Inter,Arial,sans-serif}
+        #studio-boot-splash button[hidden]{display:none!important}
+    </style>
+    <script>(function(){
+        var done=false;
+        function reveal(){
+            if(done)return;
+            if(!document.querySelector('.main-container.vision-ui .vision-topbar')||
+               !document.getElementById('vision-home-hero'))return;
+            done=true;document.documentElement.classList.remove('studio-booting');
+        }
+        window.addEventListener('dag-vision-ready',reveal);
+        document.addEventListener('DOMContentLoaded',reveal);
+        setTimeout(function(){
+            if(done)return;
+            reveal();if(done)return;
+            var label=document.querySelector('#studio-boot-splash span');
+            var button=document.getElementById('studio-boot-retry');
+            if(label)label.textContent='Не удалось загрузить интерфейс. Проверьте соединение и повторите попытку.';
+            if(button)button.hidden=false;
+        },14000);
+    })();</script>
 </head>
 <body>
 
 <audio id="main-audio" playsinline preload="auto"></audio>
-<div id="studio-boot-splash" role="status" aria-label="Загружается плеер">Khaib Player<span>Подготавливаем вашу музыку…</span></div>
+<div id="studio-boot-splash" role="status" aria-label="Загружается плеер">Khaib Player<span>Подготавливаем вашу музыку…</span><button id="studio-boot-retry" type="button" onclick="location.reload()" hidden>Повторить загрузку</button></div>
 
 <div class="main-container">
     
@@ -504,10 +557,10 @@
 <!-- Build 2393: transparent full-width My Wave artwork, floating radio selector and synchronized Android. -->
 <script src="profile-sync.js?v=1" defer></script>
 <script src="script.js?v=2394" defer></script>
-<script src="studio.js?v=8" defer></script>
-<script src="studio-next.js?v=22" defer></script>
+<script src="studio.js?v=9" defer></script>
+<script src="studio-next.js?v=23" defer></script>
 <script src="studio-center.js?v=9" defer></script>
-<script src="studio-vision.js?v=15" defer></script>
+<script src="studio-vision.js?v=16" defer></script>
 
 </body>
 </html>

@@ -757,4 +757,7 @@
   window.addEventListener('pagehide', () => watch.disconnect(), {once: true});
   updateMini();
   updateNav();
+  // Reveal the new interface only after all VISION panels are ready.
+  window.applyThemeLogos?.(localStorage.getItem('dag_theme') || 'khaib');
+  window.dispatchEvent(new Event('dag-vision-ready'));
 })();

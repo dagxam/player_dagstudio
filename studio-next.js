@@ -248,8 +248,10 @@ function refreshAlbumArt(track){
 }
 function refreshShowcase(){
  let name='brown';try{name=localStorage.getItem('dag_theme')||'brown';}catch(e){}
- const img=typeof colorThemes!=='undefined'?colorThemes[name]?.img:null;
- if(img&&brandIcon.getAttribute('src')!==img)brandIcon.src=img;
+ // The sidebar logo must use the KH mark, not an album-art placeholder.
+ const logo=window.getKhaibThemeLogo?.() ||
+  (typeof colorThemes!=='undefined'?colorThemes[name]?.logo:null) || 'images/khaib-mark.svg';
+ if(logo&&brandIcon.getAttribute('src')!==logo)brandIcon.src=logo;
  root.dataset.showcaseTint=name;
  // Do not infer playback from DOM text alone: playbackPlaylist is authoritative,
  // including a paused or cached track and native Media3 on a car head unit.

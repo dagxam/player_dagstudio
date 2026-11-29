@@ -19,9 +19,7 @@
       return (typeof colorThemes!=='undefined'&&colorThemes[theme]?.img)||'images/cover.png';
     }catch(e){return 'images/cover.png';}
   }
-  const headerLogo=el('img','studio-header-logo');
-  headerLogo.src=themeCover();headerLogo.alt='';
-  headerBrand.insertBefore(headerLogo,headerBrand.firstChild);
+  // index.php already provides the branded image. Never insert an old cover here.
   // Keep the search card outside the legacy action header.
   // Placing a full-width card beside fixed-width buttons causes clipped
   // blue controls on TEYES and desktop in the modern showcase layout.
@@ -153,7 +151,7 @@
   function synchronize(){
     if(document.hidden)return;
     const cover=themeCover();
-    if(cover!==coverName){coverName=cover;headerLogo.src=cover;
+    if(cover!==coverName){coverName=cover;
       library.querySelectorAll('img.theme-aware-thumb').forEach(img=>img.src=cover);}
     if(!showingLikes)return;
     const songs=savedSongs();
