@@ -1,0 +1,36 @@
+name: Verify Khaib theme and logos on live website
+on:
+  push:
+    branches: [main]
+    paths:
+      - "script.js"
+      - "studio-next.js"
+      - "studio-vision.js"
+      - "index.php"
+      - "khaib-theme.css"
+      - "images/khaib-mark*.svg"
+      - ".github/live-khaib-theme.mjs"
+      - ".github/workflows/khaib-theme-live.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Chrome
+        run: npm install --no-save --package-lock=false puppeteer-core@24.16.0
+      - name: Wait for exact deployed commit
+        run: |
+          set -e
+          for attempt in $(seq 1 72); do
+            BODY="$(curl --fail --silent --show-error --max-time 12 -H 'Cache-Control: no-cache' "https://pl.khaib.ru/deploy-$GITHUB_SHA.txt" || true)"
+            if [ "$BODY" = "$GITHUB_SHA" ]; then exit 0; fi
+            sleep 5
+          done
+          echo 'The website did not reach the current commit'
+          exit 1
+      - name: Test all theme controls, logos, favicon and persistence
+        run: node .github/live-khaib-theme.mjs

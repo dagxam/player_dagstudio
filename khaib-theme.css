@@ -321,3 +321,108 @@ html .studio-showcase.vision-ui{
  .vision-ui .vision-quick-card:hover,
  .vision-ui .showcase-curation-card:hover{transform:none!important;transition:none!important}
 }
+
+/* Dynamic Khaib theme: every accent inherits the selected muted palette.
+   Audio playback, queue and account handling are unaffected. */
+:root{--kh-glow:rgba(var(--kh-rgb),.22)}
+html .studio-showcase.vision-ui{
+  --vision-gold:var(--kh-rose-light);
+  --vision-amber:var(--kh-rose);
+  --vision-violet:var(--kh-rose);
+  --vision-pink:var(--kh-rose-light);
+  --vision-shimmer:linear-gradient(115deg,var(--kh-rose-light),var(--kh-rose) 60%,var(--accent-dark));
+  --showcase-accent:var(--kh-rose-light);
+  --nav-glow:rgba(var(--kh-rgb),.14);
+  --nav-line:var(--kh-line);
+}
+.vision-ui>.showcase-sidebar{
+  background:radial-gradient(ellipse at 15% 0,rgba(var(--kh-rgb),.11),transparent 57%),linear-gradient(175deg,#1b161d,#110f14 85%)!important;
+  border-right-color:var(--kh-line)!important;
+}
+.vision-ui .showcase-brand{
+  border-color:rgba(var(--kh-rgb),.20)!important;
+  background:linear-gradient(130deg,rgba(var(--kh-rgb),.11),rgba(255,255,255,.012))!important;
+}
+.vision-ui .showcase-brand-text small,.vision-ui .showcase-rail-toggle,
+.vision-ui .vision-top-icon:hover,.vision-ui .vision-text-action{
+  color:var(--kh-rose-light)!important;
+}
+.vision-ui .showcase-nav-btn.active{
+  border-color:rgba(var(--kh-rgb),.38)!important;
+  background:linear-gradient(100deg,rgba(var(--kh-rgb),.32),rgba(var(--kh-rgb),.12))!important;
+  box-shadow:inset 2px 0 var(--kh-rose-light)!important;
+}
+.vision-ui .showcase-nav-btn.active i,.vision-ui .vision-quick-card i,
+.vision-ui .vision-hero-tag,.vision-ui .vision-hero-tag i,
+.vision-ui #search-container-box i,.vision-ui .main-btns .c-btn.active{
+  color:var(--kh-rose-light)!important;
+}
+.vision-ui>.right-col{
+  background:radial-gradient(ellipse at 72% -15%,rgba(var(--kh-rgb),.13),transparent 54%),linear-gradient(160deg,#17131b,#100e14 76%)!important;
+}
+.vision-ui>.left-col{
+  background:radial-gradient(ellipse at 50% 12%,rgba(var(--kh-rgb),.16),transparent 58%),#110f15!important;
+}
+.vision-ui .vision-topbar{
+  background:linear-gradient(180deg,rgba(var(--kh-rgb),.12),rgba(18,15,21,.94))!important;
+  border-bottom-color:var(--kh-line)!important;
+}
+.vision-ui .vision-home-hero{border-color:rgba(var(--kh-rgb),.30)!important}
+.vision-ui .vision-primary,.vision-ui .play-btn{
+  background:linear-gradient(145deg,var(--kh-rose-light),var(--kh-rose))!important;
+  border-color:rgba(var(--kh-rgb),.4)!important;
+  box-shadow:0 7px 22px var(--kh-glow)!important;
+}
+.vision-ui .vision-quick-card,
+.vision-ui .showcase-curation-card,
+.vision-ui .vision-playlist-card,
+.vision-ui .showcase-collection-card{
+  background:linear-gradient(145deg,rgba(var(--kh-rgb),.16),#19151c 88%)!important;
+  border-color:var(--kh-line)!important;
+}
+.vision-ui .vision-quick-card:hover,
+.vision-ui .showcase-curation-card:hover,
+.vision-ui .vision-playlist-card:hover{
+  background:linear-gradient(140deg,rgba(var(--kh-rgb),.29),#211920)!important;
+  border-color:rgba(var(--kh-rgb),.48)!important;
+}
+.vision-ui .track-row:hover,.vision-ui .showcase-track-row:hover{
+  background:rgba(var(--kh-rgb),.11)!important;
+}
+.vision-ui .track-row.active,.vision-ui .track-row.playing,
+.vision-ui .showcase-track-row.active,.vision-ui .showcase-track-row.playing{
+  background:linear-gradient(100deg,rgba(var(--kh-rgb),.28),rgba(var(--kh-rgb),.10))!important;
+  border-color:rgba(var(--kh-rgb),.37)!important;
+}
+.vision-ui .vision-mini-player,.vision-ui .showcase-mini-player{
+  border-color:rgba(var(--kh-rgb),.36)!important;
+  background:linear-gradient(110deg,rgba(var(--kh-rgb),.22),#15121bfa)!important;
+}
+.vision-ui .vision-bottom-item.active,
+.vision-ui .vision-bottom-item[aria-current="page"],
+.vision-ui .vision-bottom-item.active i,
+.vision-ui .vision-now-kicker,.vision-ui .vision-wave-genre-eyebrow{
+  color:var(--kh-rose-light)!important;
+}
+.vision-ui .vision-bottom-item.active{background:rgba(var(--kh-rgb),.11)!important}
+.vision-ui #search-container-box.vision-unified-search:focus-within,
+.vision-ui .theme-dot.active{
+  border-color:rgba(var(--kh-rgb),.55)!important;
+  box-shadow:0 0 0 3px rgba(var(--kh-rgb),.10)!important;
+}
+.vision-ui .progress-current{background:var(--kh-rose-light)!important}
+.theme-choice-red{background:linear-gradient(145deg,#311c23,#b96371)!important}
+.theme-choice-green{background:linear-gradient(145deg,#1a2b23,#729c83)!important}
+.theme-choice-blue{background:linear-gradient(145deg,#1c2634,#7394b8)!important}
+.theme-choice-purple{background:linear-gradient(145deg,#2a2035,#9d85b5)!important}
+.theme-choice-rainbow{background:conic-gradient(#b96371,#729c83,#7394b8,#9d85b5,#b96371)!important}
+img[data-khaib-brand],.khaib-inline-mark{
+  transition:filter .22s ease,opacity .22s ease!important;
+}
+html[data-dag-theme="rainbow"] img[data-khaib-brand],
+html[data-dag-theme="rainbow"] .khaib-inline-mark{
+  filter:hue-rotate(var(--kh-logo-hue,0deg))!important;
+}
+@media(prefers-reduced-motion:reduce){
+  img[data-khaib-brand],.khaib-inline-mark{transition:none!important}
+}

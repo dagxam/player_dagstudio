@@ -17,6 +17,15 @@ for(const [name,size] of [['icon.png',1024],['faviconch.png',512],['icon-192.png
   await rm(target,{force:true});
   await (await import('node:fs/promises')).rename(target+'.tmp.png',target);
 }
+// Generate the established r/z/s/f.png URLs from the *new* KH mark.
+// The same PNG files ship in public web, PWA, OTA and the Android APK.
+for(const [theme,filename] of [['red','r.png'],['green','z.png'],['blue','s.png'],['purple','f.png']]){
+  const master=join(root,'images','khaib-mark-'+theme+'.svg');
+  const target=join(root,'images',filename);
+  await sharp(master).resize(512,512).png().toFile(target+'.tmp.png');
+  await rm(target,{force:true});
+  await (await import('node:fs/promises')).rename(target+'.tmp.png',target);
+}
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });

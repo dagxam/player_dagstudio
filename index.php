@@ -9,7 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="referrer" content="no-referrer">
     <meta name="dag-build-commit" content="__DAG_BUILD_COMMIT__">
-    <link rel="manifest" href="/manifest.json?v=2217">
+    <link rel="manifest" href="/manifest.json?v=2218">
     <link rel="icon" type="image/png" sizes="512x512" href="/images/faviconch.png?v=kh1">
     <link rel="icon" type="image/png" sizes="192x192" href="/images/icon-192.png?v=kh1">
     
@@ -34,7 +34,7 @@
     <link rel="stylesheet" href="studio-vision.css?v=16">
     <link rel="stylesheet" href="studio-sidebar-modern.css?v=12">
     <link rel="stylesheet" href="search-polish.css?v=1">
-    <link rel="stylesheet" href="khaib-theme.css?v=1">
+    <link rel="stylesheet" href="khaib-theme.css?v=2">
     <style>html.studio-booting .main-container{visibility:hidden!important}#studio-boot-splash{display:none}html.studio-booting #studio-boot-splash{display:grid;position:fixed;inset:0;z-index:1000;place-content:center;gap:13px;background:#090a0f;color:#f8f5fa;text-align:center;font:800 1.1rem Inter,Arial,sans-serif;letter-spacing:.12em}#studio-boot-splash span{color:#bba5d1;font-size:.68rem;font-weight:600;letter-spacing:.1em}</style>
     <script>(function(){var done=false;function reveal(){if(done)return;done=true;document.documentElement.classList.remove('studio-booting');}window.addEventListener('dag-ui-ready',reveal,{once:true});document.addEventListener('DOMContentLoaded',function(){if(document.querySelector('#studio-navigation'))reveal();});setTimeout(reveal,3500);})();</script>
 </head>
@@ -47,7 +47,7 @@
     
     <div class="header-overlay">
         <div class="header-left">
-            <div class="brand-display"><img src="images/khaib-mark.svg" alt="" class="khaib-inline-mark"><span>Khaib</span><em>Player</em></div>
+            <div class="brand-display"><img src="images/khaib-mark.svg" alt="" class="khaib-inline-mark" data-khaib-brand="1"><span>Khaib</span><em>Player</em></div>
         </div>
         
         <div class="header-center"></div>
@@ -503,11 +503,11 @@
 
 <!-- Build 2393: transparent full-width My Wave artwork, floating radio selector and synchronized Android. -->
 <script src="profile-sync.js?v=1" defer></script>
-<script src="script.js?v=2393" defer></script>
+<script src="script.js?v=2394" defer></script>
 <script src="studio.js?v=8" defer></script>
-<script src="studio-next.js?v=21" defer></script>
+<script src="studio-next.js?v=22" defer></script>
 <script src="studio-center.js?v=9" defer></script>
-<script src="studio-vision.js?v=14" defer></script>
+<script src="studio-vision.js?v=15" defer></script>
 
 </body>
 </html>

@@ -103,7 +103,7 @@ const NATIVE_UPDATE_BACKUP_META_URL =
 const ANDROID_APK_DOWNLOAD_URL = 'https://pl.khaib.ru/apk-download.php';
 const ANDROID_APK_FALLBACK_URL = 'https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-Preview.apk';
 // Release 2320: low-bandwidth radio and compact mobile library.
-const WEB_BUILD_LABEL = '2393';
+const WEB_BUILD_LABEL = '2394';
 
 let nativeUpdateCheckInFlight = false;
 let nativeLastUpdateCheckAt = 0;
@@ -1075,13 +1075,13 @@ window.skipCounter = 0; // Для предотвращения бесконеч�
 const SEARCH_HISTORY_KEY = 'dag_search_history';
 
 const colorThemes = {
-    khaib: {main:'#B77380',dark:'#673E49',rgb:'183, 115, 128',img:'images/cover.png'},
-    rainbow:{main:'#c06cdb',dark:'#733d8d',rgb:'192, 108, 219',img:'images/cover.png'},
-    brown: { main: '#C06C42', dark: '#8a4b2c', rgb: '192, 108, 66', img: 'images/cover.png' }, 
-    red:   { main: '#D32F2F', dark: '#B71C1C', rgb: '211, 47, 47', img: 'images/r.png' },
-    green: { main: '#2E7D32', dark: '#1B5E20', rgb: '46, 125, 50', img: 'images/z.png' },
-    blue:  { main: '#1976D2', dark: '#0D47A1', rgb: '25, 118, 210', img: 'images/s.png' },
-    purple: { main: '#8b00ff', dark: '#4a0082', rgb: '139, 0, 255', img: 'images/f.png' }
+    khaib: {main:'#B77380',dark:'#673E49',rgb:'183, 115, 128',img:'images/cover.png',logo:'images/khaib-mark.svg'},
+    rainbow: {main:'#B77380',dark:'#673E49',rgb:'183, 115, 128',img:'images/cover.png',logo:'images/khaib-mark.svg'},
+    brown: {main:'#B77380',dark:'#673E49',rgb:'183, 115, 128',img:'images/cover.png',logo:'images/khaib-mark.svg'},
+    red: {main:'#B96371',dark:'#7A3E4D',rgb:'185, 99, 113',img:'images/r.png',logo:'images/khaib-mark-red.svg'},
+    green: {main:'#729C83',dark:'#466854',rgb:'114, 156, 131',img:'images/z.png',logo:'images/khaib-mark-green.svg'},
+    blue: {main:'#7394B8',dark:'#45617E',rgb:'115, 148, 184',img:'images/s.png',logo:'images/khaib-mark-blue.svg'},
+    purple: {main:'#9D85B5',dark:'#675179',rgb:'157, 133, 181',img:'images/f.png',logo:'images/khaib-mark-purple.svg'},
 };
 
 // Android APK with Media3 uses a native decoder; browsers and older APKs keep HTML5 audio.
@@ -8618,6 +8618,16 @@ function applyThemePalette(themeName) {
         '--text-muted': mutedText
     };
     Object.keys(shades).forEach(key => root.style.setProperty(key, shades[key]));
+    // CSS rules for Khaib Player consume these shared dynamic tokens.
+    const khTokens = {
+        '--kh-rgb': theme.rgb,
+        '--kh-rose': main,
+        '--kh-rose-light': bright,
+        '--kh-focus': 'rgba(' + theme.rgb + ', .48)',
+        '--kh-line': 'rgba(' + theme.rgb + ', .22)',
+        '--kh-glow': 'rgba(' + theme.rgb + ', .22)'
+    };
+    Object.entries(khTokens).forEach(([key,value]) => root.style.setProperty(key,value));
     root.dataset.dagTheme = themeName;
     // Visualizer preview follows the same applied palette (including Rainbow).
     if(typeof window!=='undefined'&&typeof Event!=='undefined')
@@ -8652,6 +8662,7 @@ function applyRainbowFrame(now=Date.now()){
     colorThemes.rainbow.main=main;
     colorThemes.rainbow.rgb=rgb.join(', ');
     colorThemes.rainbow.dark=blendThemeColors(main,'#111319',.45);
+    document.documentElement.style.setProperty('--kh-logo-hue',Math.round(hue+12)+'deg');
     applyThemePalette('rainbow');
 }
 function stopRainbowCycle(){
@@ -8715,16 +8726,48 @@ async function synchronizeProfileTheme(force=false) {
     try {return await promise;}
     finally {if(remoteThemeCheckInFlight===promise) remoteThemeCheckInFlight=null;}
 }
+function getKhaibThemeLogo() {
+    const name = localStorage.getItem('dag_theme') || 'khaib';
+    return (colorThemes[name] || colorThemes.khaib).logo;
+}
+function applyThemeLogos(themeName) {
+    const theme = colorThemes[themeName] || colorThemes.khaib;
+    const logo = theme.logo || colorThemes.khaib.logo;
+    const placeholder = theme.img;
+    // Only brand and placeholder images change. Do not overwrite a real
+    // track's artwork in the player or downloaded playlists.
+    document.querySelectorAll('img[data-khaib-brand], .khaib-inline-mark, .showcase-brand-icon, .vision-top-brand-art').forEach(image => {
+        if (image.tagName === 'IMG') {
+            if (image.getAttribute('src') !== logo) image.setAttribute('src',logo);
+            image.dataset.khaibBrand = '1';
+        }
+    });
+    document.querySelectorAll('img.theme-aware-thumb').forEach(image => {
+        if (image.getAttribute('src') !== placeholder) image.setAttribute('src',placeholder);
+    });
+    const cover = document.getElementById('cover-img');
+    if (cover) {
+        const current = (cover.getAttribute('src') || '').split('?')[0].replace(/^\//,'');
+        const placeholders = Object.values(colorThemes).map(entry=>entry.img);
+        if (!current || placeholders.includes(current)) cover.setAttribute('src',placeholder);
+    }
+    document.querySelectorAll('link[rel="icon"]').forEach(icon => {
+        icon.setAttribute('href','/'+logo);
+        icon.setAttribute('type','image/svg+xml');
+    });
+    const touch = document.querySelector('link[rel="apple-touch-icon"]');
+    if (touch) touch.setAttribute('href','/'+placeholder);
+}
+window.getKhaibThemeLogo = getKhaibThemeLogo;
+window.applyThemeLogos = applyThemeLogos;
+
 function setTheme(themeName, save = true) {
     if(themeName === 'brown') themeName = 'khaib';
     if(!colorThemes[themeName]) return;
     const t = colorThemes[themeName]; const root = document.documentElement;
     applyThemePalette(themeName);
 
-    const coverImg = document.getElementById('cover-img'); 
-    if(coverImg) coverImg.src = t.img;
-    
-    document.querySelectorAll('.theme-aware-thumb').forEach(img => { img.src = t.img; });
+    applyThemeLogos(themeName);
 
     localStorage.setItem('dag_theme', themeName);
     startRainbowCycle();

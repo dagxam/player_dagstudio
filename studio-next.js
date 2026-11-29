@@ -16,9 +16,9 @@ const createButton=(text,icon,fn,id,cls='')=>{
 };
 const nav=node('aside','showcase-sidebar');nav.id='studio-navigation';nav.setAttribute('aria-label','Навигация Khaib Player');
 const logo=node('div','showcase-brand');
-const brandIcon=node('img');brandIcon.src='images/khaib-mark.svg';brandIcon.alt='';brandIcon.className='showcase-brand-icon';
+const brandIcon=node('img');brandIcon.src=window.getKhaibThemeLogo?.() || 'images/khaib-mark.svg';brandIcon.dataset.khaibBrand='1';brandIcon.alt='';brandIcon.className='showcase-brand-icon';
 logo.appendChild(brandIcon);
-const brandText=node('div','showcase-brand-text');brandText.appendChild(node('strong','', 'Khaib'));brandText.appendChild(node('small','', 'P L A Y E R'));logo.appendChild(brandText);nav.appendChild(logo);
+const brandText=node('div','showcase-brand-text');brandText.appendChild(node('strong','', 'Khaib'));brandText.appendChild(node('small','', 'P L A Y E R'));logo.appendChild(brandText);nav.appendChild(logo);window.applyThemeLogos?.(localStorage.getItem('dag_theme')||'khaib');
 const railToggle=node('button','showcase-rail-toggle');railToggle.type='button';
 railToggle.title='Свернуть или развернуть меню';railToggle.setAttribute('aria-label',railToggle.title);
 railToggle.appendChild(node('i','fas fa-angles-left'));logo.appendChild(railToggle);

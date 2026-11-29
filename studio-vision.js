@@ -66,7 +66,8 @@
   const mobileBrand = el('div', 'vision-top-brand');
   const mobileBrandImage = el('img', 'vision-top-brand-art');
   mobileBrandImage.alt = '';
-  mobileBrandImage.src = brand?.querySelector('img')?.getAttribute('src') || 'images/khaib-mark.svg';
+  mobileBrandImage.dataset.khaibBrand = '1';
+  mobileBrandImage.src = window.getKhaibThemeLogo?.() || brand?.querySelector('img')?.getAttribute('src') || 'images/khaib-mark.svg';
   mobileBrand.append(mobileBrandImage, el('span', '', 'Khaib Player'));
 
   // Lightweight context label above the same artwork/controls as My Wave.
@@ -481,6 +482,7 @@
   topActions.appendChild(menu);
   topbar.appendChild(topActions);
   pane.insertBefore(topbar, pane.firstChild);
+  window.applyThemeLogos?.(localStorage.getItem('dag_theme')||'khaib');
 
   // A genuine, responsive hero with a vector mountain scene from this app.
   const hero = el('section', 'vision-home-hero');

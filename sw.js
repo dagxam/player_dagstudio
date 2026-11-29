@@ -1,5 +1,5 @@
 // sw.js - Service Worker Khaib Player PWA
-const CACHE_NAME = 'dagstudio-player-shell-v2412';
+const CACHE_NAME = 'dagstudio-player-shell-v2413';
 const RUNTIME_CACHE = 'dagstudio-player-runtime-v2297';
 
 const CORE_ASSETS = [
@@ -8,28 +8,36 @@ const CORE_ASSETS = [
     '/style.css?v=2229',
     '/modern.css?v=16',
     '/profile-sync.js?v=1',
-    '/script.js?v=2393',
+    '/script.js?v=2394',
     '/studio.css?v=6',
     '/studio.js?v=8',
     '/studio-next.css?v=23',
-    '/studio-next.js?v=21',
+    '/studio-next.js?v=22',
     '/studio-center.js?v=9',
     '/studio-touch.css?v=12',
     '/studio-vision.css?v=16',
     '/studio-sidebar-modern.css?v=12',
     '/search-polish.css?v=1',
-    '/khaib-theme.css?v=1',
-    '/studio-vision.js?v=14',
+    '/khaib-theme.css?v=2',
+    '/studio-vision.js?v=15',
     '/images/vision-hero.svg',
     '/images/khaib-hero.svg',
     '/images/khaib-mark.svg',
+    '/images/khaib-mark-red.svg',
+    '/images/khaib-mark-green.svg',
+    '/images/khaib-mark-blue.svg',
+    '/images/khaib-mark-purple.svg',
+    '/images/r.png',
+    '/images/z.png',
+    '/images/s.png',
+    '/images/f.png',
     '/vendor/fontawesome/css/all.min.css?v=6722',
     '/vendor/fontawesome/webfonts/fa-solid-900.woff2',
     '/vendor/fontawesome/webfonts/fa-regular-400.woff2',
     '/vendor/fontawesome/webfonts/fa-brands-400.woff2',
     '/images/studio-wave.svg',
     '/images/studio-sunset.svg',
-    '/manifest.json?v=2217',
+    '/manifest.json?v=2218',
     '/images/faviconch.png',
     '/images/icon-192.png',
     '/images/cover.png'
@@ -72,7 +80,7 @@ self.addEventListener('install', function(event) {
         const controller=await cache.match('/script.js?v=2393');
         if (!index || !controller ||
             !(await index.text()).includes('script.js?v=2393') ||
-            !(await controller.text()).includes("WEB_BUILD_LABEL = '2393'")) {
+            !(await controller.text()).includes("WEB_BUILD_LABEL = '2394'")) {
             await caches.delete(CACHE_NAME);
             throw new Error('PWA update deferred: incomplete web deployment');
         }

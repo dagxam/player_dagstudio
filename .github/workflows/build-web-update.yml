@@ -95,6 +95,7 @@ jobs:
           node .github/test-playlist-source-recovery.mjs
           node .github/test-local-icons.mjs
           node .github/test-khaib-brand.mjs
+          node .github/test-khaib-theme-switch.mjs
           node .github/test-fresh-mixes.mjs
           node .github/test-four-instant-collections.mjs
           node .github/test-caucasus-catalogs.mjs
