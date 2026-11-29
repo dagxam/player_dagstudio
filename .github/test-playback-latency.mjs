@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+// Playback latency test: no real track URLs are fabricated. Synthetic search
+// results exercise scheduling and queue transitions, not external availability.
+const src=readFileSync(new URL('../script.js',import.meta.url),'utf8');
+const extract=(start,end)=>{
+  const a=src.indexOf(start), b=src.indexOf(end,a+start.length);
+  assert.ok(a>=0&&b>a,'Source range missing: '+start);
+  return src.slice(a,b);
+};
+
+// Android Media3 must not wait on a non-existent offline file before streaming.
+let cacheReads=0;
+let cachedEntry=null;
+const startup={
+  IS_NATIVE_APP:true,NATIVE_MEDIA3_ACTIVE:true,navigator:{onLine:true},
+  findNativeOfflineEntry:()=>cachedEntry,
+  getDeviceCachedAudio:async()=>{cacheReads++;return {url:'file://cached.mp3',inCache:true};},
+  resolveMediaUrl:url=>url,shouldProxyMedia:()=>true,
+  buildProxyUrl:()=>'/proxy.php?test=1',isWeakConnection:()=>true,
+  window:{},setTimeout,clearTimeout,URL
+};
+runInNewContext(extract('async function getStartupCachedAudio(', '\nfunction isUrlStillInAnyPlaylist(')
+  +'\nglobalThis.startup=getStartupCachedAudio;',startup);
+const testSong={url:'https://valid.example/song.mp3'};
+const streaming=await startup.startup(testSong);
+assert.equal(streaming.url,'/proxy.php?test=1');
+assert.equal(streaming.inCache,false);
+assert.equal(cacheReads,0,'Uncached Android stream must start without IPC/file lookup');
+cachedEntry={entry:{path:'cache/song.mp3'}};
+const offline=await startup.startup(testSong);
+assert.equal(offline.inCache,true);
+assert.equal(cacheReads,1,'Verified offline file must still play from cache');
+
+// Each themed collection must bypass generic Smart Radio discovery.
+const branch={playbackTab:'mix:caucasus',
+  INSTANT_MIX_ARTISTS:{caucasus:['A','B']},
+  maybePrefetchInstantMixNext:key=>{branch.prepared=key;}};
+runInNewContext(extract('function maybePrefetchSmartRadio() {','\nlet radioRetryTimer=')
+  +'\nglobalThis.checkPrefetch=maybePrefetchSmartRadio;',branch);
+branch.checkPrefetch();
+assert.equal(branch.prepared,'caucasus');
+
+// A slow network cannot afford background audio downloads or two concurrent
+// candidate searches for the same upcoming category transition.
+let buffer=12, requests=0;
+const played=[],events=[];
+const current={url:'https://valid.example/current.mp3',artist:'Current singer',title:'Current'};
+const state={
+  instantMixNextBusy:false,INSTANT_MIX_ARTISTS:{caucasus:['Singer B','Singer C']},
+  navigator:{onLine:true},playbackWanted:true,currentIndex:0,
+  playbackPlaylist:[current],playbackQueue:[],playbackTab:'mix:caucasus',
+  currentPlaybackToken:8,smartRadioRequestSerial:4,smartRadioPrefetch:null,
+  quickMixCurrent:{key:'caucasus',tracks:[current]},
+  mainAudio:{currentTime:120,duration:175},
+  getNetworkProfile:()=>({weak:true}),isCurrentTrackFullyReady:()=>false,
+  bufferedSecondsAhead:()=>buffer,canonicalTrackUrl:t=>t?.url||'',
+  quickMixUnique:items=>items,instantMixStartOrder:items=>items,
+  waveSameArtist:(a,b)=>a===b,
+  instantMixFastArtistSearch:async(key,artist)=>{
+    requests++;
+    return [{url:'https://valid.example/'+artist+'.mp3',artist,title:'Next'}];
+  },
+  waveFirstNonempty:async promises=>{
+    const replies=await Promise.all(promises);
+    return replies.find(list=>list.length)||[];
+  },
+  recordPlayerEvent:name=>events.push(name),
+  playTrack:(index,options)=>played.push({index,options}),
+  document:{getElementById:()=>null},
+  setTimeout:()=>1,
+  console
+};
+runInNewContext(extract('let instantMixNextBusy=false;','\nfunction playNext() {')
+ +'\nglobalThis.prefetchNext=maybePrefetchInstantMixNext;'
+ +'\nglobalThis.playCategoryNext=playInstantMixNext;',state);
+state.prefetchNext('caucasus');
+assert.equal(requests,0,'Do not compete for a 2G stream with only 12 s buffer');
+buffer=65;
+state.prefetchNext('caucasus');
+state.prefetchNext('caucasus');
+await state.smartRadioPrefetch.promise;
+assert.equal(requests,2,'Weak connection should perform at most two artist searches');
+assert.equal(state.playbackPlaylist.length,2,'Next track is prepared before current song ends');
+assert.equal(played.length,0,'Prefetch must not interrupt currently playing audio');
+assert.equal(state.playbackPlaylist[1].artist,'Singer B');
+await state.playCategoryNext('caucasus');
+assert.equal(requests,2,'Next consumes already-prepared candidate without a second search');
+assert.equal(played.length,1);
+assert.equal(played[0].index,1);
+assert.equal(state.playbackPlaylist.length,2,'No duplicate song is appended');
+assert.equal(state.quickMixCurrent.tracks.length,2,'Visible genre selection is updated');
+assert.equal(events.length,0);
+console.log('PLAYBACK_FAST_NATIVE_START_WEAK_2G_GENRE_PREFETCH_AND_NO_DUPLICATE_OK');

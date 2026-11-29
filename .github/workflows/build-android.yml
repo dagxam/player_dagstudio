@@ -105,7 +105,9 @@ jobs:
           node .github/test-cloud-profile.mjs
 
       - name: Test low bandwidth playback and mobile song list
-        run: node .github/test-weak-network.mjs
+        run: |
+          node .github/test-weak-network.mjs
+          node .github/test-playback-latency.mjs
 
       - name: Test in-app Android APK updater
         run: |

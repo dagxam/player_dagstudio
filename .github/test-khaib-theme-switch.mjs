@@ -23,7 +23,7 @@ for(const [name,[accent,png,logo]] of Object.entries(themes)){
    assert.ok(builder.includes("'"+name+"','"+png.slice(7)+"'"),name+' PNG not built');
  }
 }
-for(const [asset,version] of [['khaib-theme.css','2'],['script.js','2394'],['studio.js','9'],['studio-next.js','23'],['studio-vision.js','16']]){
+for(const [asset,version] of [['khaib-theme.css','2'],['script.js','2395'],['studio.js','9'],['studio-next.js','23'],['studio-vision.js','16']]){
  assert.ok(html.includes(asset+'?v='+version),'HTML version mismatch '+asset);
  assert.ok(sw.includes('/'+asset+'?v='+version),'SW version mismatch '+asset);
 }

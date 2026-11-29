@@ -103,7 +103,7 @@ const NATIVE_UPDATE_BACKUP_META_URL =
 const ANDROID_APK_DOWNLOAD_URL = 'https://pl.khaib.ru/apk-download.php';
 const ANDROID_APK_FALLBACK_URL = 'https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-Preview.apk';
 // Release 2320: low-bandwidth radio and compact mobile library.
-const WEB_BUILD_LABEL = '2394';
+const WEB_BUILD_LABEL = '2395';
 
 let nativeUpdateCheckInFlight = false;
 let nativeLastUpdateCheckAt = 0;
@@ -941,7 +941,7 @@ async function offerNativeUpdateOnLaunch(force = false) {
 let serviceWorkerRegistrationPromise = Promise.resolve(null);
 if (!IS_NATIVE_APP && 'serviceWorker' in navigator) {
     serviceWorkerRegistrationPromise = navigator.serviceWorker
-            .register('/sw.js?v=2414', { scope: '/', updateViaCache: 'none' })
+            .register('/sw.js?v=2415', { scope: '/', updateViaCache: 'none' })
         .then(function(registration) {
             registration.update().catch(function() {});
             return registration;
@@ -2342,10 +2342,13 @@ async function getStartupCachedAudio(track, timeoutMs = 280) {
         return getDeviceCachedAudio(track);
     }
     if (IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE) {
-        // A verified, fully downloaded offline song is usually faster than
-        // any remote server. Allow its indexed file a little more lookup time.
-        const cachedEntry = findNativeOfflineEntry(track);
-        timeoutMs = cachedEntry?.entry?.path ? 800 : Math.min(timeoutMs, 220);
+        // Without a verified offline file there is nothing to await: the
+        // Media3 streaming cache is checked by ExoPlayer during load().
+        // Skip an IPC/filesystem lookup that can cost ~220 ms per tap.
+        const url = resolveMediaUrl(track.url);
+        return {url: shouldProxyMedia(track)
+            ? buildProxyUrl(track, {weak: isWeakConnection()}) : url,
+            isBlob: false, inCache: false};
     }
     let expired = false;
     let timeoutId;
@@ -5951,6 +5954,15 @@ async function findChartNextTrack(){
 }
 function isContinuousRadio(){return playbackTab==='mix:wave'||playbackTab==='mix:charts';}
 function maybePrefetchSmartRadio() {
+    // Genre collections need a SAME-GENRE next song, not generic Smart Radio.
+    // Schedule the lightweight metadata search while the current song still
+    // has a safe audio buffer, so Next/ended need not wait on the providers.
+    const category=String(playbackTab).startsWith('mix:')
+        ?String(playbackTab).slice(4):'';
+    if (INSTANT_MIX_ARTISTS[category]) {
+        maybePrefetchInstantMixNext(category);
+        return;
+    }
     if ((trafficSaverEnabled()&&!isContinuousRadio()) ||
         (!smartRadioEnabled && !isContinuousRadio()) ||
         smartRadioBusy || (isRepeat&&!isContinuousRadio()) || playbackQueue.length ||
@@ -6242,37 +6254,91 @@ function clearPlaybackQueue() {
     playbackQueue.length=0;savePlaybackQueue();
 }
 // Continue the chosen category only: generic Smart Radio may cross genres.
+// Each three-genre station prepares its next track in the background.
+// Metadata only: do not download another audio file on weak connections.
 let instantMixNextBusy=false;
 const instantMixNextCursor={};
+async function findInstantMixNextCandidate(key, current){
+    const seeds=INSTANT_MIX_ARTISTS[key]||[];
+    if(!seeds.length)return null;
+    const count=Math.min(getNetworkProfile().weak?2:3,seeds.length);
+    const cursor=instantMixNextCursor[key]||0;
+    instantMixNextCursor[key]=cursor+count;
+    const selected=Array.from({length:count},(_,i)=>seeds[(cursor+i)%seeds.length]);
+    const tasks=selected.map(async artist=>{
+        try {
+            const results=await instantMixFastArtistSearch(key,artist);
+            return quickMixUnique(results,playbackPlaylist).filter(track=>
+                !waveSameArtist(track.artist,current?.artist));
+        }catch(error){return [];}
+    });
+    const available=await waveFirstNonempty(tasks);
+    return instantMixStartOrder(available,key)[0]||null;
+}
+function addInstantMixCandidate(key,candidate){
+    if(!candidate?.url||!INSTANT_MIX_ARTISTS[key])return -1;
+    let at=playbackPlaylist.findIndex((item,i)=>i>currentIndex &&
+        canonicalTrackUrl(item)===canonicalTrackUrl(candidate));
+    if(at<0){
+        playbackPlaylist.push(candidate);
+        at=playbackPlaylist.length-1;
+    }
+    if(quickMixCurrent?.key===key && Array.isArray(quickMixCurrent.tracks) &&
+       !quickMixCurrent.tracks.some(item=>canonicalTrackUrl(item)===canonicalTrackUrl(candidate))){
+        quickMixCurrent.tracks.push(candidate);
+    }
+    return at;
+}
+function maybePrefetchInstantMixNext(key){
+    if(!playbackWanted||navigator.onLine===false||instantMixNextBusy||
+       playbackQueue.length||currentIndex<0||
+       currentIndex!==playbackPlaylist.length-1)return;
+    const track=playbackPlaylist[currentIndex];
+    if(!track?.url)return;
+    const remaining=Number(mainAudio.duration)-Number(mainAudio.currentTime);
+    if(!Number.isFinite(remaining)||remaining<0||remaining>95||
+       Number(mainAudio.currentTime)<8)return;
+    const net=getNetworkProfile();
+    // Audio is always more important than searching for another song.
+    if(!track._playingFromCache&&!isCurrentTrackFullyReady() &&
+       bufferedSecondsAhead()<(net.weak?60:45))return;
+    const token=currentPlaybackToken,serial=smartRadioRequestSerial;
+    if(smartRadioPrefetch?.token===token&&smartRadioPrefetch?.serial===serial &&
+       smartRadioPrefetch?.instantKey===key)return;
+    const state={token,serial,instantKey:key,candidate:null,promise:null};
+    smartRadioPrefetch=state;
+    state.promise=findInstantMixNextCandidate(key,track).then(candidate=>{
+        if(smartRadioPrefetch!==state||token!==currentPlaybackToken||
+           serial!==smartRadioRequestSerial||playbackTab!=='mix:'+key||
+           !playbackWanted)return null;
+        state.candidate=candidate;
+        if(candidate)addInstantMixCandidate(key,candidate);
+        return candidate;
+    }).catch(error=>{
+        recordPlayerEvent('instant-mix-prefetch-error');
+        return null;
+    });
+}
 async function playInstantMixNext(key){
     if(instantMixNextBusy||!INSTANT_MIX_ARTISTS[key]||navigator.onLine===false)return;
     instantMixNextBusy=true;
     const token=currentPlaybackToken;
     const before=String(playbackTab),current=playbackPlaylist[currentIndex];
-    const seeds=INSTANT_MIX_ARTISTS[key];
-    const cursor=instantMixNextCursor[key]||0;
-    instantMixNextCursor[key]=cursor+3;
-    const selected=Array.from({length:Math.min(3,seeds.length)},(_,i)=>
-        seeds[(cursor+i)%seeds.length]);
+    const prefetch=smartRadioPrefetch?.instantKey===key&&
+        smartRadioPrefetch.token===token?smartRadioPrefetch:null;
     try{
-        const tasks=selected.map(async artist=>{
-            try{
-                const results=await instantMixFastArtistSearch(key,artist);
-                return quickMixUnique(results,playbackPlaylist).filter(track=>
-                    !waveSameArtist(track.artist,current?.artist));
-            }catch(error){return [];}
-        });
-        const available=await waveFirstNonempty(tasks);
+        let candidate=prefetch?.candidate||null;
+        if(!candidate&&prefetch?.promise)candidate=await prefetch.promise;
+        if(!candidate)candidate=await findInstantMixNextCandidate(key,current);
         if(token!==currentPlaybackToken||String(playbackTab)!==before||!playbackWanted)return;
-        const ranked=instantMixStartOrder(available,key);
-        const candidate=ranked[0];
         if(candidate){
-            playbackPlaylist.push(candidate);
-            playTrack(playbackPlaylist.length-1,{fromPlayback:true,fromSmartRadio:true});
+            const index=addInstantMixCandidate(key,candidate);
+            if(index>currentIndex)
+                playTrack(index,{fromPlayback:true,fromSmartRadio:true});
         }else{
             const label=document.getElementById('smart-radio-next-info');
             if(label)label.textContent='Ищем следующую песню выбранной подборки…';
-            // An empty provider must not switch the user to an unrelated genre.
+            // Avoid an infinite immediate loop if every source is temporarily down.
             setTimeout(()=>{
                 if(currentPlaybackToken===token&&String(playbackTab)===before&&playbackWanted)
                     playInstantMixNext(key).catch(()=>{});

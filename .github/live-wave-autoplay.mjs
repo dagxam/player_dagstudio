@@ -49,23 +49,23 @@ try{
      setTimeout(()=>resolve(tracks[Math.min(next,1)]),next===0?3500:400);
    });
  });
+ // The Wave sidebar is a ONE-TAP Play control in the current layout.
+ // Simulate a slow-network profile; PCM fixtures deliberately isolate the
+ // player/queue from live third-party source availability.
+ await page.evaluate(()=>{
+   try{Object.defineProperty(navigator,'connection',{configurable:true,
+     value:{effectiveType:'2g',downlink:0.4,rtt:1450,saveData:true}});}catch(e){}
+ });
  await page.click('#showcase-wave');
- const navigated=await page.evaluate(()=>({
-  page:document.querySelector('.main-container')?.classList.contains('showcase-wave-only'),
-  wanted:playbackWanted,station:quickMixCurrent?.key
- }));
- if(!navigated.page||navigated.wanted||navigated.station==='wave')
-   throw new Error('Wave sidebar navigation must not start playback');
- await page.click('#vinyl-wave-play');
  const immediate=await page.evaluate(()=>({
    chosen:quickMixCurrent?.key,loading:quickMixCurrent?.loading,
    want:playbackWanted,silent:mainAudio.src.startsWith('data:audio/wav;base64,'),
    loop:mainAudio.loop
  }));
- console.log('ONE_TAP_IMMEDIATE',JSON.stringify(immediate));
+ console.log('ONE_TAP_WEAK_PROFILE_IMMEDIATE',JSON.stringify(immediate));
  if(immediate.chosen!=='wave'||!immediate.loading||!immediate.silent||
     !immediate.want||!immediate.loop)
-   throw new Error('Wave did not prime music synchronously with the first click');
+   throw new Error('Wave sidebar did not prime music synchronously in one tap');
  await page.waitForFunction(()=>playbackTab==='mix:wave'&&
    playbackPlaylist[currentIndex]?.title==='One tap fixture A'&&
    playbackWanted&&mainAudio.currentTime>0.35&&!mainAudio.paused,
