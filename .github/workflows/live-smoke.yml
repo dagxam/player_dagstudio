@@ -19,6 +19,8 @@ on:
       - "studio-touch.css"
       - "studio-vision.css"
       - "studio-vision.js"
+      - "khaib-theme.css"
+      - ".github/test-khaib-brand.mjs"
       - "images/**"
       - "api.php"
       - "proxy.php"

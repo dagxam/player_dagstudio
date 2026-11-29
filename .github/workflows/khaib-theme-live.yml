@@ -11,6 +11,7 @@ on:
       - "images/khaib-mark*.svg"
       - ".github/live-khaib-theme.mjs"
       - ".github/test-brand-theme-cards.mjs"
+      - ".github/test-khaib-brand.mjs"
       - ".github/workflows/khaib-theme-live.yml"
   workflow_dispatch:
 permissions:
