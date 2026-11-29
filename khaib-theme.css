@@ -298,8 +298,10 @@ html .studio-showcase.vision-ui{
     max-width:100%!important;min-width:0!important;margin:0!important;
     height:43px!important;min-height:43px!important;
   }
+  /* The child copy has a 211px minimum. A shorter fixed parent hides
+     Wave's text/buttons and causes internal scrolling on small phones. */
   .vision-ui.vision-home-active>.right-col.showcase-curated>.vision-home-hero{
-    min-height:185px!important;height:clamp(185px,28dvh,236px)!important;
+    min-height:211px!important;height:auto!important;
     border-radius:18px!important;
   }
   .vision-ui .vision-hero-copy{

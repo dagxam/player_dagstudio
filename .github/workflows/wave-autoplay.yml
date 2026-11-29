@@ -16,6 +16,7 @@ on:
       - "studio-vision.js"
       - ".github/live-visualizer-settings.mjs"
       - "studio-sidebar-modern.css"
+      - "khaib-theme.css"
       - ".github/live-sidebar-player.mjs"
       - ".github/live-android-home-hero.mjs"
       - ".github/live-song-actions.mjs"
