@@ -4,7 +4,7 @@ import {runInNewContext} from 'node:vm';
 
 const code=readFileSync(new URL('../script.js',import.meta.url),'utf8');
 const index=readFileSync(new URL('../index.php',import.meta.url),'utf8');
-const endpointStart=code.indexOf('async function api(action, data = {})');
+const endpointStart=code.indexOf('async function api(action, data = {}, options = {})');
 const endpointEnd=code.indexOf('\nfunction renderCurrentPlaylistFromAccountData()',endpointStart);
 assert.ok(endpointStart>=0&&endpointEnd>endpointStart,'API function boundaries');
 

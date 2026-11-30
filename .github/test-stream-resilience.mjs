@@ -35,11 +35,11 @@ native.document.hidden=true;assert.equal(native.frozen(),false,'Background navig
 native.document.hidden=false;
 native.mainAudio._state='buffering';native.mainAudio._playing=false;
 native.getNetworkProfile=()=>({weak:true,veryWeak:false});
-clock=140000;assert.equal(native.frozen(),false,'2G buffering must be allowed to continue');
-clock=148000;assert.equal(native.frozen(),true,'Even 2G buffering cannot remain stuck forever');
+clock=135000;assert.equal(native.frozen(),false,'2G buffering must be allowed to continue');
+clock=139000;assert.equal(native.frozen(),true,'Even 2G buffering cannot remain stuck forever');
 native.getNetworkProfile=()=>({weak:true,veryWeak:true});
-clock=167000;assert.equal(native.frozen(),false);
-clock=171000;assert.equal(native.frozen(),true,'Very weak connection has a bounded 70s limit');
+clock=158000;assert.equal(native.frozen(),false);
+clock=161000;assert.equal(native.frozen(),true,'Very weak connection has a bounded 60s limit');
 native.playbackWanted=false;assert.equal(native.frozen(),false,'Manual pause wins');
 const browser={...native,NATIVE_MEDIA3_ACTIVE:false,playbackWanted:true,
   document:{hidden:false},getNetworkProfile:()=>({weak:false,veryWeak:false})};
