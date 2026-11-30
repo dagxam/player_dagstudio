@@ -33,12 +33,12 @@ assert.match(css,/@media\(max-width:380px\)/,'Tight viewport requires compact la
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 assert.match(html,/khaib-theme\.css\?v=3/);
 assert.match(html,/studio-vision\.js\?v=18/);
-assert.match(html,/script\.js\?v=2399/);
-assert.match(sw,/dagstudio-player-shell-v2419/);
+assert.match(html,/script\.js\?v=2400/);
+assert.match(sw,/dagstudio-player-shell-v2420/);
 assert.match(sw,/khaib-theme\.css\?v=3/);
 assert.match(sw,/studio-vision\.js\?v=18/);
-assert.match(script,/WEB_BUILD_LABEL = '2399'/);
-assert.match(script,/\.register\('\/sw\.js\?v=2419'/);
+assert.match(script,/WEB_BUILD_LABEL = '2400'/);
+assert.match(script,/\.register\('\/sw\.js\?v=2420'/);
 assert.match(native,/copyFile\(join\(root, 'khaib-theme\.css'\)/);
 assert.match(native,/copyFile\(join\(root, 'studio-vision\.js'\)/);
 assert.match(native,/copyFile\(join\(root, 'studio-vision\.css'\)/);

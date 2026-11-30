@@ -21,7 +21,7 @@ assert.match(js,/radioSearchPage\(fastQuery,1,net,'fast'\)/);
 assert.match(js,/radioSearchPage\(fastQuery,1,net,'full'\)/);
 assert.match(js,/async function getStartupCachedAudio\(track, timeoutMs = 280\)/);
 assert.match(js,/Avoid loading an empty source before loading the selected one/);
-assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 2500, 6000\)/);
+assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 1800, 6000\)/);
 assert.match(php,/\$fast_search = \(\$data\['mode'\] \?\? ''\) === 'fast';/);
 assert.match(php,/\$provider_timeout = \$fast_search \? 3/);
 assert.match(php,/CURLOPT_TIMEOUT_MS, 900/);

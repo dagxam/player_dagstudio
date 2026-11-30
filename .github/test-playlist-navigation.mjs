@@ -86,7 +86,7 @@ assert.equal(tabElements['active-tab-name'].innerText,'ДОРОГА');
 nav.switchTab('52');
 assert.equal(nav.playlist.length,0,'Empty playlist must also be selectable');
 
-assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 2500, 6000\)/);
+assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 1800, 6000\)/);
 assert.match(src,/async function getStartupCachedAudio\(track, timeoutMs = 280\)/);
 assert.match(src,/const nativeIndexed = IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE/);
 assert.match(src,/if \(IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE\) \{/);
