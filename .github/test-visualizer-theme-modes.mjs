@@ -25,10 +25,10 @@ for(const mode of ['neon','minimal','impulse'])
 assert.match(js,/const visualizerFrameRate =/);
 assert.match(js,/quality === 'economy'/);
 assert.match(js,/if \(!vizContext \|\| !visualizerActive\(\)/);
-assert.match(sw,/dagstudio-player-shell-v2418/);
+assert.match(sw,/dagstudio-player-shell-v2419/);
 assert.match(html,/studio-vision\.js\?v=18/);
 assert.match(html,/studio-vision\.css\?v=17/);
-assert.match(sound,/WEB_BUILD_LABEL = '2398'/);
+assert.match(sound,/WEB_BUILD_LABEL = '2399'/);
 
 // Exercise real theme -> automatic mode and theme token reads without audio.
 const from=js.indexOf('  const VISUALIZER_THEME_NAMES =');

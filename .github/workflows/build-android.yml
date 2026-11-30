@@ -12,6 +12,7 @@ on:
       - '.github/test-playlist-navigation.mjs'
       - '.github/test-playback-latency.mjs'
       - '.github/test-stream-resilience.mjs'
+      - '.github/test-continuous-playback.mjs'
       - '.github/test-fast-search-wave.mjs'
       - '.github/test-mobile-fullscreen-menu.mjs'
       - '.github/test-domain-migration.mjs'
@@ -119,6 +120,7 @@ jobs:
           node .github/test-weak-network.mjs
           node .github/test-playback-latency.mjs
           node .github/test-stream-resilience.mjs
+          node .github/test-continuous-playback.mjs
 
       - name: Test in-app Android APK updater
         run: |

@@ -12,7 +12,8 @@ assert.match(android,/setBufferDurationsMsForStreaming\(60000, 180000, 2500, 600
 assert.match(android, /setBufferDurationsMsForLocalPlayback\(1000, 50000, 500, 1000\)/);
 assert.match(android,/DefaultLoadErrorHandlingPolicy\(8\)/);
 assert.match(js,/cacheTrackSilently\(finishedTrack, \{ reason: 'completed'/);
-assert.match(js,/reason === 'media-error' \|\| !getNetworkProfile\(\)\.weak/);
+assert.match(js,/if \(track\._streamRetries > MAX_STREAM_RETRIES\)/);
+assert.doesNotMatch(js,/if\(track\._streamRetries===2/);
 assert.match(css,/\.studio-showcase\.showcase-mobile-list/);
 assert.match(layout,/root\.classList\.add\('showcase-mobile-list'\)/);
 assert.match(layout,/root\.classList\.remove\('showcase-mobile-list'\)/);
@@ -54,7 +55,8 @@ assert.match(js,/Promise\.race\(\[pending, timedOut\]\)/);
 assert.match(js,/if \(expired && result\?\.isBlob && result\.url\) URL\.revokeObjectURL/);
 assert.match(js,/playbackTab==='mix:wave' && track\._waveRadio/);
 assert.match(js,/: await getStartupCachedAudio\(track\)/);
-assert.match(js,/reason === 'media-error' \|\| !getNetworkProfile\(\)\.weak/);
+assert.match(js,/if \(track\._streamRetries > MAX_STREAM_RETRIES\)/);
+assert.doesNotMatch(js,/if\(track\._streamRetries===2/);
 assert.match(js,/register\('\/sw\.js\?v=\d+'/);
 // Only genuine, playable records returned by the unified API appear.
 assert.doesNotMatch(index,/hitmos-external-link/);

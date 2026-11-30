@@ -8,6 +8,7 @@ on:
       - ".github/live-wave-autoplay.mjs"
       - ".github/test-playback-latency.mjs"
       - ".github/test-stream-resilience.mjs"
+      - ".github/test-continuous-playback.mjs"
       - ".github/test-playlist-navigation.mjs"
       - "script.js"
       - "studio.js"

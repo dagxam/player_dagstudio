@@ -31,6 +31,6 @@ assert.match(script,/if\(NATIVE_MEDIA3_ACTIVE\|\|navigator\.onLine===false\|\|pl
 assert.match(index,/studio\.js\?v=9/);
 assert.match(index,/studio-next\.js\?v=23/);
 assert.match(index,/studio-vision\.js\?v=18/);
-assert.match(index,/script\.js\?v=2398/);
-assert.match(sw,/dagstudio-player-shell-v2418/);
+assert.match(index,/script\.js\?v=2399/);
+assert.match(sw,/dagstudio-player-shell-v2419/);
 console.log('SIDEBAR_WAVE_ONE_TAP_EXPANDED_AUTOPLAY_PAUSES_PREVIOUS_SOURCE_OK');

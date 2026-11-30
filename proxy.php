@@ -309,8 +309,13 @@ $runAttempt = function(bool $useRange) use (
         // На слабой мобильной сети даём DNS/TCP/TLS и паузам радиосети больше времени.
         CURLOPT_CONNECTTIMEOUT => $weakMode ? 15 : 8,
         CURLOPT_TIMEOUT => 0,
+        // A CDN can stop delivering bytes for 20-40s while the listener's
+        // Wi-Fi/mobile connection is perfectly healthy. The previous 20s
+        // low-speed timeout closed the PHP relay mid-song, so WebView saw a
+        // truncated MP3 and sometimes stopped. Let the client-side progress
+        // supervisor decide when to reconnect; the relay exits on disconnect.
         CURLOPT_LOW_SPEED_LIMIT => $weakMode ? 32 : 128,
-        CURLOPT_LOW_SPEED_TIME => $weakMode ? 45 : 20,
+        CURLOPT_LOW_SPEED_TIME => $weakMode ? 70 : 48,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,

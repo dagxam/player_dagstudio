@@ -103,7 +103,7 @@ const NATIVE_UPDATE_BACKUP_META_URL =
 const ANDROID_APK_DOWNLOAD_URL = 'https://pl.khaib.ru/apk-download.php';
 const ANDROID_APK_FALLBACK_URL = 'https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-Preview.apk';
 // Release 2320: low-bandwidth radio and compact mobile library.
-const WEB_BUILD_LABEL = '2398';
+const WEB_BUILD_LABEL = '2399';
 
 let nativeUpdateCheckInFlight = false;
 let nativeLastUpdateCheckAt = 0;
@@ -941,7 +941,7 @@ async function offerNativeUpdateOnLaunch(force = false) {
 let serviceWorkerRegistrationPromise = Promise.resolve(null);
 if (!IS_NATIVE_APP && 'serviceWorker' in navigator) {
     serviceWorkerRegistrationPromise = navigator.serviceWorker
-            .register('/sw.js?v=2418', { scope: '/', updateViaCache: 'none' })
+            .register('/sw.js?v=2419', { scope: '/', updateViaCache: 'none' })
         .then(function(registration) {
             registration.update().catch(function() {});
             return registration;
@@ -1184,12 +1184,14 @@ function armPlaybackWatchdog(token, reason) {
     // because JavaScript timers were throttled while TEYES ran navigation.
     if (NATIVE_MEDIA3_ACTIVE || !playbackWanted) return;
     const net = getNetworkProfile();
-    let timeout = net.veryWeak ? 60000 : (net.weak ? 45000 : 25000);
+    // Do not wait 25 seconds to detect a dead first-byte response on a
+    // healthy link; weak networks keep a generous, non-destructive budget.
+    let timeout = net.veryWeak ? 55000 : (net.weak ? 39000 : 18000);
 
     if (AUDIO_COMPAT_PROFILE.fullFileFallback) {
         // На действительно старой магнитоле не крутим загрузку десятки секунд:
         // быстро переходим на совместимый no-Range поток.
-        timeout = net.veryWeak ? 60000 : (net.weak ? 45000 : 22000);
+        timeout = net.veryWeak ? 55000 : (net.weak ? 39000 : 17000);
     }
 
     playWatchdog = setTimeout(function() {
@@ -2826,8 +2828,12 @@ if(standaloneMedia?.addEventListener)standaloneMedia.addEventListener('change',r
 
 
 // --- API & AUTH ---
-async function api(action, data = {}) {
+async function api(action, data = {}, options = {}) {
     const payload = Object.assign({}, data, { action: action });
+    // Broken-stream failover must not wait on the full search UI timeout.
+    // Normal Search/Wave API requests retain their existing budgets.
+    const shortSourceRecovery = action === 'search_global' &&
+        options?.shortSourceRecovery === true;
     const headers = {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
@@ -2847,8 +2853,9 @@ async function api(action, data = {}) {
                 data: payload,
                 // Android primary HTTPS bridge uses verified-IP DNS and avoids
                 // the old 3 x sequential timeout chain for search/profile.
-                connectTimeout: action === 'search_global' ? 8000 : 8000,
-                readTimeout: ['search_global','search_playable_catalog'].includes(action) ? 35000 : (isWeakConnection() ? 25000 : 16000)
+                connectTimeout: shortSourceRecovery ? 4000 : 8000,
+                readTimeout: shortSourceRecovery ? 7000 :
+                    (['search_global','search_playable_catalog'].includes(action) ? 35000 : (isWeakConnection() ? 25000 : 16000))
             });
 
             if (!response || response.status < 200 || response.status >= 300) {
@@ -2862,7 +2869,8 @@ async function api(action, data = {}) {
             const controller = new AbortController();
             const timeout = setTimeout(function() {
                 controller.abort();
-            }, ['search_global','search_playable_catalog'].includes(action) ? 45000 : (isWeakConnection() ? 30000 : 15000));
+            }, shortSourceRecovery ? 7000 :
+                (['search_global','search_playable_catalog'].includes(action) ? 45000 : (isWeakConnection() ? 30000 : 15000)));
 
             try {
                 const res = await fetch(appServerUrl('/api.php?t=' + Date.now()), {
@@ -4059,16 +4067,20 @@ function playbackIsFrozen() {
         const buffering = state === 'buffering' || state === 'idle';
         const runningWithoutPosition = state === 'ready' && mainAudio._playing === true;
         if (!buffering && !runningWithoutPosition) return false;
-        const wait = net.veryWeak ? 70000 : (net.weak ? 47000 : 30000);
+        const wait = net.veryWeak ? 60000 : (net.weak ? 38000 : 22000);
         return lastMediaAdvanceAt > 0 && Date.now() - lastMediaAdvanceAt > wait;
     }
-    const wait = net.veryWeak ? 50000 : (net.weak ? 35000 : 21000);
+    const wait = net.veryWeak ? 44000 : (net.weak ? 30000 : 18000);
     return lastMediaAdvanceAt > 0 && Date.now() - lastMediaAdvanceAt > wait;
 }
 let pendingResumeTime = 0;
 let currentPlaybackToken = 0;
 let networkRetryPending = false;
 const MAX_STREAM_RETRIES = 4;
+// A single dead provider must not silence an entire Wave/collection/playlist.
+// Bound consecutive skips so an offline or broken catalogue cannot spin forever.
+let consecutiveUnplayableTracks = 0;
+const MAX_CONSECUTIVE_UNPLAYABLE_TRACKS = 3;
 
 function normalizeTrackIdentity(value) {
     return String(value || '')
@@ -4143,7 +4155,11 @@ async function refreshSavedTrackSource(track) {
             const result = await api('search_global', {
                 query: search, page: 1,
                 network: isWeakConnection() ? 'weak' : 'normal'
-            });
+            }, {shortSourceRecovery:true});
+            // api() returns structured errors rather than throwing. Do not
+            // permanently mark this source as searched after a transient 7s
+            // timeout, DNS problem or HTTP 502.
+            if (result?.error_code) throw new Error(result.error || result.error_code);
             return result && Array.isArray(result.data) ? result.data : [];
         };
         try {
@@ -4227,6 +4243,35 @@ function prepareNativeResumePosition() {
 }
 
 let streamRecoveryInFlight = false;
+let unexpectedPauseTimer = null;
+
+function clearUnexpectedPauseTimer() {
+    if (unexpectedPauseTimer !== null) {
+        clearTimeout(unexpectedPauseTimer);
+        unexpectedPauseTimer = null;
+    }
+}
+
+function advancePastUnplayableTrack(reason) {
+    const track = playbackPlaylist[currentIndex];
+    if (!playbackWanted || !track || !track.url ||
+        (!isContinuousRadio() && playbackPlaylist.length < 2 && !playbackQueue.length) ||
+        consecutiveUnplayableTracks >= MAX_CONSECUTIVE_UNPLAYABLE_TRACKS) return false;
+    ++consecutiveUnplayableTracks;
+    const token = currentPlaybackToken;
+    recordPlayerEvent('unplayable-next:' + String(reason || 'unknown'));
+    artistEl.textContent = 'Источник недоступен — продолжаем другие песни…';
+    clearStreamRecoveryTimer();
+    clearPlaybackWatchdog();
+    // Delay is only for a clear UX message; do not launch another discovery
+    // while the failed source is still being opened by the decoder.
+    setTimeout(function() {
+        if (token !== currentPlaybackToken || !playbackWanted ||
+            playbackPlaylist[currentIndex] !== track) return;
+        playNext();
+    }, 350);
+    return true;
+}
 
 function bufferedSecondsAhead() {
     try {
@@ -4258,7 +4303,7 @@ function scheduleStreamRecovery(reason, delay) {
     if (reason === 'waiting' || reason === 'stalled') {
         // Slow networks can pause delivery for tens of seconds without losing
         // the connection. Give already-open streams time to refill their buffer.
-        wait = net.veryWeak ? 30000 : (net.weak ? 23000 : 13000);
+        wait = net.veryWeak ? 30000 : (net.weak ? 23000 : 10500);
     } else if (typeof delay !== 'number' && AUDIO_COMPAT_PROFILE.legacyAndroid) {
         wait = net.weak ? 12000 : 8000;
     }
@@ -4288,9 +4333,12 @@ async function recoverCurrentStream(reason) {
     if ((reason === 'waiting' || reason === 'stalled') &&
         bufferedSecondsAhead() > 1 && !playbackIsFrozen()) return;
     streamRecoveryInFlight = true;
-    if (reason !== 'network-offline' && reason !== 'network-online') {
-        inferredWeakNetworkUntil = Date.now() + 180000;
-    }
+    // A provider can fail even on fast Wi-Fi. Previously EVERY stream retry
+    // classified the connection as weak for three minutes, disabled useful
+    // prefetching and forced slow relay timeouts. Only a genuine network
+    // transition earns a short conservative fallback profile.
+    if (reason === 'network-offline' || reason === 'connection-change')
+        inferredWeakNetworkUntil = Date.now() + 45000;
     playbackHealth.recoveries += 1;
     playbackHealth.lastReason = String(reason || 'unknown');
     playbackHealth.lastRecoveryAt = Date.now();
@@ -4383,6 +4431,9 @@ async function recoverCurrentStreamInternal(reason, track) {
             return;
         }
 
+        // A terminally expired URL should not hold the entire radio station
+        // or multi-track playlist hostage after its alternate lookup fails.
+        if (advancePastUnplayableTrack('retry-limit')) return;
         playbackWanted = false;
         clearPlaybackWatchdog();
         showLoader(false);
@@ -4394,28 +4445,16 @@ async function recoverCurrentStreamInternal(reason, track) {
         return;
     }
 
-    // Searching alternate providers consumes the same scarce bandwidth.
-    // Retry the original URL on weak networks; failover remains available
-    // after the retry budget is exhausted or the source is definitively bad.
-    if(track._streamRetries===2&&(track._sourceSwitches||0)<3 &&
-       (reason === 'media-error' || !getNetworkProfile().weak)){
-        let changed=false;
-        try{changed=await refreshSavedTrackSource(track);}catch(error){
-            recordPlayerEvent('alternate-provider-search-failed');}
-        if(!playbackWanted||token!==currentPlaybackToken||playbackPlaylist[currentIndex]!==track)return;
-        if(changed){
-            artistEl.textContent='Другой сервер найден — продолжаем…';
-            playTrack(currentIndex,{fromPlayback:true,recovery:true,resumeAt:resumeAt});
-            return;
-        }
-    }
+    // Do NOT await search_global at retry #2. It can take 35 seconds even
+    // while internet access itself is fine. Try reconnecting the SAME source
+    // immediately; bounded exact-title/artist failover happens at exhaustion.
     const retry = track._streamRetries;
     const useNoRange = !NATIVE_MEDIA3_ACTIVE && (AUDIO_COMPAT_PROFILE.fullFileFallback || retry >= 2);
     let retryUrl = resolveMediaUrl(track.url);
 
     if (shouldProxyMedia(track)) {
         retryUrl = buildProxyUrl(track, {
-            weak: true,
+            weak: getNetworkProfile().weak,
             norange: useNoRange,
             retry: retry
         });
@@ -4451,6 +4490,7 @@ async function recoverCurrentStreamInternal(reason, track) {
 
 mainAudio.addEventListener('playing', function() {
     if (!playbackWanted) { mainAudio.pause(); showLoader(false); return; }
+    clearUnexpectedPauseTimer();
     resetMediaAdvanceClock(mainAudio.currentTime);
     clearStreamRecoveryTimer();
     clearPlaybackWatchdog();
@@ -4486,6 +4526,28 @@ mainAudio.addEventListener('pause', function() {
         syncCarNativeMedia(false);
         saveNativePlaybackSnapshot(true);
     }
+    // Browser/WebView can fire an unsolicited pause despite playbackWanted.
+    // A user-initiated pause clears playbackWanted, and native Media3 has its
+    // own audio-focus rules; neither case should be auto-resumed here.
+    if (NATIVE_MEDIA3_ACTIVE || !playbackWanted || mainAudio.ended ||
+        document.hidden || !playbackPlaylist[currentIndex] ||
+        !Number.isFinite(Number(mainAudio.currentTime)) ||
+        Number(mainAudio.currentTime) < 1 || mainAudio.error ||
+        unexpectedPauseTimer !== null) return;
+    const token = currentPlaybackToken, track = playbackPlaylist[currentIndex];
+    unexpectedPauseTimer = setTimeout(function() {
+        unexpectedPauseTimer = null;
+        if (token !== currentPlaybackToken || !playbackWanted ||
+            playbackPlaylist[currentIndex] !== track || document.hidden ||
+            mainAudio.ended || !mainAudio.paused || mainAudio.error ||
+            mainAudio.readyState < 3) return;
+        recordPlayerEvent('unexpected-browser-pause');
+        requestAudioPlay().catch(function(error) {
+            if (token === currentPlaybackToken && playbackWanted &&
+                error?.name !== 'NotAllowedError')
+                scheduleStreamRecovery('unexpected-pause-failed', 1200);
+        });
+    }, 1400);
 });
 
 // Track actual uninterrupted media progression, not just a seek near the
@@ -4543,13 +4605,14 @@ function handlePrematureTrackEnd(force=false) {
                 recoverCurrentStream('premature-end').catch(()=>{});
         },Math.min(12000,1200*track._earlyEndRetries));
     } else {
+        recordPlayerEvent('premature-end-limit');
+        if (advancePastUnplayableTrack('premature-end')) return true;
         playbackWanted=false;
         clearStreamRecoveryTimer();
         clearPlaybackWatchdog();
         showLoader(false);
         updateState(false);
         artistEl.textContent='Источник временно недоступен. Нажмите ▶ для повтора.';
-        recordPlayerEvent('premature-end-limit');
     }
     return true;
 }
@@ -4626,6 +4689,8 @@ mainAudio.addEventListener('timeupdate', function() {
     if (track && isFinite(mainAudio.currentTime) && mainAudio.currentTime > 0) {
         track._resumeTime = mainAudio.currentTime;
         countTrackListening(track, Number(mainAudio.currentTime));
+        if ((Number(track._listenedSeconds) || 0) >= 12)
+            consecutiveUnplayableTracks = 0;
         saveNativePlaybackSnapshot();
         maybePrefetchSmartRadio();
         if(mainAudio.currentTime>=10&&track._serverRecordedForUrl!==track.url){
@@ -4667,19 +4732,11 @@ mainAudio.addEventListener('error', function() {
     recordPlayerEvent('media-error',mediaCode);
     if(!track._playingFromCache)sourceHealthUpdate(track,'error');
     showLoader(false);
-    // Wave-only: a definitively unsupported source should not leave radio
-    // spinning for minutes. Immediately discover another suggestion.
-    if (mediaCode===4 && playbackTab==='mix:wave' && track._waveRadio) {
-        artistEl.textContent='Источник не поддерживается — ищем другую песню…';
-        playNext();
-        return;
-    }
-    // Do not skip a saved playlist track on recoverable media errors.
-    if (mediaCode === 4 && (track._streamRetries || 0) >= MAX_STREAM_RETRIES) {
-        artistEl.textContent = 'Источник не поддерживается на устройстве';
-        updateState(false);
-        return;
-    }
+    // Unsupported sources fail quickly in Wave; other playlists still get
+    // bounded same-track retry and exact-title/artist alternate source search.
+    if (mediaCode===4 && playbackTab==='mix:wave' && track._waveRadio &&
+        (track._streamRetries || 0)>=1 &&
+        advancePastUnplayableTrack('unsupported-wave')) return;
     scheduleStreamRecovery('media-error', getNetworkProfile().weak ? 2500 : 1200);
 });
 
@@ -4889,6 +4946,7 @@ async function playTrack(index, options = {}) {
         track._sourceCandidates = null;
     }
     track._serverRecordedForUrl='';
+    clearUnexpectedPauseTimer();
     resetMediaAdvanceClock();
     const nativeResume = Number(options.resumeAt) > 0 ? Number(options.resumeAt) :
         (IS_NATIVE_APP && dagRestorePosition && dagRestorePosition.url === track.url ? dagRestorePosition.position : 0);
@@ -5086,6 +5144,7 @@ function pausePlayback() {
     currentPlaybackToken++; // ignore delayed cache responses / retry callbacks
     clearStreamRecoveryTimer();
     clearPlaybackWatchdog();
+    clearUnexpectedPauseTimer();
     const incomplete = mainAudio.readyState < 2;
     const position = Number.isFinite(mainAudio.currentTime) ? mainAudio.currentTime : 0;
     const pausedTrack = playbackPlaylist[currentIndex];
