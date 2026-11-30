@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const js=readFileSync(new URL('../script.js',import.meta.url),'utf8');
+const engine=readFileSync(new URL('../native/android/DAGAudioEngine.java',import.meta.url),'utf8');
+const slice=(a,b)=>{
+  const start=js.indexOf(a),end=js.indexOf(b,start+a.length);
+  assert.ok(start>=0&&end>start,'Missing source block: '+a);
+  return js.slice(start,end);
+};
+assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 2500, 6000\)/,
+  'Media3 must resume after 6 seconds, keeping its deep 60–180 s cache');
+assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*mainAudio\.src = retryUrl/,
+  'A late Android pause may not silence a new media item');
+assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*mainAudio\.src = NATIVE_MEDIA3_ACTIVE/,
+  'Offline fallback must not race native pause with next load');
+assert.match(js,/await getStartupCachedAudio\(track\)/,
+  'Online recovery should avoid unbounded cache IPC');
+// Native audio status keeps playing in Maps. JS can only detect a frozen
+// foreground Media3 BUFFERING state after an adaptive real-progress deadline.
+let clock=120000;
+const date={now:()=>clock};
+const native={mainAudio:{ended:false,_state:'buffering',_playing:false},
+  NATIVE_MEDIA3_ACTIVE:true,playbackWanted:true,currentIndex:0,
+  document:{hidden:false},getNetworkProfile:()=>({weak:false,veryWeak:false}),Date:date};
+runInNewContext('let lastMediaAdvanceAt=100000;\n'+
+ slice('function playbackIsFrozen() {','\nlet pendingResumeTime =')+
+ '\nglobalThis.frozen=playbackIsFrozen;',native);
+assert.equal(native.frozen(),false,'20s Media3 buffering is still recoverable by decoder');
+clock=131000;assert.equal(native.frozen(),true,'30s Media3 stall needs bounded recovery');
+native.mainAudio._state='ready';native.mainAudio._playing=false;
+assert.equal(native.frozen(),false,'Audio-focus pauses must never be treated as network stalls');
+native.mainAudio._playing=true;assert.equal(native.frozen(),true,'False playing status with a frozen playhead must recover');
+native.document.hidden=true;assert.equal(native.frozen(),false,'Background navigation cannot trigger false restarts');
+native.document.hidden=false;
+native.mainAudio._state='buffering';native.mainAudio._playing=false;
+native.getNetworkProfile=()=>({weak:true,veryWeak:false});
+clock=140000;assert.equal(native.frozen(),false,'2G buffering must be allowed to continue');
+clock=148000;assert.equal(native.frozen(),true,'Even 2G buffering cannot remain stuck forever');
+native.getNetworkProfile=()=>({weak:true,veryWeak:true});
+clock=167000;assert.equal(native.frozen(),false);
+clock=171000;assert.equal(native.frozen(),true,'Very weak connection has a bounded 70s limit');
+native.playbackWanted=false;assert.equal(native.frozen(),false,'Manual pause wins');
+const browser={...native,NATIVE_MEDIA3_ACTIVE:false,playbackWanted:true,
+  document:{hidden:false},getNetworkProfile:()=>({weak:false,veryWeak:false})};
+clock=122000;
+runInNewContext('let lastMediaAdvanceAt=100000;\n'+
+ slice('function playbackIsFrozen() {','\nlet pendingResumeTime =')+
+ '\nglobalThis.frozen=playbackIsFrozen;',browser);
+assert.equal(browser.frozen(),true,'HTML5 decoder still detects a stalled playhead');
+
+const recoveryCode=slice('async function recoverCurrentStreamInternal(reason, track) {',
+  "\nmainAudio.addEventListener('playing'");
+function mockRecovery(nativeMode,stallCache=false){
+  const events=[];
+  const track={title:'One song',artist:'Singer',url:'https://valid.example/song.mp3',
+    _streamRetries:0,_resumeTime:39};
+  const audio={currentTime:42,duration:260,ended:false,paused:false,
+    src:'',pause(){events.push('pause');if(nativeMode)throw Error('Native pause raced new load');},
+    load(){events.push('load');}};
+  let resolveCache;
+  const cache=stallCache?new Promise(resolve=>{resolveCache=resolve;}):
+    Promise.resolve({inCache:false,url:'https://valid.example/song.mp3'});
+  const ctx={
+    NATIVE_MEDIA3_ACTIVE:nativeMode,playbackWanted:true,currentPlaybackToken:4,
+    playbackPlaylist:[track],currentIndex:0,mainAudio:audio,
+    clearStreamRecoveryTimer(){},resetMediaAdvanceClock(){},
+    navigator:{onLine:true},isRemoteMediaUrl:()=>true,
+    getStartupCachedAudio:async()=>{events.push('lookup');return cache;},
+    getDeviceCachedAudio:()=>{throw Error('Live retry tried slow full cache lookup');},
+    networkRetryPending:false,streamRecoveryInFlight:false,
+    getNetworkProfile:()=>({weak:true,veryWeak:false}),
+    AUDIO_COMPAT_PROFILE:{fullFileFallback:false},
+    shouldProxyMedia:()=>true,
+    buildProxyUrl:(_track,options)=>'/proxy.php?retry='+options.retry,
+    resolveMediaUrl:url=>url,prioritizePlaybackNetwork:()=>events.push('priority'),
+    showLoader:()=>{},artistEl:{textContent:''},titleEl:{textContent:''},
+    updateState:()=>{},recordPlayerEvent:()=>{},
+    prepareNativeResumePosition(){if(nativeMode&&ctx.pendingResumeTime>0){
+      audio.currentTime=ctx.pendingResumeTime;ctx.pendingResumeTime=0;
+    }},
+    restorePendingPosition(){if(!nativeMode&&ctx.pendingResumeTime>0){
+      audio.currentTime=ctx.pendingResumeTime;ctx.pendingResumeTime=0;
+    }},
+    armPlaybackWatchdog:()=>{},clearPlaybackWatchdog:()=>{},
+    requestAudioPlay:async()=>{events.push('play');return Promise.resolve();},
+    refreshSavedTrackSource:async()=>{throw Error('Alternate search ran before first retry');},
+    setTimeout:()=>1,console,Date,
+    MAX_STREAM_RETRIES:4,pendingResumeTime:0
+  };
+  runInNewContext(recoveryCode+
+    '\nglobalThis.recoverInternal=recoverCurrentStreamInternal;',ctx);
+  return {ctx,track,audio,events,resolveCache};
+}
+const nativeFlow=mockRecovery(true);
+await nativeFlow.ctx.recoverInternal('frozen-playhead',nativeFlow.track);
+assert.deepEqual(nativeFlow.events,['lookup','priority','load','play']);
+assert.equal(nativeFlow.audio.currentTime,42,'Native restart must retain exact progress');
+assert.equal(nativeFlow.track._streamRetries,1,'Recovery budget is bounded');
+assert.equal(nativeFlow.audio.src,'/proxy.php?retry=1');
+const webFlow=mockRecovery(false);
+await webFlow.ctx.recoverInternal('frozen-playhead',webFlow.track);
+assert.deepEqual(webFlow.events,['lookup','pause','priority','load','play'],
+  'HTML5 decoder still aborts old request before replacement');
+const stale=mockRecovery(true,true);
+const work=stale.ctx.recoverInternal('frozen-playhead',stale.track);
+stale.ctx.currentPlaybackToken=5;stale.resolveCache({inCache:false,url:'https://valid.example/song.mp3'});
+await work;
+assert.deepEqual(stale.events,['lookup'],'Manual Next must cancel late recovery');
+console.log('MEDIA3_WEAK_2G_STALL_RECOVERY_HTML5_SAFE_RETRY_POSITION_PRESERVED_OK');

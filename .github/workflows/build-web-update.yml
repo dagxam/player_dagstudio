@@ -67,6 +67,7 @@ jobs:
         run: |
           node .github/test-fast-start.mjs
           node .github/test-playback-latency.mjs
+          node .github/test-stream-resilience.mjs
           node .github/test-listen-cache.mjs
           node .github/test-profile-theme.mjs
           node .github/test-catalog-2026.mjs

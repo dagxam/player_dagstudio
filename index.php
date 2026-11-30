@@ -567,7 +567,7 @@
 
 <!-- Build 2393: transparent full-width My Wave artwork, floating radio selector and synchronized Android. -->
 <script src="profile-sync.js?v=1" defer></script>
-<script src="script.js?v=2397" defer></script>
+<script src="script.js?v=2398" defer></script>
 <script src="studio.js?v=9" defer></script>
 <script src="studio-next.js?v=23" defer></script>
 <script src="studio-center.js?v=9" defer></script>

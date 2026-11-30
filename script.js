@@ -103,7 +103,7 @@ const NATIVE_UPDATE_BACKUP_META_URL =
 const ANDROID_APK_DOWNLOAD_URL = 'https://pl.khaib.ru/apk-download.php';
 const ANDROID_APK_FALLBACK_URL = 'https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-Preview.apk';
 // Release 2320: low-bandwidth radio and compact mobile library.
-const WEB_BUILD_LABEL = '2397';
+const WEB_BUILD_LABEL = '2398';
 
 let nativeUpdateCheckInFlight = false;
 let nativeLastUpdateCheckAt = 0;
@@ -941,7 +941,7 @@ async function offerNativeUpdateOnLaunch(force = false) {
 let serviceWorkerRegistrationPromise = Promise.resolve(null);
 if (!IS_NATIVE_APP && 'serviceWorker' in navigator) {
     serviceWorkerRegistrationPromise = navigator.serviceWorker
-            .register('/sw.js?v=2417', { scope: '/', updateViaCache: 'none' })
+            .register('/sw.js?v=2418', { scope: '/', updateViaCache: 'none' })
         .then(function(registration) {
             registration.update().catch(function() {});
             return registration;
@@ -3258,6 +3258,9 @@ function releaseWakeLock() {
 }
 document.addEventListener('visibilitychange', function() {
     if (document.visibilityState === 'visible' && !mainAudio.paused && !mainAudio.ended) {
+        // JS timers may have been suspended while Media3 kept playing in
+        // Maps/Android Auto. Refresh the clock before the stall supervisor runs.
+        if (playbackWanted) resetMediaAdvanceClock(mainAudio.currentTime);
         requestWakeLock();
     }
 });
@@ -4041,13 +4044,25 @@ function recordMediaAdvance() {
     if (Math.abs(position - lastMediaPosition) >= .18) resetMediaAdvanceClock(position);
 }
 function playbackIsFrozen() {
-    if (NATIVE_MEDIA3_ACTIVE) return false;
-    if (!playbackWanted || mainAudio.ended || currentIndex < 0 ||
-        (document.hidden && !IS_NATIVE_APP)) return false;
-    // A background Android WebView can throttle JS. Do not restart its audio
-    // just because timer callbacks ran late while navigation was on screen.
+    if (!playbackWanted || mainAudio.ended || currentIndex < 0) return false;
+    // Android/TEYES continues playback in Media3 while navigation owns the
+    // screen. A background WebView can delay JS for minutes: never infer a
+    // frozen stream from throttled foreground callbacks.
     if (document.hidden) return false;
-    const wait = getNetworkProfile().veryWeak ? 50000 : (getNetworkProfile().weak ? 35000 : 21000);
+    const net = getNetworkProfile();
+    if (NATIVE_MEDIA3_ACTIVE) {
+        // Media3 can remain in BUFFERING/IDLE after mobile data returns,
+        // without reporting an error or emitting a further waiting event.
+        // Recover ONLY after real position stagnation, and never during an
+        // audio-focus pause (READY but not currently playing).
+        const state = String(mainAudio._state || '');
+        const buffering = state === 'buffering' || state === 'idle';
+        const runningWithoutPosition = state === 'ready' && mainAudio._playing === true;
+        if (!buffering && !runningWithoutPosition) return false;
+        const wait = net.veryWeak ? 70000 : (net.weak ? 47000 : 30000);
+        return lastMediaAdvanceAt > 0 && Date.now() - lastMediaAdvanceAt > wait;
+    }
+    const wait = net.veryWeak ? 50000 : (net.weak ? 35000 : 21000);
     return lastMediaAdvanceAt > 0 && Date.now() - lastMediaAdvanceAt > wait;
 }
 let pendingResumeTime = 0;
@@ -4302,8 +4317,11 @@ async function recoverCurrentStreamInternal(reason, track) {
 
     // При пропадании сети или ошибке потока сначала пробуем локальную копию.
     if (isRemoteMediaUrl(track.url)) {
+        // Bound browser CacheStorage reads during a live stall. Media3 already
+        // owns its streaming cache, so skip native filesystem IPC unless an
+        // actual completed offline copy is indexed for this exact song.
         const cached = track._cachedRecoveryAttempts >= 2 && navigator.onLine !== false
-            ? null : await getDeviceCachedAudio(track);
+            ? null : await getStartupCachedAudio(track);
         if (!playbackWanted || token !== currentPlaybackToken ||
             playbackPlaylist[currentIndex] !== track) return;
         if (cached && cached.inCache) {
@@ -4312,7 +4330,10 @@ async function recoverCurrentStreamInternal(reason, track) {
             track._playingFromCache = true;
 
             showLoader(true);
-            mainAudio.pause();
+            // Native bridge.pause() can execute AFTER the next bridge.load()
+            // on a slow Android IPC queue and silence the newly loaded song.
+            // Replacing the MediaItem is sufficient; only HTML5 needs pause().
+            if (!NATIVE_MEDIA3_ACTIVE) mainAudio.pause();
             mainAudio.src = NATIVE_MEDIA3_ACTIVE ? (cached.nativeUrl || cached.url) : cached.url;
             mainAudio.load();
             prepareNativeResumePosition();
@@ -4401,7 +4422,7 @@ async function recoverCurrentStreamInternal(reason, track) {
     }
 
     showLoader(true);
-    mainAudio.pause();
+    if (!NATIVE_MEDIA3_ACTIVE) mainAudio.pause();
     prioritizePlaybackNetwork();
     mainAudio.src = retryUrl;
     mainAudio.load();

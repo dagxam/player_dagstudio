@@ -7,6 +7,7 @@ on:
       - ".github/workflows/wave-autoplay.yml"
       - ".github/live-wave-autoplay.mjs"
       - ".github/test-playback-latency.mjs"
+      - ".github/test-stream-resilience.mjs"
       - ".github/test-playlist-navigation.mjs"
       - "script.js"
       - "studio.js"

@@ -11,6 +11,7 @@ on:
       - '.github/test-four-instant-collections.mjs'
       - '.github/test-playlist-navigation.mjs'
       - '.github/test-playback-latency.mjs'
+      - '.github/test-stream-resilience.mjs'
       - '.github/test-domain-migration.mjs'
       - '.github/test-wave-2026-start.mjs'
       - '.github/test-wave-genre-selector.mjs'
@@ -115,6 +116,7 @@ jobs:
         run: |
           node .github/test-weak-network.mjs
           node .github/test-playback-latency.mjs
+          node .github/test-stream-resilience.mjs
 
       - name: Test in-app Android APK updater
         run: |

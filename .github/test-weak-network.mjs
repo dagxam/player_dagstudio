@@ -8,7 +8,7 @@ const layout=readFileSync(new URL('../studio-next.js',import.meta.url),'utf8');
 const index=readFileSync(new URL('../index.php',import.meta.url),'utf8');
 
 assert.match(js,/const WEB_BUILD_LABEL = '\d+'/);
-assert.match(android,/setBufferDurationsMsForStreaming\(60000, 180000, 2500, 12000\)/);
+assert.match(android,/setBufferDurationsMsForStreaming\(60000, 180000, 2500, 6000\)/);
 assert.match(android, /setBufferDurationsMsForLocalPlayback\(1000, 50000, 500, 1000\)/);
 assert.match(android,/DefaultLoadErrorHandlingPolicy\(8\)/);
 assert.match(js,/cacheTrackSilently\(finishedTrack, \{ reason: 'completed'/);
