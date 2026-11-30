@@ -37,7 +37,9 @@ assert.ok(text.includes('smartRadioPrefetch===prefetched'));
 assert.ok(text.includes("mainAudio.addEventListener('prematureend',()=>handlePrematureTrackEnd(true))"));
 assert.ok(!text.includes("if(playbackWanted)startOfflineListening({auto:true,autoplay:true})"));
 assert.ok(text.includes('if (!options.recovery) {'));
-assert.ok(text.includes('playTrack(currentIndex,{fromPlayback:true,recovery:true,resumeAt:resumeAt})'));
+assert.ok(text.includes('playTrack(currentIndex, {fromPlayback:true,recovery:true,resumeAt:resumeAt})'));
+assert.ok(text.includes("advancePastUnplayableTrack('retry-limit')"),
+  'Terminally broken source must not silence an entire station or playlist');
 console.log('SMART_RADIO_EARLY_PREFETCH_AND_END_GUARDS_OK');
 
 assert.ok(text.includes('function tasteRecord(kind,track)'));

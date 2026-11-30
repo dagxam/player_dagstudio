@@ -13,6 +13,7 @@ on:
       - '.github/test-playback-latency.mjs'
       - '.github/test-stream-resilience.mjs'
       - '.github/test-continuous-playback.mjs'
+      - '.github/test-smart-radio.mjs'
       - '.github/test-fast-search-wave.mjs'
       - '.github/test-mobile-fullscreen-menu.mjs'
       - '.github/test-domain-migration.mjs'
