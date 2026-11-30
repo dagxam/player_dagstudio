@@ -8,7 +8,7 @@ const layout=readFileSync(new URL('../studio-next.js',import.meta.url),'utf8');
 const index=readFileSync(new URL('../index.php',import.meta.url),'utf8');
 
 assert.match(js,/const WEB_BUILD_LABEL = '\d+'/);
-assert.match(android,/setBufferDurationsMsForStreaming\(60000, 180000, 2500, 6000\)/);
+assert.match(android,/setBufferDurationsMsForStreaming\(60000, 180000, 1800, 6000\)/);
 assert.match(android, /setBufferDurationsMsForLocalPlayback\(1000, 50000, 500, 1000\)/);
 assert.match(android,/DefaultLoadErrorHandlingPolicy\(8\)/);
 assert.match(js,/cacheTrackSilently\(finishedTrack, \{ reason: 'completed'/);
@@ -50,6 +50,18 @@ assert.equal(queued.length,1,'Keep waiting on existing stream');
 frozen=true;
 queued.shift().fn();
 assert.equal(recoveries,1,'Truly frozen playhead can recover');
+// Even a healthy connection may temporarily stall at the audio source.
+queued=[];recoveries=0;frozen=false;
+ctx.getNetworkProfile=()=>({weak:false,veryWeak:false});
+ctx.__schedule('waiting');
+assert.ok(queued[0].ms>=10000,'Healthy-link CDN stalls get a grace period');
+queued.shift().fn();
+assert.equal(recoveries,0,'Keep partially buffered stream when playhead is not frozen');
+assert.equal(queued.length,1,'Keep waiting on the existing streaming request');
+frozen=true;queued.shift().fn();
+assert.equal(recoveries,1,'Genuinely frozen healthy-link stream must recover');
+assert.match(js,/const useNoRange = !NATIVE_MEDIA3_ACTIVE && AUDIO_COMPAT_PROFILE\.fullFileFallback;/);
+assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) \{\s*mainAudio\.removeAttribute\('src'\);/);
 assert.match(js,/async function getStartupCachedAudio\(track, timeoutMs = 280\)/);
 assert.match(js,/Promise\.race\(\[pending, timedOut\]\)/);
 assert.match(js,/if \(expired && result\?\.isBlob && result\.url\) URL\.revokeObjectURL/);

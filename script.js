@@ -103,7 +103,7 @@ const NATIVE_UPDATE_BACKUP_META_URL =
 const ANDROID_APK_DOWNLOAD_URL = 'https://pl.khaib.ru/apk-download.php';
 const ANDROID_APK_FALLBACK_URL = 'https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-Preview.apk';
 // Release 2320: low-bandwidth radio and compact mobile library.
-const WEB_BUILD_LABEL = '2399';
+const WEB_BUILD_LABEL = '2400';
 
 let nativeUpdateCheckInFlight = false;
 let nativeLastUpdateCheckAt = 0;
@@ -941,7 +941,7 @@ async function offerNativeUpdateOnLaunch(force = false) {
 let serviceWorkerRegistrationPromise = Promise.resolve(null);
 if (!IS_NATIVE_APP && 'serviceWorker' in navigator) {
     serviceWorkerRegistrationPromise = navigator.serviceWorker
-            .register('/sw.js?v=2419', { scope: '/', updateViaCache: 'none' })
+            .register('/sw.js?v=2420', { scope: '/', updateViaCache: 'none' })
         .then(function(registration) {
             registration.update().catch(function() {});
             return registration;
@@ -4312,13 +4312,12 @@ function scheduleStreamRecovery(reason, delay) {
         streamRecoveryTimer = null;
         if (token !== currentPlaybackToken || mainAudio.ended || !playbackWanted) return;
         if (reason === 'waiting' || reason === 'stalled') {
-            if (bufferedSecondsAhead() > 1 && !playbackIsFrozen()) {
-                showLoader(false);
-                return;
-            }
-            // Restarting a still-buffering weak-network stream wastes bytes
-            // already transferred. Wait for evidence the playhead really froze.
-            if (net.weak && !playbackIsFrozen()) {
+            // Even on a healthy link, a slow third-party CDN can pause
+            // delivery briefly. Do not discard partially downloaded audio
+            // merely because a waiting/stalled event fired. Only restart if
+            // the playhead has demonstrably stopped advancing for too long.
+            if (!playbackIsFrozen()) {
+                if (bufferedSecondsAhead() > 1) showLoader(false);
                 scheduleStreamRecovery(reason);
                 return;
             }
@@ -4357,10 +4356,11 @@ async function recoverCurrentStreamInternal(reason, track) {
     if (!playbackWanted || playbackPlaylist[currentIndex] !== track) return;
     resetMediaAdvanceClock(mainAudio.currentTime);
 
-    const resumeAt = Math.max(
-        Number(track._resumeTime || 0),
-        isFinite(mainAudio.currentTime) ? Number(mainAudio.currentTime || 0) : 0
-    );
+    // Respect the actual playhead after a user seeks backwards. The last
+    // timeupdate snapshot may still point to a later position.
+    const currentPosition = Number(mainAudio.currentTime);
+    const resumeAt = Number.isFinite(currentPosition) && currentPosition > 0
+        ? currentPosition : Math.max(0, Number(track._resumeTime || 0));
     pendingResumeTime = resumeAt > 1 ? resumeAt : 0;
 
     // При пропадании сети или ошибке потока сначала пробуем локальную копию.
@@ -4449,7 +4449,10 @@ async function recoverCurrentStreamInternal(reason, track) {
     // while internet access itself is fine. Try reconnecting the SAME source
     // immediately; bounded exact-title/artist failover happens at exhaustion.
     const retry = track._streamRetries;
-    const useNoRange = !NATIVE_MEDIA3_ACTIVE && (AUDIO_COMPAT_PROFILE.fullFileFallback || retry >= 2);
+    // Range requests are essential for resuming mid-track without fetching
+    // the whole song again. The PHP relay already retries without Range when
+    // a particular upstream ignores/rejects a byte range.
+    const useNoRange = !NATIVE_MEDIA3_ACTIVE && AUDIO_COMPAT_PROFILE.fullFileFallback;
     let retryUrl = resolveMediaUrl(track.url);
 
     if (shouldProxyMedia(track)) {
@@ -5151,9 +5154,14 @@ function pausePlayback() {
     mainAudio.pause();
     if (incomplete) {
         const track = playbackPlaylist[currentIndex];
-        if (track) track._resumeTime = Math.max(Number(track._resumeTime) || 0, position);
-        mainAudio.removeAttribute('src');
-        mainAudio.load(); // abort a stuck WebView network request
+        if (track) track._resumeTime = position;
+        // The native Media3 pause is already enqueued above. An additional
+        // asynchronous stop can overtake the next load on a rapid Play/Next.
+        // Only browser HTML5 Audio needs the network request cancelled here.
+        if (!NATIVE_MEDIA3_ACTIVE) {
+            mainAudio.removeAttribute('src');
+            mainAudio.load(); // abort a stuck WebView network request
+        }
     }
     showLoader(false);
     updateState(false);

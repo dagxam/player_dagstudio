@@ -80,10 +80,10 @@ public final class DAGAudioEngine {
         // Prefer a deep streaming reservoir and refill it before it runs dry.
         // Local cache files should still start immediately.
         DefaultLoadControl control = new DefaultLoadControl.Builder()
-            // Start the first song after 2.5 seconds of media; after an
-            // interruption require 6 seconds rather than 12 before resuming.
-            // Deep 60-180s buffering stays unchanged to avoid repeat stalls.
-            .setBufferDurationsMsForStreaming(60000, 180000, 2500, 6000)
+            // Start after 1.8 seconds of media for a responsive tap.
+            // After a rebuffer, retain 6 seconds to avoid stop-start audio.
+            // Deep 60-180s buffering stays unchanged for weak radio links.
+            .setBufferDurationsMsForStreaming(60000, 180000, 1800, 6000)
             .setBufferDurationsMsForLocalPlayback(1000, 50000, 500, 1000)
             .setPrioritizeTimeOverSizeThresholds(true)
             .setBackBuffer(15000, true)

@@ -8,7 +8,7 @@ const slice=(a,b)=>{
   assert.ok(start>=0&&end>start,'Missing source block: '+a);
   return js.slice(start,end);
 };
-assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 2500, 6000\)/,
+assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 1800, 6000\)/,
   'Media3 must resume after 6 seconds, keeping its deep 60–180 s cache');
 assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*prioritizePlaybackNetwork\(\);\s*mainAudio\.src = retryUrl/,
   'A late Android pause may not silence a new media item');
@@ -52,7 +52,7 @@ assert.equal(browser.frozen(),true,'HTML5 decoder still detects a stalled playhe
 const recoveryCode=slice('async function recoverCurrentStreamInternal(reason, track) {',
   "\nmainAudio.addEventListener('playing'");
 function mockRecovery(nativeMode,stallCache=false){
-  const events=[];
+  const events=[],proxyOptions=[];
   const track={title:'One song',artist:'Singer',url:'https://valid.example/song.mp3',
     _streamRetries:0,_resumeTime:39};
   const audio={currentTime:42,duration:260,ended:false,paused:false,
@@ -72,7 +72,7 @@ function mockRecovery(nativeMode,stallCache=false){
     getNetworkProfile:()=>({weak:true,veryWeak:false}),
     AUDIO_COMPAT_PROFILE:{fullFileFallback:false},
     shouldProxyMedia:()=>true,
-    buildProxyUrl:(_track,options)=>'/proxy.php?retry='+options.retry,
+    buildProxyUrl:(_track,options)=>{proxyOptions.push(options);return '/proxy.php?retry='+options.retry;},
     resolveMediaUrl:url=>url,prioritizePlaybackNetwork:()=>events.push('priority'),
     showLoader:()=>{},artistEl:{textContent:''},titleEl:{textContent:''},
     updateState:()=>{},recordPlayerEvent:()=>{},
@@ -90,7 +90,7 @@ function mockRecovery(nativeMode,stallCache=false){
   };
   runInNewContext(recoveryCode+
     '\nglobalThis.recoverInternal=recoverCurrentStreamInternal;',ctx);
-  return {ctx,track,audio,events,resolveCache};
+  return {ctx,track,audio,events,proxyOptions,resolveCache};
 }
 const nativeFlow=mockRecovery(true);
 await nativeFlow.ctx.recoverInternal('frozen-playhead',nativeFlow.track);
@@ -99,9 +99,14 @@ assert.equal(nativeFlow.audio.currentTime,42,'Native restart must retain exact p
 assert.equal(nativeFlow.track._streamRetries,1,'Recovery budget is bounded');
 assert.equal(nativeFlow.audio.src,'/proxy.php?retry=1');
 const webFlow=mockRecovery(false);
+webFlow.track._streamRetries=1; // second retry previously discarded byte ranges
 await webFlow.ctx.recoverInternal('frozen-playhead',webFlow.track);
 assert.deepEqual(webFlow.events,['lookup','pause','priority','load','play'],
   'HTML5 decoder still aborts old request before replacement');
+assert.equal(webFlow.proxyOptions[0]?.norange,false,
+  'Second reconnect must preserve HTTP Range for quick mid-track continuation');
+assert.match(js,/const currentPosition = Number\(mainAudio\.currentTime\)/,
+  'Recovery must preserve actual seeked position instead of stale maximum');
 const stale=mockRecovery(true,true);
 const work=stale.ctx.recoverInternal('frozen-playhead',stale.track);
 stale.ctx.currentPlaybackToken=5;stale.resolveCache({inCache:false,url:'https://valid.example/song.mp3'});
