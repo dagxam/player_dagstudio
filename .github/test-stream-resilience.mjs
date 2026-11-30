@@ -10,7 +10,7 @@ const slice=(a,b)=>{
 };
 assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 2500, 6000\)/,
   'Media3 must resume after 6 seconds, keeping its deep 60–180 s cache');
-assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*mainAudio\.src = retryUrl/,
+assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*prioritizePlaybackNetwork\(\);\s*mainAudio\.src = retryUrl/,
   'A late Android pause may not silence a new media item');
 assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*mainAudio\.src = NATIVE_MEDIA3_ACTIVE/,
   'Offline fallback must not race native pause with next load');
