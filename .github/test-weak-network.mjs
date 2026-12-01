@@ -66,7 +66,7 @@ assert.match(js,/async function getStartupCachedAudio\(track, timeoutMs = 280\)/
 assert.match(js,/Promise\.race\(\[pending, timedOut\]\)/);
 assert.match(js,/if \(expired && result\?\.isBlob && result\.url\) URL\.revokeObjectURL/);
 assert.match(js,/playbackTab==='mix:wave' && track\._waveRadio/);
-assert.match(js,/: await getStartupCachedAudio\(track\)/);
+assert.match(js,/: await getStartupCachedAudio\(track, options\.fromPlayback \? 180 : 280\)/);
 assert.match(js,/if \(track\._streamRetries > MAX_STREAM_RETRIES\)/);
 assert.doesNotMatch(js,/if\(track\._streamRetries===2/);
 assert.match(js,/register\('\/sw\.js\?v=\d+'/);

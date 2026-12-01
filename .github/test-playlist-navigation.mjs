@@ -89,7 +89,7 @@ assert.equal(nav.playlist.length,0,'Empty playlist must also be selectable');
 assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 1800, 6000\)/);
 assert.match(src,/async function getStartupCachedAudio\(track, timeoutMs = 280\)/);
 assert.match(src,/const nativeIndexed = IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE/);
-assert.match(src,/if \(IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE\) \{/);
+assert.match(src,/if \(IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE && !nativeIndexed\) \{/);
 assert.match(src,/\/\/ Media3 streaming cache is checked by ExoPlayer during load\(\)/);
 assert.doesNotMatch(src,/const cachedEntry = findNativeOfflineEntry\(track\)/);
 assert.match(src,/if \(!NATIVE_MEDIA3_ACTIVE\) \{\s*\/\/ Avoid loading an empty source/);
