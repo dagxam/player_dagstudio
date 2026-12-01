@@ -29,7 +29,7 @@ assert.match(wave,/playbackTab!=='mix:wave'/,'Do not unnecessarily restart curre
 assert.match(script,/function primeWaveAudioFromClick\(forCollection=false\)/);
 assert.match(script,/if\(NATIVE_MEDIA3_ACTIVE\|\|navigator\.onLine===false\|\|playbackWanted\|\|/);
 assert.match(index,/studio\.js\?v=9/);
-assert.match(index,/studio-next\.js\?v=23/);
+assert.match(index,/studio-next\.js\?v=24/);
 assert.match(index,/studio-vision\.js\?v=18/);
 assert.match(index,/script\.js\?v=2402/);
 assert.match(sw,/dagstudio-player-shell-v2422/);

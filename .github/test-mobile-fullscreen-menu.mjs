@@ -18,9 +18,9 @@ assert.match(vision,/root\.classList\.remove\('showcase-wave-only'\);\s*document
 assert.match(vision,/window\.playNext\?\.\(\)/);
 assert.match(vision,/window\.playPrev\?\.\(\)/);
 assert.match(html,/studio-vision\.js\?v=18/);
-assert.match(html,/studio-sidebar-modern\.css\?v=12/);
+assert.match(html,/studio-sidebar-modern\.css\?v=13/);
 assert.match(sw,/studio-vision\.js\?v=18/);
-assert.match(sw,/studio-sidebar-modern\.css\?v=12/);
+assert.match(sw,/studio-sidebar-modern\.css\?v=13/);
 assert.match(html,/script\.js\?v=2402/);
 assert.match(sw,/dagstudio-player-shell-v2422/);
 assert.match(js,/WEB_BUILD_LABEL = '2402'/);

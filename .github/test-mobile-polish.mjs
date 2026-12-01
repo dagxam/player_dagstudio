@@ -18,8 +18,8 @@ assert.match(patch,/\.vision-quick-grid,\.vision-ui \.showcase-curation-list \{/
 assert.match(patch,/max-width:360px/);
 assert.match(patch,/max-height:650px/);
 assert.match(patch,/\.vision-ui\.vision-player-expanded \.vision-bottom-nav/);
-assert.match(html,/studio-sidebar-modern\.css\?v=12/);
-assert.match(sw,/studio-sidebar-modern\.css\?v=12/);
+assert.match(html,/studio-sidebar-modern\.css\?v=13/);
+assert.match(sw,/studio-sidebar-modern\.css\?v=13/);
 assert.match(html,/script\.js\?v=2402/);
 assert.match(sw,/dagstudio-player-shell-v2422/);
 assert.match(script,/WEB_BUILD_LABEL = '2402'/);
