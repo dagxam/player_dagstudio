@@ -51,7 +51,7 @@
     <link rel="stylesheet" href="studio-next.css?v=23">
     <link rel="stylesheet" href="studio-touch.css?v=12">
     <link rel="stylesheet" href="studio-vision.css?v=17">
-    <link rel="stylesheet" href="studio-sidebar-modern.css?v=12">
+    <link rel="stylesheet" href="studio-sidebar-modern.css?v=13">
     <link rel="stylesheet" href="search-polish.css?v=1">
     <link rel="stylesheet" href="khaib-theme.css?v=3">
     <style>
@@ -567,9 +567,9 @@
 
 <!-- Build 2393: transparent full-width My Wave artwork, floating radio selector and synchronized Android. -->
 <script src="profile-sync.js?v=1" defer></script>
-<script src="script.js?v=2401" defer></script>
+<script src="script.js?v=2402" defer></script>
 <script src="studio.js?v=9" defer></script>
-<script src="studio-next.js?v=23" defer></script>
+<script src="studio-next.js?v=24" defer></script>
 <script src="studio-center.js?v=9" defer></script>
 <script src="studio-vision.js?v=18" defer></script>
 

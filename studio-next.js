@@ -20,7 +20,7 @@ const brandIcon=node('img');brandIcon.src=window.getKhaibThemeLogo?.() || 'image
 logo.appendChild(brandIcon);
 const brandText=node('div','showcase-brand-text');brandText.appendChild(node('strong','', 'Khaib'));brandText.appendChild(node('small','', 'P L A Y E R'));logo.appendChild(brandText);nav.appendChild(logo);window.applyThemeLogos?.(localStorage.getItem('dag_theme')||'khaib');
 const railToggle=node('button','showcase-rail-toggle');railToggle.type='button';
-railToggle.title='Свернуть или развернуть меню';railToggle.setAttribute('aria-label',railToggle.title);
+railToggle.title='Свернуть или развернуть меню';railToggle.setAttribute('aria-label',railToggle.title);railToggle.setAttribute('aria-controls','studio-navigation');
 railToggle.appendChild(node('i','fas fa-angles-left'));logo.appendChild(railToggle);
 const mobileClose=node('button','showcase-mobile-close');mobileClose.type='button';
 mobileClose.title='Закрыть меню';mobileClose.setAttribute('aria-label','Закрыть меню');
@@ -30,6 +30,7 @@ try{if(localStorage.getItem('dag_sidebar_collapsed')==='1')root.classList.add('s
 function syncRailToggle(){
  const collapsed=root.classList.contains('showcase-nav-collapsed');
  railToggle.setAttribute('aria-expanded',String(!collapsed));
+ nav.dataset.rail=collapsed?'collapsed':'expanded';
  railToggle.title=collapsed?'Развернуть меню':'Свернуть меню';
  railToggle.setAttribute('aria-label',railToggle.title);
  railToggle.querySelector('i').className=collapsed?'fas fa-angles-right':'fas fa-angles-left';

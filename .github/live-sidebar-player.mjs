@@ -57,6 +57,24 @@ try {
       root.classList.remove('showcase-nav-collapsed','showcase-wave-only','vision-player-expanded');
     });
     const before=await currentState();
+    const expandedNav=await page.evaluate(() => {
+      const rail=document.querySelector('.showcase-sidebar');
+      const toggle=rail.querySelector('.showcase-rail-toggle');
+      const wordmark=rail.querySelector('.showcase-brand-text strong');
+      const caption=rail.querySelector('.showcase-nav-btn span');
+      return {railWidth:rail.getBoundingClientRect().width,
+        toggleVisible:getComputedStyle(toggle).display!=='none' &&
+          toggle.getBoundingClientRect().width>=35,
+        brandWrap:wordmark.getBoundingClientRect().height>wordmark.getBoundingClientRect().width,
+        wordmarkWidth:wordmark.getBoundingClientRect().width,
+        wordmarkOverflow:wordmark.scrollWidth-wordmark.clientWidth,
+        labelVisible:getComputedStyle(caption).display!=='none'};
+    });
+    if(!expandedNav.toggleVisible || !expandedNav.labelVisible ||
+      expandedNav.brandWrap || expandedNav.wordmarkWidth<48 ||
+      expandedNav.wordmarkOverflow>2 ||
+      (viewport.width<=1199&&expandedNav.railWidth<200))
+      throw new Error('Expanded car menu is clipped or lacks a toggle: '+JSON.stringify(expandedNav));
     await page.click('.showcase-sidebar .showcase-brand-text strong');
     const afterBrand=await currentState();
     if(afterBrand.expanded||afterBrand.wave||afterBrand.index!==before.index||
@@ -71,6 +89,21 @@ try {
     if(!compact.collapsed || compact.rail.w>90 ||
       compact.index!==open.index || compact.queue!==open.queue || compact.wanted!==open.wanted)
       throw new Error('Collapse changed playback or did not collapse menu: '+JSON.stringify(compact));
+    const collapsedNav=await page.evaluate(() => {
+      const rail=document.querySelector('.showcase-sidebar');
+      const toggle=rail.querySelector('.showcase-rail-toggle');
+      const text=rail.querySelector('.showcase-brand-text');
+      const caption=rail.querySelector('.showcase-nav-btn span');
+      return {toggle:getComputedStyle(toggle).display,
+        toggleWidth:toggle.getBoundingClientRect().width,
+        brandText:getComputedStyle(text).display,
+        caption:getComputedStyle(caption).display,
+        selected:rail.dataset.rail};
+    });
+    if(collapsedNav.toggle==='none' || collapsedNav.toggleWidth<35 ||
+      collapsedNav.brandText!=='none'||collapsedNav.caption!=='none'||
+      collapsedNav.selected!=='collapsed')
+      throw new Error('Collapsed car rail has broken toggle or clipped captions: '+JSON.stringify(collapsedNav));
     // A Wave-only class from the previous view can be present at the same time.
     // The expanded-player layout must still win while the nav is collapsed.
     await page.evaluate(()=>document.querySelector('.main-container').classList.add('showcase-wave-only'));

@@ -20,7 +20,21 @@ assert.match(patch,/\.showcase-nav-btn:active/);
 assert.match(patch,/prefers-reduced-motion:reduce/);
 assert.match(index,/studio-sidebar-modern\.css\?v=12/);
 assert.match(sw,/studio-sidebar-modern\.css\?v=12/);
-assert.match(index,/script\.js\?v=2401/);
-assert.match(sw,/dagstudio-player-shell-v2421/);
-assert.match(js,/WEB_BUILD_LABEL = '2401'/);
+assert.match(index,/script\.js\?v=2402/);
+assert.match(sw,/dagstudio-player-shell-v2422/);
+assert.match(js,/WEB_BUILD_LABEL = '2402'/);
+// The last stylesheet rules must beat coarse-pointer and short-screen
+// overrides: collapsed rail is icon-only and its toggle always remains shown.
+const final=css.slice(css.lastIndexOf('/* 2402 / Android CC3:'));
+assert.ok(final.length>4000,'Car navigation needs the final deterministic override');
+assert.match(final,/\.showcase-nav-collapsed>\.showcase-sidebar \.showcase-nav-btn>span,/);
+assert.match(final,/\.showcase-nav-collapsed>\.showcase-sidebar \.showcase-brand-text,/);
+assert.match(final,/\.showcase-rail-toggle\s*\{[\s\S]*?display:grid!important/);
+assert.match(final,/visibility:visible!important/);
+assert.match(final,/white-space:nowrap!important/);
+assert.match(final,/grid-template-columns:clamp\(210px,23vw,238px\)/);
+assert.match(final,/grid-template-columns:78px minmax\(0,1fr\)/);
+assert.match(read('studio-next.js'),/nav\.dataset\.rail=collapsed\?'collapsed':'expanded'/);
+assert.match(index,/studio-next\.js\?v=24/);
+assert.match(sw,/studio-next\.js\?v=24/);
 console.log('ANDROID_LANDSCAPE_AND_MOBILE_SIDEBAR_HORIZONTAL_TOUCH_MENU_OK');
