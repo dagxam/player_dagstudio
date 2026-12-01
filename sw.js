@@ -1,5 +1,5 @@
 // sw.js - Service Worker Khaib Player PWA
-const CACHE_NAME = 'dagstudio-player-shell-v2420';
+const CACHE_NAME = 'dagstudio-player-shell-v2421';
 const RUNTIME_CACHE = 'dagstudio-player-runtime-v2297';
 
 const CORE_ASSETS = [
@@ -8,7 +8,7 @@ const CORE_ASSETS = [
     '/style.css?v=2229',
     '/modern.css?v=16',
     '/profile-sync.js?v=1',
-    '/script.js?v=2400',
+    '/script.js?v=2401',
     '/studio.css?v=6',
     '/studio.js?v=9',
     '/studio-next.css?v=23',
@@ -77,10 +77,10 @@ self.addEventListener('install', function(event) {
             return cache.add(asset).catch(function() { return null; });
         }));
         const index=await cache.match('/index.php');
-        const controller=await cache.match('/script.js?v=2400');
+        const controller=await cache.match('/script.js?v=2401');
         if (!index || !controller ||
-            !(await index.text()).includes('script.js?v=2400') ||
-            !(await controller.text()).includes("WEB_BUILD_LABEL = '2400'")) {
+            !(await index.text()).includes('script.js?v=2401') ||
+            !(await controller.text()).includes("WEB_BUILD_LABEL = '2401'")) {
             await caches.delete(CACHE_NAME);
             throw new Error('PWA update deferred: incomplete web deployment');
         }

@@ -103,7 +103,7 @@ const NATIVE_UPDATE_BACKUP_META_URL =
 const ANDROID_APK_DOWNLOAD_URL = 'https://pl.khaib.ru/apk-download.php';
 const ANDROID_APK_FALLBACK_URL = 'https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-Preview.apk';
 // Release 2320: low-bandwidth radio and compact mobile library.
-const WEB_BUILD_LABEL = '2400';
+const WEB_BUILD_LABEL = '2401';
 
 let nativeUpdateCheckInFlight = false;
 let nativeLastUpdateCheckAt = 0;
@@ -941,7 +941,7 @@ async function offerNativeUpdateOnLaunch(force = false) {
 let serviceWorkerRegistrationPromise = Promise.resolve(null);
 if (!IS_NATIVE_APP && 'serviceWorker' in navigator) {
     serviceWorkerRegistrationPromise = navigator.serviceWorker
-            .register('/sw.js?v=2420', { scope: '/', updateViaCache: 'none' })
+            .register('/sw.js?v=2421', { scope: '/', updateViaCache: 'none' })
         .then(function(registration) {
             registration.update().catch(function() {});
             return registration;
@@ -2338,12 +2338,12 @@ async function getStartupCachedAudio(track, timeoutMs = 280) {
     // query must not delay play. Offline still receives the full cache lookup.
     const nativeIndexed = IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE &&
         !!findNativeOfflineEntry(track)?.entry?.path;
-    if (nativeIndexed || navigator.onLine === false ||
+    if (navigator.onLine === false ||
         (IS_NATIVE_APP && !NATIVE_MEDIA3_ACTIVE) ||
         (!IS_NATIVE_APP && !('caches' in window))) {
         return getDeviceCachedAudio(track);
     }
-    if (IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE) {
+    if (IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE && !nativeIndexed) {
         // Without a verified offline file there is nothing to await: the
         // Media3 streaming cache is checked by ExoPlayer during load().
         // Skip an IPC/filesystem lookup that can cost ~220 ms per tap.
@@ -5026,7 +5026,7 @@ async function playTrack(index, options = {}) {
                 (track._waveRadio||track._quickMix) && currentTab!=='offline';
             const cachedRes = directMixStream
                 ? {url:resolveMediaUrl(track.url),isBlob:false,inCache:false}
-                : await getStartupCachedAudio(track);
+                : await getStartupCachedAudio(track, options.fromPlayback ? 180 : 280);
             if (token !== currentPlaybackToken) {
                 if (cachedRes?.isBlob && cachedRes.url) URL.revokeObjectURL(cachedRes.url);
                 return;
@@ -5398,6 +5398,14 @@ async function radioSearchPage(query,page,net,mode='full'){
     // declaring an idle Wave/Charts station out of music.
     if(page>1&&(!response?.success||!Array.isArray(response.data)||!response.data.length))
         response=await api('search_global',{...options,page:1});
+    // A provider can fail even while the official verified MP3 catalogue is
+    // working. Use it as a bounded fallback when full discovery is empty.
+    // Fast mode must remain fast and never queue an extra blocking request.
+    if(mode==='full'&&(!response?.success||!Array.isArray(response.data)||!response.data.length)){
+        const verified=await api('search_playable_catalog',{query});
+        if(verified?.success&&Array.isArray(verified.data)&&verified.data.length)
+            return verified;
+    }
     return response;
 }
 // Wave thematic directions come from included playlist names, declared genres,
@@ -6059,15 +6067,21 @@ function maybePrefetchSmartRadio() {
     if (!isContinuousRadio() && isShuffle && smartShufflePlayed.size < playbackPlaylist.length) return;
     const duration = Number(mainAudio.duration);
     const position = Number(mainAudio.currentTime);
-    if (!Number.isFinite(position) || position < (isContinuousRadio()?0:8))return;
+    // Give the current decoder time to establish a safe audio reservoir
+    // before issuing the next small metadata query.
+    if (!Number.isFinite(position) || position < 8)return;
     const remaining=duration-position;
     if(!isContinuousRadio()&&(!Number.isFinite(duration)||duration<=0||
         remaining>95||remaining<0))return;
     // Only search/download when enough of the current song is buffered; on
     // mobile radio we must not trade reliable sound for recommendations.
+    const net=getNetworkProfile();
+    // Metadata-only next-track discovery starts while the first track is
+    // still playing; full background audio downloads remain separately gated.
+    // This avoids a 30-60 second buffer requirement that delayed track #2.
     if (!playbackPlaylist[currentIndex]._playingFromCache &&
         !isCurrentTrackFullyReady() &&
-        bufferedSecondsAhead() < (getNetworkProfile().weak ? 60 : (playbackTab==='mix:wave'?30:45))) return;
+        bufferedSecondsAhead() < (net.veryWeak ? 28 : (net.weak ? 20 : 15))) return;
     const token=currentPlaybackToken, serial=smartRadioRequestSerial;
     if (smartRadioPrefetch?.token === token && smartRadioPrefetch.serial === serial) return;
     const state={token,serial,candidate:null,promise:null};
@@ -6384,12 +6398,13 @@ function maybePrefetchInstantMixNext(key){
     const track=playbackPlaylist[currentIndex];
     if(!track?.url)return;
     const remaining=Number(mainAudio.duration)-Number(mainAudio.currentTime);
-    if(!Number.isFinite(remaining)||remaining<0||remaining>95||
+    // Prepare category metadata early, not only in the final 95 seconds.
+    if(!Number.isFinite(remaining)||remaining<0||
        Number(mainAudio.currentTime)<8)return;
     const net=getNetworkProfile();
     // Audio is always more important than searching for another song.
     if(!track._playingFromCache&&!isCurrentTrackFullyReady() &&
-       bufferedSecondsAhead()<(net.weak?60:45))return;
+       bufferedSecondsAhead()<(net.veryWeak?28:(net.weak?20:15)))return;
     const token=currentPlaybackToken,serial=smartRadioRequestSerial;
     if(smartRadioPrefetch?.token===token&&smartRadioPrefetch?.serial===serial &&
        smartRadioPrefetch?.instantKey===key)return;
@@ -6624,6 +6639,7 @@ syncSearchClearButton();
 // Supplementary verified MP3 sources use the SAME playable search list.
 let playableCatalogSearchTimer=null;
 let playableCatalogSearchSerial=0;
+let playableCatalogSearchPending=false;
 let playableCatalogRows=[];
 let playableCatalogQuery='';
 const playableCatalogSources=new Set(['[MUZRECORD]','[HITMOS]','[MUZPACE]']);
@@ -6643,9 +6659,9 @@ function mergePlayableCatalogRows(rows,query){
 async function requestPlayableCatalogs(query,serial){
     try{
         const response=await api('search_playable_catalog',{query});
-        if(serial!==playableCatalogSearchSerial||
-            playableCatalogQuery!==query||
-            String(mainSearchInput?.value||'').trim().replace(/\s+/g,' ')!==query)return;
+        // The serialized query owns the response. A search can start from
+        // history or another UI action without a matching input value.
+        if(serial!==playableCatalogSearchSerial||playableCatalogQuery!==query)return;
         const list=response?.success&&Array.isArray(response.data)?response.data:[];
         playableCatalogRows=list.filter(t=>{
             if(!playableCatalogSources.has(String(t?.source))||!t?.url||!t.title||!t.artist)return false;
@@ -6671,21 +6687,28 @@ async function requestPlayableCatalogs(query,serial){
         if(serial===playableCatalogSearchSerial)recordPlayerEvent('supplemental-search-failed');
     }
 }
-function queuePlayableCatalogSearch(override){
+function queuePlayableCatalogSearch(override, immediate=false){
     const query=String(override??mainSearchInput?.value??'').trim().replace(/\s+/g,' ');
-    // Preserve an already scheduled lookup for the same query. Clearing the
-    // timer before this check silently killed all extra music providers.
-    if(query===playableCatalogQuery&&
-       (playableCatalogRows.length||playableCatalogSearchTimer))return;
+    // Typing stays debounced, but Enter and an actual search must start the
+    // verified catalogue immediately. Never discard an in-flight lookup.
+    if(query===playableCatalogQuery &&
+       (playableCatalogRows.length||playableCatalogSearchPending||
+        (playableCatalogSearchTimer&&!immediate)))return;
     clearTimeout(playableCatalogSearchTimer);
+    playableCatalogSearchTimer=null;
     const serial=++playableCatalogSearchSerial;
     playableCatalogRows=[];
     playableCatalogQuery=query;
     if(query.length<2||query.length>80||query.toLowerCase()==='dagxam')return;
-    playableCatalogSearchTimer=setTimeout(()=>{
+    const start=()=>{
         playableCatalogSearchTimer=null;
-        requestPlayableCatalogs(query,serial);
-    },720);
+        playableCatalogSearchPending=true;
+        Promise.resolve(requestPlayableCatalogs(query,serial))
+            .catch(()=>{})
+            .finally(()=>{if(serial===playableCatalogSearchSerial)playableCatalogSearchPending=false;});
+    };
+    if(immediate)start();
+    else playableCatalogSearchTimer=setTimeout(start,720);
 }
 mainSearchInput?.addEventListener('input',()=>queuePlayableCatalogSearch());
 mainSearchInput?.addEventListener('keydown',event=>{
@@ -6876,6 +6899,7 @@ function clearSearchResults() {
     playableCatalogSearchSerial++;
     playableCatalogRows=[];
     playableCatalogQuery='';
+    playableCatalogSearchPending=false;
     clearTimeout(searchEnrichmentTimer);
     searchRequestSerial++;
     isSearchLoading = false;
@@ -7025,7 +7049,7 @@ async function performSearch(rawQuery, save = false) {
     closeSearchHistory();
     try { localStorage.setItem('dag_last_search', query); } catch(error) {}
     currentSearchQuery = query;
-    queuePlayableCatalogSearch(query);
+    queuePlayableCatalogSearch(query, true);
     currentSearchPage = 1;
     hasMoreSearchResults = true;
     isSearchLoading = true;
@@ -7057,7 +7081,7 @@ async function performSearch(rawQuery, save = false) {
         if (!result.search_complete) scheduleSearchEnrichment(query, requestId);
         else hasMoreSearchResults=tracks.length>=15;
                 const providersWithSongs = new Set(searchPlaylistCache.map(track => String(track?.source || '')).filter(Boolean)).size;
-        if (tracks.length) {
+        if (searchPlaylistCache.length) {
             searchStatus((result.search_complete?'Найдено: ':'Первые результаты: ') + searchPlaylistCache.length +
                 ' · источников: ' + providersWithSongs + (result.search_complete?'':' · уточняем поиск…'));
         } else if (result.search_complete) {
@@ -7074,8 +7098,13 @@ async function performSearch(rawQuery, save = false) {
         if (requestId !== searchRequestSerial) return;
         hasMoreSearchResults = false;
         recordConnectivityFailure(error);
-        displaySearchMessage('Пробуем расширенный поиск…');
-        searchStatus('Уточняем запрос у музыкальных источников…');
+        if (!searchPlaylistCache.length) {
+            displaySearchMessage('Пробуем расширенный поиск…');
+            searchStatus('Уточняем запрос у музыкальных источников…');
+        } else {
+            searchStatus('Найдено: '+searchPlaylistCache.length+
+                ' · проверяем остальные источники…');
+        }
         scheduleSearchEnrichment(query, requestId);
         console.warn('DAGSTUDIO fast search unavailable:', String(error?.message || error));
     } finally {

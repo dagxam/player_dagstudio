@@ -33,6 +33,31 @@ cachedEntry={entry:{path:'cache/song.mp3'}};
 const offline=await startup.startup(testSong);
 assert.equal(offline.inCache,true);
 assert.equal(cacheReads,1,'Verified offline file must still play from cache');
+// Online Media3 must never wait indefinitely for a stale native cache index.
+const slowCache={...startup,getDeviceCachedAudio:()=>new Promise(()=>{})};
+runInNewContext(extract('async function getStartupCachedAudio(', '\nfunction isUrlStillInAnyPlaylist(')
+  +'\nglobalThis.startup=getStartupCachedAudio;',slowCache);
+const resumed=await slowCache.startup(testSong,12);
+assert.equal(resumed.inCache,false,'Slow native cache probe must time out and stream immediately');
+assert.equal(resumed.url,'/proxy.php?test=1');
+
+// A broken primary provider must fall back to verified playable songs
+// in full discovery, without slowing the fast search pass.
+const calls=[];
+const catalogue={api:async(action)=>{
+  calls.push(action);
+  return action==='search_global'
+    ? {success:true,data:[]} : {success:true,data:[{title:'Next',url:'https://valid.example/next.mp3'}]};
+}};
+runInNewContext(extract('async function radioSearchPage(', '\n// Wave thematic directions come from')
+  +'\nglobalThis.radio=radioSearchPage;',catalogue);
+const fast=await catalogue.radio('Miyagi',1,{weak:false,saveData:false},'fast');
+assert.equal(fast.data.length,0);
+assert.deepEqual(calls,['search_global']);
+calls.length=0;
+const fallback=await catalogue.radio('Miyagi',1,{weak:false,saveData:false},'full');
+assert.equal(fallback.data.length,1);
+assert.deepEqual(calls,['search_global','search_playable_catalog']);
 
 // Each themed collection must bypass generic Smart Radio discovery.
 const branch={playbackTab:'mix:caucasus',
@@ -78,7 +103,7 @@ runInNewContext(extract('let instantMixNextBusy=false;','\nfunction playNext() {
  +'\nglobalThis.playCategoryNext=playInstantMixNext;',state);
 state.prefetchNext('caucasus');
 assert.equal(requests,0,'Do not compete for a 2G stream with only 12 s buffer');
-buffer=65;
+buffer=22; // metadata prefetch starts well before a 60s audio buffer
 state.prefetchNext('caucasus');
 state.prefetchNext('caucasus');
 await state.smartRadioPrefetch.promise;
