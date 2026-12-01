@@ -117,7 +117,7 @@ jobs:
           VERSION="1000.0.$GITHUB_RUN_NUMBER"
           rm -f DAGSTUDIO-PLAYER-web DAGSTUDIO-PLAYER-web.zip DAGSTUDIO-PLAYER-web-version.json
 
-          npx @capgo/cli@latest bundle zip ru.dagstudio.player.preview             --path www             --bundle "$VERSION"             --name DAGSTUDIO-PLAYER-web             --no-code-check
+          npx @capgo/cli@8.117.0 bundle zip ru.dagstudio.player.preview             --path www             --bundle "$VERSION"             --name DAGSTUDIO-PLAYER-web             --no-code-check
 
           if [ -f DAGSTUDIO-PLAYER-web ]; then
             mv DAGSTUDIO-PLAYER-web DAGSTUDIO-PLAYER-web.zip
