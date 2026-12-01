@@ -6697,6 +6697,9 @@ function queuePlayableCatalogSearch(override, immediate=false){
     clearTimeout(playableCatalogSearchTimer);
     playableCatalogSearchTimer=null;
     const serial=++playableCatalogSearchSerial;
+    // A previous query may still be fetching; only this query's request is
+    // pending. The old response is rejected by the new serial on arrival.
+    playableCatalogSearchPending=false;
     playableCatalogRows=[];
     playableCatalogQuery=query;
     if(query.length<2||query.length>80||query.toLowerCase()==='dagxam')return;
