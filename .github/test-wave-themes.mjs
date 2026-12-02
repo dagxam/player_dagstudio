@@ -46,16 +46,20 @@ let directions=ctx.waveSearchDirections(ctx.waveLibrarySeeds());
 assert.ok(directions.filter(d=>d.kind==='theme').length>
     directions.filter(d=>d.kind==='artist').length);
 assert.ok(directions.some(d=>/русск/i.test(d.query)));
+assert.ok(directions.some(d=>d.theme==='nasheeds' && /нашид|nasheed/i.test(d.query)));
+assert.ok(directions.some(d=>d.theme==='russian-pop'&&d.fallback==='ICEGERGERT'));
+assert.ok(directions.some(d=>d.theme==='foreign'&&d.fallback==='BTS'));
 assert.ok(directions.some(d=>d.query.includes(String(year))),
     'The wave should query for more recent releases every theme cycle');
-assert.equal(JSON.stringify(directions.slice(0,6).map(d=>d.theme)),
- JSON.stringify(['russian-pop','caucasus','foreign','russian-pop','caucasus','foreign']),
+assert.equal(JSON.stringify(directions.slice(0,8).map(d=>d.theme)),
+ JSON.stringify(['russian-pop','caucasus','foreign','nasheeds','russian-pop','caucasus','foreign','nasheeds']),
  'Wave starts Russian, Caucasus and foreign 2026 in repeating directions');
-assert.equal(JSON.stringify(directions.slice(6,12).map(d=>d.theme)),
- JSON.stringify(['russian-pop','dagestan','foreign','russian-pop','caucasus','foreign']),
+assert.equal(JSON.stringify(directions.slice(8,16).map(d=>d.theme)),
+ JSON.stringify(['russian-pop','dagestan','foreign','nasheeds','russian-pop','caucasus','foreign','nasheeds']),
  'Wave continues with regional Caucasus, Russian and international artists');
-assert.ok(directions.slice(0,24).filter(d=>d.theme==='foreign').length>=6,
- 'Wave starts with foreign 2026 songs in the three-category rotation');
+assert.ok(directions.slice(0,24).filter(d=>d.theme==='foreign').length>=6 &&
+ directions.slice(0,24).filter(d=>d.theme==='nasheeds').length>=6,
+ 'Wave includes foreign hits and vocal nasheeds in four-way 2026 rotation');
 assert.ok(directions.slice(0,8).every(d=>d.query.includes(String(year))),
  'All opening Wave priority searches explicitly target the current year');
 assert.equal(ctx.waveSameArtist('JONY (feat. Баста)','Баста'),true,

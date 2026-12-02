@@ -103,7 +103,7 @@ const NATIVE_UPDATE_BACKUP_META_URL =
 const ANDROID_APK_DOWNLOAD_URL = 'https://pl.khaib.ru/apk-download.php';
 const ANDROID_APK_FALLBACK_URL = 'https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-Preview.apk';
 // Release 2320: low-bandwidth radio and compact mobile library.
-const WEB_BUILD_LABEL = '2403';
+const WEB_BUILD_LABEL = '2404';
 
 let nativeUpdateCheckInFlight = false;
 let nativeLastUpdateCheckAt = 0;
@@ -941,7 +941,7 @@ async function offerNativeUpdateOnLaunch(force = false) {
 let serviceWorkerRegistrationPromise = Promise.resolve(null);
 if (!IS_NATIVE_APP && 'serviceWorker' in navigator) {
     serviceWorkerRegistrationPromise = navigator.serviceWorker
-            .register('/sw.js?v=2423', { scope: '/', updateViaCache: 'none' })
+            .register('/sw.js?v=2424', { scope: '/', updateViaCache: 'none' })
         .then(function(registration) {
             registration.update().catch(function() {});
             return registration;
@@ -5390,7 +5390,7 @@ function radioRememberPlayed(kind,track){
 }
 // Wave station is a local preference. It does not alter saved playlists.
 const WAVE_GENRE_STORAGE_KEY='dag_wave_genre_v1';
-const WAVE_GENRES=['all','caucasus','russian','foreign'];
+const WAVE_GENRES=['all','caucasus','russian','foreign','nasheeds'];
 function getWaveGenre(){
     try {
         const saved=localStorage.getItem(WAVE_GENRE_STORAGE_KEY);
@@ -5454,6 +5454,8 @@ const WAVE_THEME_RULES=[
         queries:['аварские песни','аварская музыка','аварские новинки']},
     {id:'russian-pop',match:/русск|российск|russian pop|русская поп|поп музыка|поп-хиты/i,
         queries:['русская поп музыка','русские хиты','русские песни новинки']},
+    {id:'nasheeds',match:/нашид|анашид|nasheed|anashid|islamic vocal|naat/i,
+        queries:['нашиды новинки','nasheed new releases','нашиды без музыки']},
     {id:'dagestan',match:/дагестан|dagestan/i,
         queries:['дагестанские песни','дагестанская музыка','дагестанские новинки']},
     {id:'caucasus',match:/кавказ|caucasus/i,
@@ -5499,7 +5501,7 @@ function waveThemeDirections(library=waveLibrarySeeds()){
     return [...chosen.values()].filter(Boolean);
 }
 function waveSearchDirections(library=waveLibrarySeeds()){
-    // Моя волна 2026: editorial Russian and Caucasus music only.
+    // Моя волна: Russian, Caucasus, international hits and vocal nasheeds.
     // The year in a search query is a discovery hint, NOT a verified
     // release date. Never fabricate a date for an undated provider track.
     const year=new Date().getUTCFullYear();
@@ -5515,7 +5517,13 @@ function waveSearchDirections(library=waveLibrarySeeds()){
         ['русские новые песни','Нюша'],
         ['русский поп','Джиган'],
         ['русские танцевальные песни','Сергей Лазарев'],
-        ['русский рэп','MACAN']
+        ['русский рэп','MACAN'],
+        // December 2026 chart performers are discovery hints, not assertions
+        // that every track by them was released in 2026.
+        ['русские хиты чарта','ICEGERGERT'],
+        ['русские хиты новые','NAVAI'],
+        ['российский топ','MATRANG'],
+        ['новинки российского чарта','BEARWOLF']
     ];
     const caucasus=[
         ['кавказские новинки','Ислам Итляшев','caucasus'],
@@ -5529,7 +5537,9 @@ function waveSearchDirections(library=waveLibrarySeeds()){
         ['даргинские новинки','Фатима Рабаданова','dargin'],
         ['кумыкские новинки','Ислам Айдаров','kumyk'],
         ['кавказские песни на русском','Мурат Тхагалегов','caucasus'],
-        ['осетинские новинки','Мадина Кайтмазова','ossetian']
+        ['осетинские новинки','Мадина Кайтмазова','ossetian'],
+        ['кавказские хиты','Марат Альборов','caucasus'],
+        ['кавказские новинки','Альберт Назранов','caucasus']
     ];
     // The same artist pool powers both Caucasus collections and Wave.
     // Unit tests can exercise this discovery function without the UI bundle.
@@ -5542,13 +5552,31 @@ function waveSearchDirections(library=waveLibrarySeeds()){
         ['global top hits','Bruno Mars'],['latest international songs','Taylor Swift'],
         ['new global pop','Ariana Grande'],['international chart hits','Lady Gaga'],
         ['foreign pop releases','Ed Sheeran'],['world top songs','SZA'],
-        ['international hits','Benson Boone'],['new english songs','Olivia Rodrigo']
+        ['international hits','Benson Boone'],['new english songs','Olivia Rodrigo'],
+        ['international top hits','BTS'],['world dance hits','HUGEL']
+    ];
+    // Only catalogues with a playable audio URL can supply a nasheed.
+    // These are search directions, not a claim that an external recording
+    // is available to download or that its date is known.
+    const nasheeds=[
+        ['новые нашиды','нашиды'],
+        ['nasheed new releases','Ali Gashi'],
+        ['исламские нашиды','нашид'],
+        ['arabic nasheed vocals','nasheed'],
+        ['нашиды 2026','Abdulaziz Alrashed'],
+        ['анашиды новинки','анашид'],
+        ['nasheed vocal only','Maher Zain'],
+        ['нашиды на русском','нашиды'],
+        ['english nasheed 2026','Ahmed Bukhatir'],
+        ['arabic anasheed','Muhammad Al Muqit'],
+        ['new islamic nasheed','Sami Yusuf'],
+        ['нашиды новые','нашид']
     ];
     const directions=[];
-    for(let i=0;i<Math.max(russian.length,caucasusSeeds.length,foreign.length);i++){
+    for(let i=0;i<Math.max(russian.length,caucasusSeeds.length,foreign.length,nasheeds.length);i++){
         const rus=russian[i%russian.length],cau=caucasus[i%caucasus.length];
         const caucasusArtist=caucasusSeeds[i%caucasusSeeds.length];
-        const outside=foreign[i%foreign.length];
+        const outside=foreign[i%foreign.length],vocal=nasheeds[i%nasheeds.length];
         // Fast exact-artist search is a fallback because many providers
         // do not index "2026" in title/artist and report no release_date.
         directions.push({query:rus[0]+' '+year,fallback:rus[1],
@@ -5557,12 +5585,14 @@ function waveSearchDirections(library=waveLibrarySeeds()){
             kind:'theme',theme:cau[2],page:1});
         directions.push({query:outside[0]+' '+year,fallback:outside[1],
             kind:'theme',theme:'foreign',page:1});
+        directions.push({query:vocal[0]+' '+year,fallback:vocal[1],
+            kind:'theme',theme:'nasheeds',page:1});
     }
     // Personal preferences can influence ranking and help later discovery,
     // but cannot replace the three-genre current-year opening rotation.
     for(const theme of waveThemeDirections(library)){
         if(!['russian-pop','dagestan','caucasus','avar','lezgin','dargin',
-            'kumyk','chechen'].includes(theme.id))continue;
+            'kumyk','chechen','nasheeds'].includes(theme.id))continue;
         directions.push({query:theme.queries[0]+' '+year,
             fallback:theme.queries[1],kind:'theme',theme:theme.id,page:1});
     }
@@ -5572,10 +5602,11 @@ function waveSearchDirections(library=waveLibrarySeeds()){
     // the explicitly selected station rather than mixing other categories.
     const allowed=selected==='caucasus'
         ?new Set(['caucasus','dagestan','avar','lezgin','dargin','kumyk','chechen'])
-        :new Set([selected==='russian'?'russian-pop':'foreign']);
+        :new Set([selected==='russian'?'russian-pop':
+            selected==='nasheeds'?'nasheeds':'foreign']);
     const subset=directions.filter(item=>allowed.has(item.theme));
-    return selected==='foreign'?subset.slice(0,12)
-        :selected==='russian'?subset.slice(0,16):subset;
+    return selected==='foreign'||selected==='nasheeds'?subset.slice(0,16)
+        :selected==='russian'?subset.slice(0,20):subset;
 }
 // Normalizes artist collaborations so that an identical singer or group
 // cannot be followed by another track credited to that same participant.
@@ -5593,9 +5624,29 @@ function waveSameArtist(a,b){
     const first=new Set(waveArtistCredits(a));
     return first.size>0&&waveArtistCredits(b).some(credit=>first.has(credit));
 }
+// A provider's loose query match does not establish that a recording is a
+// nasheed. Use explicit title/genre keywords or a known nasheed performer.
+const WAVE_NASHEED_ARTISTS=[
+    'Ali Gashi','Abdulaziz Alrashed','Maher Zain','Ahmed Bukhatir',
+    'Muhammad Al Muqit','Sami Yusuf','Humood AlKhudher'
+];
+function waveIsNasheedTrack(track){
+    const text=normalizeTrackIdentity([track?.title,track?.genre,track?.artist]
+        .filter(Boolean).join(' '));
+    if(/нашид|анашид|nasheed|anashid|\bnaat\b|islamic vocal/.test(text))
+        return true;
+    const singer=normalizeTrackIdentity(track?.artist);
+    return WAVE_NASHEED_ARTISTS.some(name=>{
+        const known=normalizeTrackIdentity(name);
+        return singer===known||singer.startsWith(known+' ')||
+            singer.includes(' '+known+' ');
+    });
+}
 // Genres from provider metadata and known performers are checked when a user
 // explicitly locks Wave to one category. Search queries alone are not proof.
 function waveGenreMatchesTrack(track,selected,direction){
+    if(selected==='nasheeds'||direction?.theme==='nasheeds')
+        return waveIsNasheedTrack(track);
     if(selected==='all')return true;
     const artist=normalizeTrackIdentity(track?.artist);
     if(!artist)return false;
@@ -5666,7 +5717,7 @@ async function findWaveNextTrack(){
     const net=getNetworkProfile(),selectedGenre=getWaveGenre(),
         directions=waveSearchDirections(library);
     if(!directions.length)return null;
-    // Query both directions concurrently and use the FIRST usable response.
+    // Query two nearby directions concurrently and use the FIRST usable response.
     // Do not wait for an unavailable provider or the slower second genre.
     const cursor=nextWaveSearchCursor(),count=2;
     const queries=Array.from({length:count},(_,i)=>({
@@ -5741,7 +5792,7 @@ async function findWaveNextTrack(){
     // Never select the same singer or group consecutively. Search the
     // next priorities when the current provider only returned that artist.
     // Preserve the first valid direction instead of letting a later server
-    // response jump ahead of the requested Russian/Caucasus/foreign cycle.
+    // response jump ahead of the Russian/Caucasus/foreign/nasheed cycle.
     if(!ranked.length){
         for(let step=1;step<=Math.min(4,directions.length-1)&&!ranked.length;step++){
             const other=directions[(cursor+step)%directions.length];
@@ -7870,7 +7921,7 @@ async function startQuickMix(key) {
     // Wave is ONLINE discovery, not a replay of the user's own playlists.
     const waveTracks=[];
     if(key==='wave'){
-        // The four editorial priorities work even for new accounts without saved music.
+        // All four editorial directions work without saved playlists.
         QUICK_MIXES.wave={title:'Моя волна',mode:'popular',
             artists:[...new Set([...seeds.map(t=>t.genre),...seeds.map(t=>t.artist)])]
                 .filter(Boolean).slice(0,18)};
@@ -7893,8 +7944,9 @@ async function startQuickMix(key) {
         // Hide the browser; the giant player remains the only wave UI.
         currentTab='mix:wave';playlist=[];renderQuickMixView();
         const selected=getWaveGenre();
-        const stationLabel={all:'Русские · Кавказские · Зарубежные',
-            caucasus:'Кавказские',russian:'Русские',foreign:'Зарубежные'}[selected];
+        const stationLabel={all:'Русские · Кавказские · Зарубежные · Нашиды',
+            caucasus:'Кавказские',russian:'Русские',foreign:'Зарубежные',
+            nasheeds:'Нашиды'}[selected];
         setQuickMixStatus(stationLabel+' · хиты 2026 первыми · подключаем звук…');
         const warm=waveWarmState?.owner===tasteOwnerKey()+'|'+getWaveGenre()?waveWarmState:null;
         let first=warm?.candidate||null;

@@ -760,7 +760,7 @@
   const genreHeading=el('div','vision-wave-genre-heading');
   genreHeading.append(el('span','vision-wave-genre-eyebrow','KHAIB RADIO'));
   genreHeading.append(el('h2','', 'Моя волна'));
-  genreHeading.append(el('p','', 'Выбери, что слушать'));
+  genreHeading.append(el('p','', 'Хиты 2026, Кавказ, зарубежная музыка и нашиды'));
   waveGenrePanel.appendChild(genreHeading);
   const genreYear=el('div','vision-wave-genre-year');
   genreYear.append(icon('fire'),el('span','','Хиты и новинки 2026'));
@@ -769,10 +769,11 @@
   genreChoices.setAttribute('role','group');
   genreChoices.setAttribute('aria-label','Выбрать жанр радиостанции');
   const waveModes=[
-    ['all','Всё','Три направления','shuffle'],
+    ['all','Всё','Четыре направления','shuffle'],
     ['caucasus','Кавказские','Кавказские хиты','mountain'],
     ['russian','Русские','Русские хиты','music'],
-    ['foreign','Зарубежные','Мировые хиты','globe']
+    ['foreign','Зарубежные','Мировые хиты','globe'],
+    ['nasheeds','Нашиды','Нашиды и новые релизы','microphone']
   ];
   const genreButtons=new Map();
   const syncWaveGenre=()=>{
@@ -803,7 +804,7 @@
   }
   waveGenrePanel.appendChild(genreChoices);
   const genreFoot=el('div','vision-wave-genre-foot');
-  genreFoot.append(icon('sparkles'),el('span','','Сначала проверенные релизы и топ-хиты 2026 года'));
+  genreFoot.append(icon('sparkles'),el('span','','В приоритете релизы 2026, если источник подтверждает их дату и даёт аудио'));
   waveGenrePanel.appendChild(genreFoot);
   root.appendChild(waveGenrePanel);
   window.addEventListener('dag-wave-genre-changed',syncWaveGenre);

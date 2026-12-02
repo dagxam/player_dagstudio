@@ -9,7 +9,7 @@ const start=src.indexOf('const WAVE_GENRE_STORAGE_KEY=');
 const end=src.indexOf('async function radioSearchPage(',start);
 const rules=src.indexOf('const WAVE_THEME_RULES=');
 const rulesEnd=src.indexOf('// Normalizes artist collaborations',rules);
-const match=src.indexOf('function waveGenreMatchesTrack(');
+const match=src.indexOf('const WAVE_NASHEED_ARTISTS=');
 const matchEnd=src.indexOf('function waveReleasePriority(',match);
 assert.ok(start>=0&&end>start&&rules>=0&&rulesEnd>rules&&match>=0&&matchEnd>match);
 
@@ -35,13 +35,14 @@ runInNewContext(src.slice(start,end),ctx);
 runInNewContext(src.slice(rules,rulesEnd),ctx);
 runInNewContext(src.slice(match,matchEnd),ctx);
 assert.equal(ctx.getWaveGenre(),'all');
-assert.equal(ctx.waveSearchDirections([]).slice(0,3).map(v=>v.theme).join(','),
- 'russian-pop,caucasus,foreign');
+assert.equal(ctx.waveSearchDirections([]).slice(0,4).map(v=>v.theme).join(','),
+ 'russian-pop,caucasus,foreign,nasheeds');
 
 for(const [genre,expected] of [
  ['caucasus',new Set(['caucasus','dagestan','avar','lezgin','dargin','kumyk','chechen'])],
  ['russian',new Set(['russian-pop'])],
- ['foreign',new Set(['foreign'])]
+ ['foreign',new Set(['foreign'])],
+ ['nasheeds',new Set(['nasheeds'])]
 ]){
  assert.equal(ctx.setWaveGenre(genre),true);
  assert.equal(ctx.getWaveGenre(),genre);
@@ -56,7 +57,7 @@ for(const [genre,expected] of [
 assert.equal(ctx.setWaveGenre('all'),true);
 assert.equal(ctx.nextWaveSearchCursor(),0,'All station cursor survives genre changes');
 assert.equal(ctx.setWaveGenre('invalid'),false);
-assert.deepEqual(events,['caucasus','russian','foreign','all']);
+assert.deepEqual(events,['caucasus','russian','foreign','nasheeds','all']);
 
 assert.equal(ctx.waveGenreMatchesTrack({artist:'Ислам Итляшев'},'caucasus',{fallback:'Магамет Дзыбов'}),true);
 assert.equal(ctx.waveGenreMatchesTrack({artist:'Dua Lipa'},'caucasus',{fallback:'Ислам Итляшев'}),false);
@@ -64,11 +65,16 @@ assert.equal(ctx.waveGenreMatchesTrack({artist:'Dua Lipa'},'foreign',{fallback:'
 assert.equal(ctx.waveGenreMatchesTrack({artist:'JONY'},'russian',{fallback:'Баста'}),true);
 assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',genre:'русская поп музыка'},'russian',{}),true);
 assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',genre:'Caucasian music'},'foreign',{}),false);
+assert.equal(ctx.waveGenreMatchesTrack({artist:'Ali Gashi',title:'NASHEED KHAYR'},'nasheeds',{theme:'nasheeds'}),true);
+assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',title:'Прекрасный день',genre:'Pop'},'nasheeds',{theme:'nasheeds'}),false);
+assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',title:'Нашид про любовь'},'all',{theme:'nasheeds'}),true);
+assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',title:'Обычный поп-хит'},'all',{theme:'nasheeds'}),false);
+assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',title:'nasheed 2026'},'nasheeds',{theme:'nasheeds'}),true);
 
 for(const name of ['Эльбрус Джанмирзоев','Ислам Итляшев','Султан Лагучев',
  'Магамет Дзыбов','Патимат Расулова','Зульфия Чотчаева','Айна Гетагазова'])
  assert.ok(src.includes(JSON.stringify(name)),'Caucasus artist pool has '+name);
-for(const key of ['all','caucasus','russian','foreign'])
+for(const key of ['all','caucasus','russian','foreign','nasheeds'])
  assert.ok(vision.includes("['"+key+"'"),'Missing selector '+key);
 assert.match(vision,/vision-wave-genre-panel/);
 assert.match(vision,/setWaveGenre\?\.\(key\)/);
@@ -80,10 +86,10 @@ assert.match(css,/\.vision-ui \.vision-wave-genre-option\.active\{[\s\S]*?box-sh
  'Selected station uses a slim theme-colored accent instead of a filled tile');
 
 assert.match(css,/@media\(max-width:768px\)/);
-assert.match(html,/script\.js\?v=2403/);
-assert.match(html,/studio-vision\.js\?v=18/);
-assert.match(html,/studio-vision\.css\?v=17/);
-assert.match(sw,/dagstudio-player-shell-v2423/);
+assert.match(html,/script\.js\?v=2404/);
+assert.match(html,/studio-vision\.js\?v=19/);
+assert.match(html,/studio-vision\.css\?v=18/);
+assert.match(sw,/dagstudio-player-shell-v2424/);
 
 const khaib=read('khaib-theme.css');
 const waveBackground=khaib.split('/* === KHAIB WAVE THEME-BACKDROP === */')[1];
@@ -102,4 +108,4 @@ assert.match(waveBackground,/@media\(max-width:768px\)/,
  'Wave background must also render on mobile');
 console.log('WAVE_TRANSPARENT_FULL_WIDTH_BACKDROP_AND_RADIO_SELECTION_OK');
 
-console.log('WAVE_GENRE_SELECTOR_2026_THREE_STATIONS_PERSISTENCE_AND_RIGHT_PANEL_OK');
+console.log('WAVE_2026_FOUR_GENRES_NASHEED_METADATA_FILTER_AND_STATION_PERSISTENCE_OK');

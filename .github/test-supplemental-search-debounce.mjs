@@ -38,8 +38,8 @@ assert.equal(context.playableCatalogSearchSerial,2);
 context.queue('Ислам Итляшев',true);
 assert.equal(scheduled.size,0,'Submitted query must bypass the typing debounce');
 assert.equal(requested[1][0],'Ислам Итляшев');
-assert.match(read('index.php'),/script\.js\?v=2403/);
-assert.match(read('sw.js'),/dagstudio-player-shell-v2423/);
+assert.match(read('index.php'),/script\.js\?v=2404/);
+assert.match(read('sw.js'),/dagstudio-player-shell-v2424/);
 console.log('SUPPLEMENTAL_PLAYABLE_SEARCH_DEBOUNCE_AND_PWA_REFRESH_OK');
 
 assert.match(script,/const providers = new Set\(searchPlaylistCache\.map\(/,

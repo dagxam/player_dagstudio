@@ -19,7 +19,7 @@ assert.match(html,/class="studio-booting"/);
 assert.match(html,/dag-vision-ready/);
 assert.match(html,/id="studio-boot-retry"/);
 assert.doesNotMatch(html,/setTimeout\(reveal,3500\)/);
-assert.match(sw,/cache\.match\('\/script\.js\?v=2403'\)/);
+assert.match(sw,/cache\.match\('\/script\.js\?v=2404'\)/);
 assert.doesNotMatch(sw,/cache\.match\('\/script\.js\?v=2393'\)/);
 const vision=readFileSync(new URL('../studio-vision.js',import.meta.url),'utf8');
 assert.match(vision,/dispatchEvent\(new Event\('dag-vision-ready'\)\)/);

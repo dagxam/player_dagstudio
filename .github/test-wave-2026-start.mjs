@@ -35,9 +35,10 @@ runInNewContext(src.slice(begin,end),ctx);
 const directions=ctx.waveSearchDirections([]);
 assert.ok(directions.length>=24);
 assert.ok(directions.slice(0,24).every(d=>d.query.endsWith(' 2026')));
-assert.ok(directions.slice(0,24).every((d,i)=>i%3===0?
-  d.theme==='russian-pop':i%3===1?d.theme!=='russian-pop'&&d.theme!=='foreign':d.theme==='foreign'));
+assert.ok(directions.slice(0,24).every((d,i)=>i%4===0?
+  d.theme==='russian-pop':i%4===1?d.theme!=='russian-pop'&&d.theme!=='foreign'&&d.theme!=='nasheeds':i%4===2?d.theme==='foreign':d.theme==='nasheeds'));
 assert.ok(directions.some(d=>d.theme==='foreign'),'foreign current-year startup catalog');
+assert.ok(directions.some(d=>d.theme==='nasheeds'),'nasheed current-year discovery directions');
 
 let finishSlow;
 const slow=new Promise(resolve=>{finishSlow=resolve;});
@@ -68,6 +69,27 @@ assert.equal(selected.title,'Undated',
  'Another session chooses a different unplayed song when 2026 metadata is unavailable');
 assert.ok(calls>=2);
 assert.ok(store.has('dag_wave_cursor_v4_four_priority:2026-start'));
+// Nasheeds are a separate 2026 station, with strict metadata filtering.
+// A pop record returned by a broad provider must never enter this station.
+ctx.CustomEvent=class {constructor(type,init){this.type=type;this.detail=init?.detail}};
+assert.equal(ctx.setWaveGenre('nasheeds'),true);
+const nasheedList=[
+ {title:'Обычная поп-песня',artist:'Неизвестный поп-исполнитель',
+  genre:'pop',url:'https://example.org/pop.mp3',release_date:'2026-10-01'},
+ {title:'Nasheed 2025',artist:'Ali Gashi',genre:'Nasheed',
+  url:'https://example.org/nasheed-old.mp3',release_date:'2025-08-01'},
+ {title:'NASHEED KHAYR',artist:'Ali Gashi',genre:'Nasheed',
+  url:'https://example.org/nasheed-2026.mp3',release_date:'2026-01-14'}
+];
+ctx.api=async(action,params)=>{
+ assert.equal(action,'search_global');
+ return {success:true,data:nasheedList};
+};
+const firstNasheed=await ctx.findWaveNextTrack();
+assert.equal(firstNasheed.title,'NASHEED KHAYR');
+assert.equal(firstNasheed._waveGenre,'nasheeds');
+assert.equal(ctx.waveGenreMatchesTrack(nasheedList[0],'nasheeds',{theme:'nasheeds'}),false);
+assert.equal(ctx.waveGenreMatchesTrack(nasheedList[2],'nasheeds',{theme:'nasheeds'}),true);
 const html=readFileSync(new URL('../index.php',import.meta.url),'utf8');
 assert.match(html,/id="vinyl-wave-play"/);
 assert.match(html,/id="studio-header-wave"/);

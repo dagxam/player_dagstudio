@@ -2947,3 +2947,19 @@
     transition:none!important;
   }
 }
+
+/* 2404: four music directions plus the combined Wave station on car screens. */
+@media(min-width:769px){
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-options{
+  min-height:0;flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:rgba(var(--wave-tint),.4) transparent;
+ }
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-option{
+  flex:0 0 auto;
+ }
+}
+@media(min-width:769px) and (max-height:600px){
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-option{
+  min-height:48px!important;padding:6px 7px!important;
+ }
+}
