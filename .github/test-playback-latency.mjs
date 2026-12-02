@@ -119,3 +119,5 @@ assert.equal(state.playbackPlaylist.length,2,'No duplicate song is appended');
 assert.equal(state.quickMixCurrent.tracks.length,2,'Visible genre selection is updated');
 assert.equal(events.length,0);
 console.log('PLAYBACK_FAST_NATIVE_START_WEAK_2G_GENRE_PREFETCH_AND_NO_DUPLICATE_OK');
+
+assert.match(src,/cacheTrackSilently\(nextTrack,\{reason:'next',priority:true\}\)/);

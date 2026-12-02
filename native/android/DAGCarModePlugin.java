@@ -510,6 +510,29 @@ public class DAGCarModePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void preloadAudio(PluginCall call) {
+        String url = call.getString("url", "");
+        String cacheKey = call.getString("cacheKey", "");
+        if (!isAllowedAudioUrl(url) || !url.startsWith("https://") ||
+            cacheKey.length() < 8 || cacheKey.length() > 4096) {
+            call.reject("Invalid Khaib Player next-track preload");
+            return;
+        }
+        // Only the existing foreground MediaService may prefetch. Never
+        // start a competing WebView download or a second media decoder.
+        Intent intent = new Intent(getContext(), DAGMediaService.class);
+        intent.setAction(DAGMediaService.ACTION_AUDIO_PRELOAD);
+        intent.putExtra("url", url);
+        intent.putExtra("cacheKey", cacheKey);
+        try {
+            getContext().startService(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Media3 preload could not be queued", error);
+        }
+    }
+
+    @PluginMethod
     public void resumeAudio(PluginCall call) {
         audioCommand(call, DAGMediaService.ACTION_AUDIO_RESUME, true);
     }

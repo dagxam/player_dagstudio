@@ -6,9 +6,9 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const js=read('script.js'),proxy=read('proxy.php'),sw=read('sw.js'),html=read('index.php');
 const segment=(a,b)=>{const start=js.indexOf(a),end=js.indexOf(b,start+a.length);
   assert.ok(start>=0&&end>start,'missing '+a);return js.slice(start,end);};
-assert.match(js,/WEB_BUILD_LABEL = '2402'/);
-assert.match(html,/script\.js\?v=2402/);
-assert.match(sw,/dagstudio-player-shell-v2422/);
+assert.match(js,/WEB_BUILD_LABEL = '2403'/);
+assert.match(html,/script\.js\?v=2403/);
+assert.match(sw,/dagstudio-player-shell-v2423/);
 // No 35-second provider lookup between the first fast retry and reconnect.
 const recovery=segment('async function recoverCurrentStreamInternal(reason, track) {',
   "\nmainAudio.addEventListener('playing'");

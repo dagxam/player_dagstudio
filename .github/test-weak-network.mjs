@@ -96,3 +96,7 @@ assert.equal(priorityContext.test.offlineDownloadDeferred(new Error('DAG_PLAYBAC
 priorityContext.playbackWanted=false;
 assert.equal(priorityContext.test.playbackNeedsNetworkPriority(),false);
 console.log('FOREGROUND_AUDIO_NETWORK_PRIORITY_OK');
+
+assert.match(js,/function maybePrecacheNextTrack\(\)/);
+assert.match(js,/bridge\.preload\(\{url,cacheKey:canonicalTrackUrl\(nextTrack\)\}\)/);
+assert.match(js,/maybePrecacheNextTrack\(\);/);

@@ -15,7 +15,10 @@ const skipped={_listenedSeconds:0,_listenedLastPosition:null,_listenedWasAtStart
 for(let t=1;t<=15;t++){context.mainAudio.currentTime=t;context.listen(skipped,t);}
 context.mainAudio.currentTime=119;context.listen(skipped,119);
 assert.equal(context.complete(skipped),false);
-assert.match(js,/if \(options\.reason !== 'completed'\) return/);
+assert.match(js,/options\.reason !== 'completed' && options\.reason !== 'next'/);
+assert.match(js,/options\.reason === 'next' &&/);
+assert.match(js,/!isCurrentTrackFullyReady\(\)/,
+  'Only a fully buffered HTML5 track may trigger whole-next-track caching');
 assert.doesNotMatch(js,/if \(!isUrlStillInAnyPlaylist\(trackOrUrl\)\) return/);
 assert.match(js,/cacheTrackSilently\(finishedTrack, \{ reason: 'completed'/);
 assert.doesNotMatch(js,/cacheTrackSilently\(trackData, \{ reason: 'playlist'/);

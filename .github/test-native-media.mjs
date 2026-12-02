@@ -163,3 +163,24 @@ cacheReady.src='https://pl.khaib.ru/uploads/fresh.mp3';
 assert.equal(cacheReady.fullyHeard,false,'new song must not inherit prior listen status');
 assert.match(javaEngine,/copyFullyCachedAudio\(/);
 console.log('MEDIA3_COMPLETE_AUDIO_OFFLINE_REUSE_OK');
+
+// Android must prefetch only a bounded head with the SAME key as playback.
+const engine=readFileSync(new URL('../native/android/DAGAudioEngine.java',import.meta.url),'utf8');
+const service=readFileSync(new URL('../native/android/DAGMediaService.java',import.meta.url),'utf8');
+const plugin=readFileSync(new URL('../native/android/DAGCarModePlugin.java',import.meta.url),'utf8');
+const bridge=readFileSync(new URL('../native/native-bridge.js',import.meta.url),'utf8');
+assert.match(engine,/NEXT_HEAD_BYTES = 256L \* 1024L/);
+assert.match(engine,/new CacheWriter\(/);
+assert.match(engine,/\.setKey\(cacheKey\)/);
+assert.match(engine,/nextHeadSource\.createDataSource\(\)/);
+assert.match(engine,/cache\.isCached\(cacheKey, 0, NEXT_HEAD_BYTES\)/);
+assert.match(engine,/getBufferedPosition\(\) - player\.getCurrentPosition\(\) < 18000L/);
+assert.match(engine,/cancelNextHead\(\);[\s\S]*?player\.setMediaItem/);
+assert.match(engine,/nextHeadWorker\.shutdownNow\(\)/);
+assert.match(service,/ACTION_AUDIO_PRELOAD/);
+assert.match(service,/audioEngine\.preloadNextHead\(/);
+assert.match(plugin,/@PluginMethod\s+public void preloadAudio\(/);
+assert.match(plugin,/isAllowedAudioUrl\(url\)/);
+assert.match(bridge,/preload: options => hasAndroidMedia3 && typeof DAGCarMode\.preloadAudio === 'function'/);
+assert.match(bridge,/DAGCarMode\.preloadAudio\(options\) : Promise\.resolve\(\{supported:false\}\)/);
+console.log('MEDIA3_BOUNDED_HEAD_PREFETCH_SHARED_CACHE_AND_CANCELLATION_OK');

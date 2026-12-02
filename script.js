@@ -103,7 +103,7 @@ const NATIVE_UPDATE_BACKUP_META_URL =
 const ANDROID_APK_DOWNLOAD_URL = 'https://pl.khaib.ru/apk-download.php';
 const ANDROID_APK_FALLBACK_URL = 'https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-Preview.apk';
 // Release 2320: low-bandwidth radio and compact mobile library.
-const WEB_BUILD_LABEL = '2402';
+const WEB_BUILD_LABEL = '2403';
 
 let nativeUpdateCheckInFlight = false;
 let nativeLastUpdateCheckAt = 0;
@@ -941,7 +941,7 @@ async function offerNativeUpdateOnLaunch(force = false) {
 let serviceWorkerRegistrationPromise = Promise.resolve(null);
 if (!IS_NATIVE_APP && 'serviceWorker' in navigator) {
     serviceWorkerRegistrationPromise = navigator.serviceWorker
-            .register('/sw.js?v=2422', { scope: '/', updateViaCache: 'none' })
+            .register('/sw.js?v=2423', { scope: '/', updateViaCache: 'none' })
         .then(function(registration) {
             registration.update().catch(function() {});
             return registration;
@@ -1934,6 +1934,7 @@ async function storeNativeTrackNow(trackOrUrl, reason = 'played') {
 // Загружать следующий трек можно только с большим запасом буфера
 // текущего: фоновая загрузка не должна лишать Media3 пропускной способности.
 let nextTrackPrefetchKey = '';
+let lastNativeHeadCheckAt = 0;
 function isCurrentTrackFullyReady() {
     const active = playbackPlaylist[currentIndex];
     if (!active || mainAudio.paused || mainAudio.ended) return false;
@@ -1952,15 +1953,47 @@ function isCurrentTrackFullyReady() {
 }
 
 function maybePrecacheNextTrack() {
-    if (!isCurrentTrackFullyReady() || navigator.onLine === false || isShuffle ||
-        !Array.isArray(playbackPlaylist) || playbackPlaylist.length < 2) return;
-    const nextIndex = isRepeat ? currentIndex : (currentIndex + 1) % playbackPlaylist.length;
-    const nextTrack = playbackPlaylist[nextIndex];
-    if (!nextTrack || !isRemoteMediaUrl(nextTrack.url)) return;
-    const key = String(currentPlaybackToken) + ':' + nextIndex + ':' + canonicalTrackUrl(nextTrack);
-    if (nextTrackPrefetchKey === key) return;
-    nextTrackPrefetchKey = key;
-    cacheTrackSilently(nextTrack, { reason: 'next', priority: true });
+    if (!playbackWanted || mainAudio.paused || navigator.onLine === false ||
+        !Array.isArray(playbackPlaylist) || !playbackPlaylist.length || currentIndex < 0 ||
+        isRepeat) return;
+    const queued=playbackQueue.length ? playbackQueue[0] : null;
+    const nextTrack=queued || (!isShuffle
+        ? playbackPlaylist[(currentIndex+1)%playbackPlaylist.length] : null);
+    if (!nextTrack || nextTrack === playbackPlaylist[currentIndex] ||
+        !isRemoteMediaUrl(nextTrack.url)) return;
+    const key=String(currentPlaybackToken)+':'+canonicalTrackUrl(nextTrack);
+    if (key===nextTrackPrefetchKey) return;
+
+    if (NATIVE_MEDIA3_ACTIVE) {
+        // Source metadata is selected first; only 256 KiB of its beginning is
+        // fetched into Media3's shared disk cache. On 2G this must never steal
+        // the last seconds of the song being heard.
+        if (Date.now()-lastNativeHeadCheckAt < 2500) return;
+        lastNativeHeadCheckAt=Date.now();
+        const net=getNetworkProfile();
+        const ahead=bufferedSecondsAhead();
+        const duration=Number(mainAudio.duration),position=Number(mainAudio.currentTime);
+        const remaining=Number.isFinite(duration)?duration-position:Infinity;
+        const safe = isCurrentTrackFullyReady() ||
+            ahead >= (net.veryWeak?45:(net.weak?32:22)) ||
+            (remaining<35&&ahead>=Math.min(24,remaining+2));
+        if (!safe || !Number.isFinite(position) || position < 4) return;
+        const url=shouldProxyMedia(nextTrack)
+            ? buildProxyUrl(nextTrack,{weak:net.weak})
+            : resolveMediaUrl(nextTrack.url);
+        const bridge=window.DAG_NATIVE_BRIDGE?.audioPlayer;
+        if (!url.startsWith('https://pl.khaib.ru/') ||
+            typeof bridge?.preload!=='function') return;
+        nextTrackPrefetchKey=key;
+        bridge.preload({url,cacheKey:canonicalTrackUrl(nextTrack)})
+            .catch(()=>{recordPlayerEvent('next-head-prefetch-failed');});
+        return;
+    }
+    // HTML5 and old WebViews do not share Media3's partial byte cache.
+    // A full secondary download could interrupt the foreground decoder.
+    if (!isCurrentTrackFullyReady() || isShuffle) return;
+    nextTrackPrefetchKey=key;
+    cacheTrackSilently(nextTrack,{reason:'next',priority:true});
 }
 
 // Playback owns the network even during the gap before the new song starts.
@@ -2255,9 +2288,13 @@ async function processWebCacheQueue() {
 }
 
 async function cacheTrackSilently(trackOrUrl, options = {}) {
-    // No silent download on playlist creation, pause, recommendations or an
-    // incomplete listen. An explicit user download uses dedicated queues.
-    if (options.reason !== 'completed') return;
+    // Browsers can reuse a COMPLETE next song via CacheStorage. Only do this
+    // after the currently playing audio is fully buffered, so slow radio
+    // links never share their last available bandwidth with a whole MP3.
+    // Android uses the separate, bounded 256 KiB native Media3 head instead.
+    if (options.reason !== 'completed' && options.reason !== 'next') return;
+    if (options.reason === 'next' &&
+        (IS_NATIVE_APP || !playbackWanted || !isCurrentTrackFullyReady())) return;
     // A fully heard search or Wave song should also be stored offline.
     const track = normalizeCacheTrack(trackOrUrl);
     const resolvedUrl = canonicalTrackUrl(track);
@@ -4696,6 +4733,7 @@ mainAudio.addEventListener('timeupdate', function() {
             consecutiveUnplayableTracks = 0;
         saveNativePlaybackSnapshot();
         maybePrefetchSmartRadio();
+        maybePrecacheNextTrack();
         if(mainAudio.currentTime>=10&&track._serverRecordedForUrl!==track.url){
             track._serverRecordedForUrl=track.url;
             sourceHealthUpdate(track,'success');
@@ -6103,6 +6141,7 @@ function maybePrefetchSmartRadio() {
                 state.queued=true;
                 if(playbackTab==='mix:charts')addChartRadioTrack(candidate);
                 renderPlaybackQueue();
+                maybePrecacheNextTrack();
             }
             if (info) info.textContent='Следующий из сети: '+candidate.artist+' — '+candidate.title;
             if (isCurrentTrackFullyReady() ||
@@ -6415,7 +6454,10 @@ function maybePrefetchInstantMixNext(key){
            serial!==smartRadioRequestSerial||playbackTab!=='mix:'+key||
            !playbackWanted)return null;
         state.candidate=candidate;
-        if(candidate)addInstantMixCandidate(key,candidate);
+        if(candidate){
+            addInstantMixCandidate(key,candidate);
+            maybePrecacheNextTrack();
+        }
         return candidate;
     }).catch(error=>{
         recordPlayerEvent('instant-mix-prefetch-error');

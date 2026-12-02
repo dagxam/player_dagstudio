@@ -26,6 +26,7 @@ public final class DAGMediaService extends Service {
     private static final String ACTION_NEXT = "ru.dagstudio.player.MEDIA_NEXT";
     private static final String ACTION_PREVIOUS = "ru.dagstudio.player.MEDIA_PREV";
     static final String ACTION_AUDIO_LOAD = "ru.dagstudio.player.AUDIO_LOAD";
+    static final String ACTION_AUDIO_PRELOAD = "ru.dagstudio.player.AUDIO_PRELOAD";
     static final String ACTION_AUDIO_RESUME = "ru.dagstudio.player.AUDIO_RESUME";
     static final String ACTION_AUDIO_PAUSE = "ru.dagstudio.player.AUDIO_PAUSE";
     static final String ACTION_AUDIO_SEEK = "ru.dagstudio.player.AUDIO_SEEK";
@@ -187,6 +188,11 @@ public final class DAGMediaService extends Service {
             if (url != null && !url.isEmpty()) audioEngine.load(
                 url, intent.getStringExtra("cacheKey"),
                 intent.getLongExtra("positionMs", 0L), intent.getStringExtra("requestId"));
+            return START_STICKY;
+        }
+        if (ACTION_AUDIO_PRELOAD.equals(action)) {
+            audioEngine.preloadNextHead(
+                intent.getStringExtra("url"), intent.getStringExtra("cacheKey"));
             return START_STICKY;
         }
         if (ACTION_AUDIO_RESUME.equals(action)) {

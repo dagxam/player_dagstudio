@@ -358,6 +358,8 @@ window.DAG_NATIVE_BRIDGE = {
   },
   audioPlayer: {
     load: options => DAGCarMode.loadAudio(options),
+    preload: options => hasAndroidMedia3 && typeof DAGCarMode.preloadAudio === 'function'
+      ? DAGCarMode.preloadAudio(options) : Promise.resolve({supported:false}),
     resume: () => DAGCarMode.resumeAudio(),
     pause: () => DAGCarMode.pauseAudio(),
     stop: () => DAGCarMode.stopAudio(),

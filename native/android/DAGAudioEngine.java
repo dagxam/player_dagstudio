@@ -11,10 +11,14 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import okhttp3.OkHttpClient;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import androidx.media3.datasource.cache.CacheDataSource;
+import androidx.media3.datasource.cache.CacheWriter;
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
 import androidx.media3.datasource.cache.SimpleCache;
 import androidx.media3.datasource.cache.CacheSpan;
@@ -38,6 +42,8 @@ import java.util.SortedSet;
  */
 public final class DAGAudioEngine {
     private static final long DISK_CACHE_BYTES = 256L * 1024L * 1024L;
+    // Fetch only a small playable head, not a second full MP3 on a slow link.
+    private static final long NEXT_HEAD_BYTES = 256L * 1024L;
     private static JSObject lastStatus = new JSObject();
     private static volatile boolean streamNeedsBandwidth;
     private static volatile DAGAudioEngine activeEngine;
@@ -47,6 +53,12 @@ public final class DAGAudioEngine {
     private boolean fullListenVerified;
     private final ExoPlayer player;
     private final SimpleCache cache;
+    private final CacheDataSource.Factory nextHeadSource;
+    private final ExecutorService nextHeadWorker = Executors.newSingleThreadExecutor();
+    private volatile CacheWriter nextHeadWriter;
+    private volatile int nextHeadEpoch;
+    private String nextHeadKey = "";
+    private String playingCacheKey = "";
     private Equalizer equalizer;
     private JSONArray eqGains = new JSONArray();
     private boolean eqEnabled;
@@ -75,6 +87,20 @@ public final class DAGAudioEngine {
         CacheDataSource.Factory source = new CacheDataSource.Factory()
             .setCache(cache)
             .setUpstreamDataSourceFactory(upstream)
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+        // A short, cancellable request preloads the next song's first bytes
+        // into the SAME SimpleCache and custom key used by actual Media3 play.
+        // Keep tighter timeouts than playback, so a dead provider cannot block
+        // later prefetch jobs or monopolize the car's radio connection.
+        OkHttpClient headClient = streamClient.newBuilder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .build();
+        nextHeadSource = new CacheDataSource.Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(new DefaultDataSource.Factory(context,
+                new OkHttpDataSource.Factory(headClient)
+                    .setUserAgent("DAGSTUDIO-PLAYER/Media3-Next")))
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
         // The radio link is shared with navigation and background apps.
         // Prefer a deep streaming reservoir and refill it before it runs dry.
@@ -161,6 +187,10 @@ public final class DAGAudioEngine {
     }
 
     public void load(String url, String cacheKey, long startMs, String requestId) {
+        // Stop competing with the foreground decoder on every transition.
+        // A finished prefetch remains in SimpleCache for this next song.
+        cancelNextHead();
+        playingCacheKey = cacheKey == null ? "" : cacheKey;
         trackBeganAtStart = startMs <= 2000;
         heardMs = 0;
         lastHeardPositionMs = -1;
@@ -181,6 +211,55 @@ public final class DAGAudioEngine {
         publish();
     }
 
+    // Called on the media service main thread; never starts a second player.
+    // Media3 downloads the short head on a single background worker and
+    // immediately reuses those bytes when setMediaItem() receives the song.
+    public void preloadNextHead(String url, String cacheKey) {
+        if (!hasSource || !player.getPlayWhenReady() ||
+            player.getPlaybackState() != Player.STATE_READY ||
+            player.getBufferedPosition() - player.getCurrentPosition() < 18000L ||
+            url == null || !url.startsWith("https://pl.khaib.ru/") ||
+            cacheKey == null || cacheKey.isEmpty() ||
+            cacheKey.equals(playingCacheKey)) return;
+        if (cache.isCached(cacheKey, 0, NEXT_HEAD_BYTES) ||
+            cacheKey.equals(nextHeadKey)) return;
+        cancelNextHead();
+        nextHeadKey = cacheKey;
+        final int epoch = nextHeadEpoch;
+        nextHeadWorker.execute(() -> {
+            if (epoch != nextHeadEpoch) return;
+            DataSpec spec = new DataSpec.Builder()
+                .setUri(Uri.parse(url))
+                .setKey(cacheKey)
+                .setPosition(0)
+                .setLength(NEXT_HEAD_BYTES)
+                .build();
+            CacheWriter writer = new CacheWriter(
+                nextHeadSource.createDataSource(), spec, null, null);
+            synchronized (this) {
+                if (epoch != nextHeadEpoch) return;
+                nextHeadWriter = writer;
+            }
+            try {
+                writer.cache();
+            } catch (IOException ignored) {
+                // A lost provider must never interrupt an already playing song.
+            } finally {
+                synchronized (this) {
+                    if (nextHeadWriter == writer) nextHeadWriter = null;
+                }
+            }
+        });
+    }
+
+    private synchronized void cancelNextHead() {
+        nextHeadEpoch++;
+        CacheWriter writer = nextHeadWriter;
+        if (writer != null) writer.cancel();
+        nextHeadWriter = null;
+        nextHeadKey = "";
+    }
+
     public void play() {
         if (hasSource) player.play();
         publish();
@@ -189,6 +268,8 @@ public final class DAGAudioEngine {
     public void pause() { player.pause(); publish(); }
 
     public void stop() {
+        cancelNextHead();
+        playingCacheKey = "";
         player.stop();
         player.clearMediaItems();
         hasSource = false;
@@ -301,6 +382,8 @@ public final class DAGAudioEngine {
     public static synchronized JSObject lastStatus() { return lastStatus; }
 
     public void release() {
+        cancelNextHead();
+        nextHeadWorker.shutdownNow();
         streamNeedsBandwidth = false;
         if (activeEngine == this) activeEngine = null;
         if (equalizer != null) {
