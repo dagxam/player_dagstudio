@@ -25,7 +25,7 @@ assert.match(sw,/dagstudio-player-shell-v2423/);
 assert.match(js,/WEB_BUILD_LABEL = '2403'/);
 // The last stylesheet rules must beat coarse-pointer and short-screen
 // overrides: collapsed rail is icon-only and its toggle always remains shown.
-const final=css.slice(css.lastIndexOf('/* 2403 / Android CC3:'));
+const final=css.slice(css.lastIndexOf('/* 2402 / Android CC3:'));
 assert.ok(final.length>4000,'Car navigation needs the final deterministic override');
 assert.match(final,/\.showcase-nav-collapsed>\.showcase-sidebar \.showcase-nav-btn>span,/);
 assert.match(final,/\.showcase-nav-collapsed>\.showcase-sidebar \.showcase-brand-text,/);
