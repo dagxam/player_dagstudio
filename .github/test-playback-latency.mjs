@@ -70,7 +70,7 @@ assert.equal(branch.prepared,'caucasus');
 
 // A slow network cannot afford background audio downloads or two concurrent
 // candidate searches for the same upcoming category transition.
-let buffer=12, requests=0;
+let buffer=12, requests=0,headChecks=0;
 const played=[],events=[];
 const current={url:'https://valid.example/current.mp3',artist:'Current singer',title:'Current'};
 const state={
@@ -93,6 +93,7 @@ const state={
     return replies.find(list=>list.length)||[];
   },
   recordPlayerEvent:name=>events.push(name),
+  maybePrecacheNextTrack:()=>{headChecks++;},
   playTrack:(index,options)=>played.push({index,options}),
   document:{getElementById:()=>null},
   setTimeout:()=>1,
@@ -118,6 +119,43 @@ assert.equal(played[0].index,1);
 assert.equal(state.playbackPlaylist.length,2,'No duplicate song is appended');
 assert.equal(state.quickMixCurrent.tracks.length,2,'Visible genre selection is updated');
 assert.equal(events.length,0);
+assert.equal(headChecks,1,'A prepared recommendation should prime the next audio head once');
 console.log('PLAYBACK_FAST_NATIVE_START_WEAK_2G_GENRE_PREFETCH_AND_NO_DUPLICATE_OK');
 
 assert.match(src,/cacheTrackSilently\(nextTrack,\{reason:'next',priority:true\}\)/);
+
+
+const headEvents=[],warmed=[];
+let headClock=10000,ahead=10;
+const songs=[{url:'https://pl.khaib.ru/a.mp3'},
+             {url:'https://pl.khaib.ru/b.mp3'},
+             {url:'https://pl.khaib.ru/c.mp3'}];
+const ctx={
+  playbackWanted:true,playbackQueue:[],playbackPlaylist:songs,currentIndex:0,
+  currentPlaybackToken:1,isRepeat:false,isShuffle:false,
+  NATIVE_MEDIA3_ACTIVE:true,navigator:{onLine:true},
+  mainAudio:{paused:false,duration:200,currentTime:25},
+  isRemoteMediaUrl:()=>true,canonicalTrackUrl:t=>t.url,
+  getNetworkProfile:()=>({weak:true,veryWeak:false}),
+  bufferedSecondsAhead:()=>ahead,shouldProxyMedia:()=>false,
+  resolveMediaUrl:url=>url,
+  window:{DAG_NATIVE_BRIDGE:{audioPlayer:{
+    preload:async payload=>{warmed.push(payload);}}}},
+  Date:{now:()=>headClock},recordPlayerEvent:msg=>headEvents.push(msg)
+};
+runInNewContext(extract('let nextTrackPrefetchKey =', '\n// Playback owns the network')
+  +'\nglobalThis.primeNext=maybePrecacheNextTrack;',ctx);
+ctx.primeNext();
+assert.equal(warmed.length,0,'Only ten seconds in buffer must not start background download');
+ahead=60;headClock+=3000;ctx.primeNext();
+assert.equal(warmed.length,1);
+assert.equal(warmed[0].cacheKey,songs[1].url,'First song prepares second song');
+ctx.primeNext();
+assert.equal(warmed.length,1,'Repeat timer must not preload the same head twice');
+ctx.currentIndex=1;ctx.currentPlaybackToken=2;headClock+=3000;
+ctx.primeNext();
+assert.equal(warmed.length,2);
+assert.equal(warmed[1].cacheKey,songs[2].url,'Second song prepares third song');
+assert.equal(headEvents.length,0);
+assert.match(src,/options.reason !== 'completed' && options.reason !== 'next'/);
+console.log('MEDIA3_ROLLING_FIRST_SECOND_THIRD_TRACK_BUFFERED_HEAD_AND_WEB_COMPLETE_NEXT_OK');
