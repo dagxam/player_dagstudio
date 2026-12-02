@@ -70,6 +70,8 @@ assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',title:'П�
 assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',title:'Нашид про любовь'},'all',{theme:'nasheeds'}),true);
 assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',title:'Обычный поп-хит'},'all',{theme:'nasheeds'}),false);
 assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',title:'nasheed 2026'},'nasheeds',{theme:'nasheeds'}),true);
+assert.equal(ctx.waveGenreMatchesTrack({artist:'Неизвестно',title:'Naat',genre:'Islamic vocal'},'nasheeds',{theme:'nasheeds'}),true);
+assert.ok(ctx.waveSearchDirections([]).some(d=>d.theme==='nasheeds'&&d.fallback==='Ali Gashi'));
 
 for(const name of ['Эльбрус Джанмирзоев','Ислам Итляшев','Султан Лагучев',
  'Магамет Дзыбов','Патимат Расулова','Зульфия Чотчаева','Айна Гетагазова'])
