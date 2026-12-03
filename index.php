@@ -53,7 +53,7 @@
     <link rel="stylesheet" href="studio-vision.css?v=18">
     <link rel="stylesheet" href="studio-sidebar-modern.css?v=13">
     <link rel="stylesheet" href="search-polish.css?v=1">
-    <link rel="stylesheet" href="khaib-theme.css?v=3">
+    <link rel="stylesheet" href="khaib-theme.css?v=4">
     <style>
         html.studio-booting .main-container{visibility:hidden!important}
         #studio-boot-splash{display:none}
@@ -555,9 +555,11 @@
             </select>
             <label class="offline-economy"><input type="checkbox" id="traffic-saver-switch" onchange="toggleTrafficSaver(this.checked)"> Экономить мобильный трафик</label>
             <p>Режим экономии сокращает фоновые запросы. Битрейт зависит от музыкального источника.</p>
+            <p>В профиль передаётся только список выбранных песен. Сами аудиофайлы сохраняются отдельно на каждом устройстве; загрузка на новом устройстве запускается кнопкой.</p>
         </div>
         <div class="utility-buttons">
             <button type="button" onclick="downloadCurrentPlaylistOffline()">Сохранить текущий плейлист</button>
+            <button type="button" onclick="downloadOfflineProfileSelection()">Скачать из профиля на это устройство</button>
             <button type="button" onclick="verifyOfflineCache()">Проверить файлы</button>
             <button type="button" onclick="openCacheDashboard()">Обновить сведения</button>
             <button type="button" onclick="clearOfflineAudioCache()">Очистить аудиокэш</button>
@@ -566,8 +568,8 @@
 </div>
 
 <!-- Build 2393: transparent full-width My Wave artwork, floating radio selector and synchronized Android. -->
-<script src="profile-sync.js?v=1" defer></script>
-<script src="script.js?v=2404" defer></script>
+<script src="profile-sync.js?v=2" defer></script>
+<script src="script.js?v=2405" defer></script>
 <script src="studio.js?v=9" defer></script>
 <script src="studio-next.js?v=24" defer></script>
 <script src="studio-center.js?v=9" defer></script>

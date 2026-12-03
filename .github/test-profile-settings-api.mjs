@@ -68,6 +68,18 @@ try {
   assert.equal(Array.isArray(again.data.settings.likes_exclusions.value),false);
   assert.deepEqual(again.data.settings.likes_exclusions.value,{});
 
+  const selections={tracks:[{url:'https://pl.khaib.ru/verified.mp3',
+    title:'Локально скачиваемая песня',artist:'Тест',source:'[PLAYABLE]'}]};
+  const offlineSave=await post({action:'save_profile_setting',key:'offline_library',
+    value:selections,expected_revision:0},token1);
+  assert.equal(offlineSave.data.success,true);
+  const offlineOnSecond=await post({action:'get_profile_settings'},token2);
+  assert.equal(offlineOnSecond.data.settings.offline_library.value.tracks[0].title,
+    'Локально скачиваемая песня');
+  const invalidFile=await post({action:'save_profile_setting',key:'offline_library',
+    value:{tracks:[{url:'file:///private.mp3',title:'x',artist:'x',source:'x'}]},
+    expected_revision:1},token1);
+  assert.equal(invalidFile.status,400,'Device-local paths are not profile data');
   const forbidden=await post({action:'save_profile_setting',key:'session_token',
     value:'malicious',expected_revision:0},token1);
   assert.equal(forbidden.status,400);

@@ -100,3 +100,12 @@ console.log('FOREGROUND_AUDIO_NETWORK_PRIORITY_OK');
 assert.match(js,/function maybePrecacheNextTrack\(\)/);
 assert.match(js,/bridge\.preload\(\{url,cacheKey:canonicalTrackUrl\(nextTrack\)\}\)/);
 assert.match(js,/maybePrecacheNextTrack\(\);/);
+
+// Returning from Android navigation must not reopen a healthy Media3
+// stream merely because audio focus has temporarily paused playback.
+assert.doesNotMatch(js,/if \(mainAudio\.paused \|\| mainAudio\.error \|\| playbackIsFrozen\(\)\)/);
+assert.match(js,/if \(mainAudio\.error \|\| playbackIsFrozen\(\)\)/);
+assert.match(js,/net\.weak\?65:30/);
+assert.match(js,/!net\.veryWeak && remaining<25/);
+assert.match(js,/function offlineProfileTracks\(\)/);
+assert.match(js,/window\.downloadOfflineProfileSelection=downloadOfflineProfileSelection/);

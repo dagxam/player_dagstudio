@@ -204,13 +204,14 @@ elseif ($action === 'save_profile_setting') {
     $limits = [
         'equalizer' => 2048, 'soft_leveling' => 24, 'rainbow_speed' => 24,
         'smart_radio' => 24, 'traffic_saver' => 24, 'visualizer' => 2048,
-        'taste' => 220000, 'likes_exclusions' => 20000, 'search_history' => 3000
+        'taste' => 220000, 'likes_exclusions' => 20000, 'search_history' => 3000,
+        'offline_library' => 20000
     ];
     $key = (string)($data['key'] ?? '');
     $expected = $data['expected_revision'] ?? null;
     $value = $data['value'] ?? null;
     $simple = in_array($key, ['soft_leveling','smart_radio','traffic_saver'], true);
-    $object = in_array($key, ['equalizer','visualizer','taste','likes_exclusions'], true);
+    $object = in_array($key, ['equalizer','visualizer','taste','likes_exclusions','offline_library'], true);
     $array = $key === 'search_history';
     $valid = isset($limits[$key]) && is_int($expected) &&
         $expected >= 0 && $expected < 2147483647 &&
@@ -218,6 +219,22 @@ elseif ($action === 'save_profile_setting') {
             (!array_is_list($value) || ($key === 'likes_exclusions' && $value === [])) : ($array ? is_array($value) &&
             array_is_list($value) : ($key === 'rainbow_speed' &&
             is_int($value) && $value >= 4 && $value <= 60))));
+    // Offline sync contains only validated track references; no binary data,
+    // local device paths, sessions or arbitrary downloaded file contents.
+    if ($valid && $key === 'offline_library') {
+        $tracks = $value['tracks'] ?? null;
+        $valid = is_array($tracks) && array_is_list($tracks) && count($tracks) <= 32;
+        if ($valid) foreach ($tracks as $track) {
+            $valid = is_array($track) && isset($track['url'],$track['title'],
+                $track['artist'],$track['source']) &&
+                is_string($track['url']) && preg_match('~^https://~i',$track['url']) &&
+                strlen($track['url']) <= 1400 && strlen($track['url']) > 12 &&
+                is_string($track['title']) && strlen($track['title']) <= 600 &&
+                is_string($track['artist']) && strlen($track['artist']) <= 450 &&
+                is_string($track['source']) && strlen($track['source']) <= 200;
+            if (!$valid) break;
+        }
+    }
     if (!$valid) {
         http_response_code(400); echo json_encode(['error' => 'Invalid setting']); exit;
     }

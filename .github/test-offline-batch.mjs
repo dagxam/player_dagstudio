@@ -5,9 +5,9 @@ import { runInNewContext } from 'node:vm';
 const source = readFileSync(new URL('../script.js', import.meta.url), 'utf8');
 const core = source.slice(source.indexOf('let offlineBatch=null;'),
   source.indexOf('function toggleTrafficSaver('));
-const action = source.slice(source.indexOf('function downloadCurrentPlaylistOffline()'),
+const action = source.slice(source.indexOf('function startOfflineBatch('),
   source.indexOf('async function verifyOfflineCache()'));
-assert.ok(core.startsWith('let offlineBatch=null;') && action.startsWith('function downloadCurrentPlaylistOffline()'));
+assert.ok(core.startsWith('let offlineBatch=null;') && action.startsWith('function startOfflineBatch('));
 
 function createHarness(count) {
   const labels = new Map();
@@ -25,6 +25,8 @@ function createHarness(count) {
       title: 'Song '+i, url: 'https://example.org/audio/'+i+'.mp3'
     })),
     isRemoteMediaUrl: url => /^https:/.test(url),
+    canSaveTrackOffline: track => Boolean(track?.url),
+    rememberOfflineProfileSelection:()=>{},
     canonicalTrackUrl: track => track.url,
     nativeCacheQueue: queue,
     nativeCacheQueuedUrls: queued,

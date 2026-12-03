@@ -69,11 +69,22 @@ await computer.sync.start('alice');
 await computer.sync.flush();
 assert.equal(cloud.get('alice:smart_radio').value,false);
 assert.equal(cloud.get('alice:equalizer').value.preset,'bass');
+// The account stores selected offline song references, never Android files.
+const offlineLibrary={tracks:[{url:'https://pl.khaib.ru/track.mp3',
+  title:'Песня',artist:'Исполнитель',source:'[LICENSED]'}]};
+assert.equal(computer.sync.change('offline_library',offlineLibrary),true);
+await computer.sync.flush();
+assert.deepEqual(cloud.get('alice:offline_library').value.tracks[0],offlineLibrary.tracks[0]);
 
 const android=device('alice');
 await android.sync.start('alice');
 assert.equal(android.applied.findLast(row=>row[0]==='smart_radio')[1],false);
 assert.equal(android.applied.findLast(row=>row[0]==='equalizer')[1].preset,'bass');
+assert.equal(android.applied.findLast(row=>row[0]==='offline_library')[1].tracks.length,1,
+  'A different Android device should receive selected offline metadata');
+assert.equal(android.sync.change('offline_library',{tracks:[{
+  url:'file:///storage/emulated/0/private.mp3',title:'Secret',artist:'x',source:'x'
+}]}),false,'Local file paths must never be uploaded into account metadata');
 
 android.sync.change('smart_radio',true);
 await android.sync.flush();
@@ -108,6 +119,8 @@ assert.ok(android.applied.some(row=>row[0]==='smart_radio'&&row[1]===undefined),
 await android.sync.flush();
 assert.equal(cloud.get('bob:taste').value.tracks.bob.score,1);
 assert.equal(cloud.get('alice:smart_radio').value,true);
+assert.equal(cloud.get('bob:offline_library'),undefined,
+ 'Account B must not inherit Account A offline choices');
 android.sync.signOut();
 assert.equal(android.sync.change('smart_radio',false),false,'Signed-out settings stay local');
 console.log('CLOUD_PROFILE_DESKTOP_ANDROID_CAS_OFFLINE_AND_ACCOUNT_ISOLATION_OK');

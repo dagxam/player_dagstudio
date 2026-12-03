@@ -1,9 +1,10 @@
-// Per-account preference sync. Only small metadata crosses devices; audio files stay local.
+// Per-account preference and selected offline-library metadata sync.
+// Audio files stay local on each device; never upload MP3 bytes.
 (function() {
   'use strict';
   const KEYS = new Set([
     'equalizer','soft_leveling','rainbow_speed','smart_radio','traffic_saver',
-    'visualizer','taste','likes_exclusions','search_history'
+    'visualizer','taste','likes_exclusions','search_history','offline_library'
   ]);
   const PREFIX = 'dag_cloud_profile_v1:';
   const LAST_OWNER = 'dag_cloud_profile_last_owner_v1';
@@ -22,6 +23,16 @@
     if (key === 'rainbow_speed') return Number.isInteger(value) && value >= 4 && value <= 60;
     if (key === 'search_history') return Array.isArray(value) && value.length <= 8 &&
       value.every(item => typeof item === 'string' && item.length <= 120);
+    if (key === 'offline_library') return value && typeof value === 'object' &&
+      !Array.isArray(value) && Array.isArray(value.tracks) &&
+      value.tracks.length <= 32 && value.tracks.every(track =>
+        track && typeof track === 'object' && !Array.isArray(track) &&
+        typeof track.url === 'string' && /^https:\/\//i.test(track.url) &&
+        track.url.length <= 1400 && typeof track.title === 'string' &&
+        track.title.length <= 130 && typeof track.artist === 'string' &&
+        track.artist.length <= 110 && typeof track.source === 'string' &&
+        track.source.length <= 45) &&
+      JSON.stringify(value).length <= 15000;
     if (typeof value !== 'object' || Array.isArray(value)) return false;
     const encoded = JSON.stringify(value);
     return encoded.length <= (key === 'taste' ? 160000 : key === 'likes_exclusions' ? 18000 : 1900);
@@ -48,7 +59,7 @@
       dirty: true, seq: ++sequence
     };
     save();
-    schedule(key === 'taste' ? 6000 : 900);
+    schedule(key === 'taste' || key === 'offline_library' ? 6000 : 900);
     return true;
   };
   async function flush() {
@@ -60,7 +71,7 @@
         const entry = entries[key];
         if (!entry?.dirty || !valid(key, entry.value)) continue;
         // Large taste metadata must not compete with a buffering audio stream.
-        if (key === 'taste' && !canSendLarge()) continue;
+        if ((key === 'taste' || key === 'offline_library') && !canSendLarge()) continue;
         let attempts = 0;
         while (attempts++ < 3) {
           if (owner !== current || epoch !== generation || username(getUser()) !== current) return false;
@@ -174,7 +185,8 @@
         // Taste and exclusions are already stored under the account name.
         // Preserve account B's existing offline preferences when switching
         // from account A; global display settings must instead reset.
-        const accountScoped = key === 'taste' || key === 'likes_exclusions';
+        const accountScoped = key === 'taste' || key === 'likes_exclusions' ||
+          key === 'offline_library';
         const local = (!previous || previous === name || accountScoped)
           ? read(key) : undefined;
         if (valid(key, local)) {

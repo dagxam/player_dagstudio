@@ -103,7 +103,7 @@ const NATIVE_UPDATE_BACKUP_META_URL =
 const ANDROID_APK_DOWNLOAD_URL = 'https://pl.khaib.ru/apk-download.php';
 const ANDROID_APK_FALLBACK_URL = 'https://github.com/dagxam/player_dagstudio/releases/download/android-preview/DAGSTUDIO-PLAYER-Preview.apk';
 // Release 2320: low-bandwidth radio and compact mobile library.
-const WEB_BUILD_LABEL = '2404';
+const WEB_BUILD_LABEL = '2405';
 
 let nativeUpdateCheckInFlight = false;
 let nativeLastUpdateCheckAt = 0;
@@ -941,7 +941,7 @@ async function offerNativeUpdateOnLaunch(force = false) {
 let serviceWorkerRegistrationPromise = Promise.resolve(null);
 if (!IS_NATIVE_APP && 'serviceWorker' in navigator) {
     serviceWorkerRegistrationPromise = navigator.serviceWorker
-            .register('/sw.js?v=2424', { scope: '/', updateViaCache: 'none' })
+            .register('/sw.js?v=2425', { scope: '/', updateViaCache: 'none' })
         .then(function(registration) {
             registration.update().catch(function() {});
             return registration;
@@ -1634,11 +1634,11 @@ function showDeviceCacheStatus() {
         const owner = currentCacheOwner();
         const files = Object.values(readNativeAudioIndex()).filter(item =>
             item && item.path && Array.isArray(item.owners) && item.owners.includes(owner));
-        label.textContent = 'На этом устройстве: ' + files.length + ' из ' + all +
-            ' треков в локальном кэше. На новом устройстве загрузка выполняется заново.';
+        label.textContent = 'На этом устройстве: ' + files.length + ' сохранённых файлов · ' +
+            offlineProfileTracks().length + ' треков выбрано в профиле. На другом устройстве нажмите «Скачать из профиля».';
     } else {
-        label.textContent = 'Библиотека: ' + all +
-            ' треков. Офлайн-кэш браузера хранится только на этом устройстве.';
+        label.textContent = 'Библиотека: ' + all + ' треков · ' +
+            offlineProfileTracks().length + ' выбрано в профиле. Аудиофайлы хранятся только на этом устройстве.';
     }
 }
 
@@ -1974,9 +1974,11 @@ function maybePrecacheNextTrack() {
         const ahead=bufferedSecondsAhead();
         const duration=Number(mainAudio.duration),position=Number(mainAudio.currentTime);
         const remaining=Number.isFinite(duration)?duration-position:Infinity;
+        // On an extremely weak link even a 256 KiB parallel fetch can
+        // cause the current stream to underrun. Wait for near-full buffer.
         const safe = isCurrentTrackFullyReady() ||
-            ahead >= (net.veryWeak?45:(net.weak?32:22)) ||
-            (remaining<35&&ahead>=Math.min(24,remaining+2));
+            (!net.veryWeak && ahead >= (net.weak?65:30)) ||
+            (!net.veryWeak && remaining<25&&ahead>=remaining+3);
         if (!safe || !Number.isFinite(position) || position < 4) return;
         const url=shouldProxyMedia(nextTrack)
             ? buildProxyUrl(nextTrack,{weak:net.weak})
@@ -2487,6 +2489,62 @@ function offlineCacheReason(oldReason, newReason){
     if(newReason==='completed'||oldReason==='completed')return 'completed';
     return oldReason||newReason;
 }
+// Account-synced OFFLINE SELECTIONS, not remote copies of audio files.
+// Audio bytes and cache ownership never leave the device.
+const OFFLINE_PROFILE_PREFIX='dag_offline_profile_selections_v1:';
+function offlineProfileKey(username=currentUser){
+    return OFFLINE_PROFILE_PREFIX+String(username||'guest').toLowerCase();
+}
+function offlineProfileTracks(){
+    if(!currentUser)return [];
+    try{
+        const data=JSON.parse(localStorage.getItem(offlineProfileKey())||'[]');
+        return Array.isArray(data)?data.filter(t=>t&&typeof t.url==='string'):[]; 
+    }catch(_){return [];}
+}
+function sanitizeOfflineProfileTrack(track){
+    const t=normalizeCacheTrack(track);
+    const url=canonicalTrackUrl(t);
+    if(!t.title||!url||!/^https:\/\//i.test(url)||!canSaveTrackOffline(t))
+        return null;
+    return {url:url.slice(0,1400),title:String(t.title).slice(0,130),
+        artist:String(t.artist||'').slice(0,110),
+        source:String(t.source||'').slice(0,45)};
+}
+function offlineProfileWrite(tracks,notify=false){
+    if(!currentUser)return false;
+    const results=[],seen=new Set();
+    for(const item of tracks||[]){
+        const t=sanitizeOfflineProfileTrack(item);
+        if(!t||seen.has(t.url))continue;
+        seen.add(t.url);results.push(t);
+        if(results.length>=32)break;
+    }
+    // Keep profile metadata small; unlike full audio this can synchronize
+    // without consuming many megabytes of mobile bandwidth.
+    while(results.length&&JSON.stringify({tracks:results}).length>14000)
+        results.pop();
+    try{localStorage.setItem(offlineProfileKey(),JSON.stringify(results));}catch(_){return false;}
+    if(notify)window.DAG_PROFILE_SYNC?.change('offline_library',{tracks:results});
+    showDeviceCacheStatus();
+    return true;
+}
+function rememberOfflineProfileSelection(tracks){
+    if(!currentUser||!Array.isArray(tracks)||!tracks.length)return;
+    const before=offlineProfileTracks();
+    const added=tracks.map(sanitizeOfflineProfileTrack).filter(Boolean);
+    if(!added.some(t=>!before.some(saved=>saved.url===t.url)))return;
+    offlineProfileWrite([...added,...before],true);
+}
+function downloadOfflineProfileSelection(){
+    if(!currentUser)return showNotification('Войдите в профиль для синхронизации офлайна.');
+    if(navigator.onLine===false)return showNotification('Для загрузки музыки на это устройство нужна сеть.');
+    const selected=offlineProfileTracks();
+    if(!selected.length)return showNotification('В профиле пока нет выбранных для офлайна песен.');
+    startOfflineBatch(selected);
+}
+window.downloadOfflineProfileSelection=downloadOfflineProfileSelection;
+
 function rememberOfflineStoredTrack(track){
     if(!track?.url)return;
     const url=canonicalTrackUrl(track);
@@ -2651,7 +2709,8 @@ function saveTrackOffline(track) {
         enqueueWebTrackCache(track,'manual',true);
     }
     offlineCatalogRemember(track);
-    showNotification('Скачивание добавлено в очередь. После полной загрузки трек появится в «Офлайн».');
+    rememberOfflineProfileSelection([track]);
+    showNotification('Трек выбран в профиле и добавлен в очередь локального скачивания.');
     return true;
 }
 window.downloadTrack = function(index) {
@@ -3025,6 +3084,8 @@ window.DAG_PROFILE_SYNC?.configure({
         if(key==='smart_radio')return raw(SMART_RADIO_KEY)===null?undefined:raw(SMART_RADIO_KEY)!=='off';
         if(key==='traffic_saver')return raw(STREAM_ECONOMY_KEY)===null?undefined:raw(STREAM_ECONOMY_KEY)==='on';
         if(key==='rainbow_speed')return raw(RAINBOW_SPEED_KEY)===null?undefined:rainbowSpeedSeconds();
+        if(key==='offline_library')return localStorage.getItem(offlineProfileKey())===null
+            ?undefined:{tracks:offlineProfileTracks()};
         return undefined;
     },
     apply: (key,value) => {
@@ -3073,6 +3134,10 @@ window.DAG_PROFILE_SYNC?.configure({
         }else if(key==='search_history'){
             localStorage.setItem(SEARCH_HISTORY_KEY,JSON.stringify(Array.isArray(value)?value:[]));
             closeSearchHistory();
+        }else if(key==='offline_library'){
+            // Sync selection metadata only, never claim a missing audio file
+            // is present in the local cache after signing in on another device.
+            offlineProfileWrite(Array.isArray(value?.tracks)?value.tracks:[],false);
         }
     }
 });
@@ -3278,7 +3343,9 @@ window.addEventListener('dag-native-state', function(event) {
         nativeResumeCheck = setTimeout(function() {
             if (token !== currentPlaybackToken || !playbackWanted ||
                 !playbackPlaylist[currentIndex] || streamRecoveryInFlight) return;
-            if (mainAudio.paused || mainAudio.error || playbackIsFrozen()) {
+            // Audio-focus pause belongs to Media3 (navigation / phone call).
+            // Reloading simply because paused cuts off a healthy local buffer.
+            if (mainAudio.error || playbackIsFrozen()) {
                 recoverCurrentStream('android-resume');
             }
         }, 2300);
@@ -3583,22 +3650,18 @@ window.addEventListener('dag-cache-progress', event => {
             'Фоновое скачивание не выполняется';
     }
 });
-function downloadCurrentPlaylistOffline() {
+function startOfflineBatch(tracks){
     if(navigator.onLine===false)return showNotification('Для скачивания нужна сеть.');
-    if(!playlist.length)return showNotification('В этом списке нет треков.');
-    if(offlineBatch?.pending.size)return showNotification('Загрузка плейлиста уже идёт. Дождитесь завершения.');
-    const tracks=playlist.filter(track=>track?.url&&isRemoteMediaUrl(track.url) &&
-        track.source!=='[JAMENDO]'&&track.source!=='[OPENVERSE]'&&
-        track.source!=='[PARTNER]'&&track.source!=='[COMMONS]'&&
-        track.source!=='[ARCHIVE]'&&!/^https:\/\/(?:[a-z0-9-]+\.)?storage\.jamendo\.com(?:\/|$)/i.test(String(track.url)));
+    if(offlineBatch?.pending.size)return showNotification('Загрузка уже идёт. Можно слушать текущую песню.');
     const unique=[],seen=new Set();
-    for(const track of tracks){
+    for(const track of (tracks||[])){
+        if(!canSaveTrackOffline(track))continue;
         const url=canonicalTrackUrl(track);
         if(!url||seen.has(url))continue;
-        seen.add(url);
-        unique.push(track);
+        seen.add(url);unique.push(track);
+        if(unique.length>=120)break;
     }
-    if(!unique.length)return showNotification('В плейлисте нет доступных для загрузки аудиофайлов.');
+    if(!unique.length)return showNotification('В списке нет доступных для загрузки записей.');
     offlineBatch={total:unique.length,finished:0,failed:0,pending:seen,
         tracks:unique,cursor:0,stopped:false};
     const label=document.getElementById('playlist-download-state');
@@ -3608,6 +3671,12 @@ function downloadCurrentPlaylistOffline() {
     const cache=document.getElementById('cache-progress-info');
     if(cache)cache.textContent=label?.textContent||'';
     fillOfflineBatchQueue();
+}
+function downloadCurrentPlaylistOffline() {
+    if(!playlist.length)return showNotification('В этом списке нет треков.');
+    const selections=playlist.filter(track=>canSaveTrackOffline(track));
+    rememberOfflineProfileSelection(selections);
+    startOfflineBatch(selections);
 }
 async function verifyOfflineCache() {
     const result = document.getElementById('cache-verify-info');
