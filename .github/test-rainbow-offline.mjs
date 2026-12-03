@@ -30,7 +30,7 @@ for(const hue of [0,60,120,180,240,300]){
 const reasonStart=js.indexOf('function offlineCacheReason(');
 const reasonEnd=js.indexOf('\nfunction rememberOfflineStoredTrack(',reasonStart);
 assert.ok(reasonStart>0&&reasonEnd>reasonStart,'Cache retention policy exists');
-const reason={};
+const reason={window:{}};
 runInNewContext(js.slice(reasonStart,reasonEnd)+'\nglobalThis.resolveReason=offlineCacheReason',reason);
 assert.equal(reason.resolveReason('playlist','manual'),'manual');
 assert.equal(reason.resolveReason('completed','playlist'),'completed');
