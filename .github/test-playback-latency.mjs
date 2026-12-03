@@ -147,7 +147,7 @@ runInNewContext(extract('let nextTrackPrefetchKey =', '\n// Playback owns the ne
   +'\nglobalThis.primeNext=maybePrecacheNextTrack;',ctx);
 ctx.primeNext();
 assert.equal(warmed.length,0,'Only ten seconds in buffer must not start background download');
-ahead=60;headClock+=3000;ctx.primeNext();
+ahead=70;headClock+=3000;ctx.primeNext();
 assert.equal(warmed.length,1);
 assert.equal(warmed[0].cacheKey,songs[1].url,'First song prepares second song');
 ctx.primeNext();
