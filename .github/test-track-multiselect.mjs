@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const script=read('script.js'),studio=read('studio.js'),css=read('studio-vision.css');
-assert.match(script,/trackMulti/); // Keep the selection helper names independent of UI theme.
+assert.match(script,/multiTrackContext/); // The same controller handles all three library types.
 assert.match(script,/multiTracks=\{tab:'',active:false,busy:false,keys:new Set\(\)\}/);
 assert.match(script,/listEl\.classList\.toggle\('track-multi-mode'/);
 assert.match(script,/div\.onclick = \(\) => \{[\s\S]*?if\(multiCtx&&multiTracks\.active\)\{multiTrackToggle\(i\);return;\}/);
@@ -36,7 +36,7 @@ const ctx={
  playbackPlaylist:[],currentIndex:-1,playbackWanted:false,
  nativeCacheWorkerRunning:false,webCacheWorkerRunning:false,
  isRemoteMediaUrl:v=>v.startsWith('http'),
- canonicalTrackUrl:t=>typeof t==='string'?t:t.url,
+ canonicalTrackUrl:t=>typeof t==='string'?t:(t?.url||''),
  api:async (action,data)=>{operations.push(['api',action,data.track_id]);return {success:data.track_id===10};},
  saveOfflinePlaylistsSnapshot:()=>operations.push(['save']),
  renderCurrentPlaylistFromAccountData:()=>operations.push(['render']),
