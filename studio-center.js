@@ -162,7 +162,7 @@ function playlistCard(pl){
 }
 
 function showTracks(context,label,backTo){
- root.classList.remove('showcase-wave-only');
+ root.classList.remove('showcase-wave-only','playlist-library-active');
  view='tracks';returnView=backTo||'collections';
  window.studioShowList?.(context);bar.hidden=false;
  backCaption.textContent=label||'Песни';
@@ -187,6 +187,7 @@ function openMixScreen(key,label){
  // Reuse the same actual player and audio queue as My Wave; hide the track
  // browser, but retain its data for Next/Previous and the queue control.
  view='mix';returnView='collections';
+ root.classList.remove('playlist-library-active');
  bar.hidden=true;
  root.classList.add('showcase-wave-only');
  root.dataset.activeMix=key;
@@ -209,6 +210,7 @@ function browseAudius(mode,label,backTo='collections'){
 }
 function render(mode='home'){
  root.classList.remove('showcase-wave-only');
+ root.classList.toggle('playlist-library-active',mode==='playlists');
  view=mode;lastMode=mode;
  window.studioShowCurated?.();
  bar.hidden=true;
@@ -292,6 +294,7 @@ window.studioCenterMix=(key)=>showMix(key,key==='charts'?'Новые релиз�
  defs.find(x=>x.key===key)?.title||'Подборка','collections');
 window.addEventListener('dag-playlists-updated',()=>{if(view==='playlists')render('playlists');});
 function openWaveScreen(){
+ root.classList.remove('playlist-library-active');
  view='wave';returnView='home';
  bar.hidden=true;
  delete root.dataset.activeMix;
@@ -312,13 +315,13 @@ document.querySelectorAll('#studio-navigation .showcase-nav-btn').forEach(button
 });
 document.addEventListener('click',event=>{
  if(event.target.closest?.('#showcase-search,#showcase-likes,#showcase-offline')){
-   root.classList.remove('showcase-wave-only');view='tracks';bar.hidden=true;
+   root.classList.remove('showcase-wave-only','playlist-library-active');view='tracks';bar.hidden=true;
  }
 },false);
 function openSettingsInPane(){
  const settings=document.getElementById('menu-modal');
  if(!settings)return;
- root.classList.remove('showcase-wave-only');
+ root.classList.remove('showcase-wave-only','playlist-library-active');
  root.classList.add('showcase-settings-open');
  settings.classList.add('showcase-settings-page','show');
  const box=settings.querySelector('.menu-modal-box');

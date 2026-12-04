@@ -76,19 +76,25 @@ for(const selector of [
 for(const breakpoint of ['@media(max-width:768px)','@media(max-width:370px)',
  '@media(min-width:769px) and (max-width:1199px)'])assert.ok(css.includes(breakpoint));
 assert.match(html,/studio-vision\.css\?v=\d+/);
-assert.ok(html.includes('studio-center.js?v=9'));
+assert.ok(html.includes('studio-center.js?v=10'));
 assert.match(sw,/dagstudio-player-shell-v\d+/);
 const cssRevision = html.match(/studio-vision\.css\?v=(\d+)/)?.[1];
 assert.ok(cssRevision && sw.includes("'/studio-vision.css?v="+cssRevision+"'"));
-assert.ok(sw.includes("'/studio-center.js?v=9'"));
+assert.ok(sw.includes("'/studio-center.js?v=10'"));
 assert.match(bridge,/copyFile\(join\(root, 'studio-center\.js'\)/);
 assert.match(bridge,/copyFile\(join\(root, 'studio-vision\.css'\)/);
-// Android touch screens get wide landscape rows instead of small square tiles.
-assert.match(css, /@media \(pointer:coarse\)/);
-assert.match(css, /grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,270px\),1fr\)\)!important/);
-assert.match(css, /\.showcase-playlist-open\{[\s\S]*?flex-direction:row!important/);
-assert.match(css, /\.showcase-playlist-edit\{[\s\S]*?min-height:62px!important/);
-assert.match(css, /grid-auto-columns:clamp\(220px,29vw,285px\)/);
+// Car Android WebViews can expose (pointer:fine). Wide cards are the default.
+assert.match(stage, /root\.classList\.toggle\('playlist-library-active',mode==='playlists'\)/);
+assert.match(stage, /root\.classList\.remove\('showcase-wave-only','playlist-library-active'\)/);
+assert.ok(css.includes('2408 — WIDE PLAYLISTS ON ALL ANDROID WEBVIEWS'));
+const wide=css.slice(css.lastIndexOf('2408 — WIDE PLAYLISTS ON ALL ANDROID WEBVIEWS'));
+assert.match(wide, /grid-template-columns:minmax\(0,1fr\)!important/);
+assert.match(wide, /\.showcase-playlist-open\{[\s\S]*?flex-direction:row!important/);
+assert.match(wide, /\.showcase-playlist-edit\{[\s\S]*?min-height:66px!important/);
+assert.match(wide, /grid-auto-columns:minmax\(225px,285px\)/);
+assert.match(wide, /\.playlist-library-active:not\(\.showcase-wave-only\)/);
+assert.ok(wide.indexOf('@media(min-width:769px)') > wide.indexOf('grid-template-columns:minmax(0,1fr)'),
+ 'One-column fallback must not depend on touch detection or media queries');
 const clean=css.replace(/\/\*[\s\S]*?\*\//g,'');
 assert.equal((clean.match(/\{/g)||[]).length,(clean.match(/\}/g)||[]).length);
 console.log('PLAYLIST_CARDS_EDIT_CREATE_RESPONSIVE_EDITOR_AND_APP_ASSETS_OK');
