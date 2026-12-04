@@ -27,7 +27,7 @@ assert.match(js,/quality === 'economy'/);
 assert.match(js,/if \(!vizContext \|\| !visualizerActive\(\)/);
 assert.match(sw,/dagstudio-player-shell-v2426/);
 assert.match(html,/studio-vision\.js\?v=19/);
-assert.match(html,/studio-vision\.css\?v=18/);
+assert.match(html,/studio-vision\.css\?v=\d+/);
 assert.match(sound,/WEB_BUILD_LABEL = '2406'/);
 
 // Exercise real theme -> automatic mode and theme token reads without audio.

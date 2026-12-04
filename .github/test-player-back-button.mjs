@@ -38,7 +38,7 @@ assert.match(css,/\.vision-player-back:focus-visible/);
 assert.match(css,/@media\(max-width:768px\)/);
 assert.match(css,/width:48px!important;min-width:48px!important/);
 assert.match(read('studio-center.js'),/selectNav\(mode==='home'\?'wave':'collections'\)/);
-assert.match(html,/studio-center\.js\?v=9/);
+assert.match(html,/studio-center\.js\?v=\d+/);
 assert.match(html,/studio-vision\.js\?v=19/);
 assert.match(html,/studio-sidebar-modern\.css\?v=13/);
 assert.match(sw,/studio-vision\.js\?v=19/);

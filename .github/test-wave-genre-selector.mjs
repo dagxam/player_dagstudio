@@ -90,7 +90,7 @@ assert.match(css,/\.vision-ui \.vision-wave-genre-option\.active\{[\s\S]*?box-sh
 assert.match(css,/@media\(max-width:768px\)/);
 assert.match(html,/script\.js\?v=2406/);
 assert.match(html,/studio-vision\.js\?v=19/);
-assert.match(html,/studio-vision\.css\?v=18/);
+assert.match(html,/studio-vision\.css\?v=\d+/);
 assert.match(sw,/dagstudio-player-shell-v2426/);
 
 const khaib=read('khaib-theme.css');

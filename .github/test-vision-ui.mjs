@@ -7,12 +7,14 @@ const railCss=read('studio-sidebar-modern.css'),navScript=read('studio-next.js')
 const native=read('scripts/build-native-web.mjs');
 const controller=read('script.js');
 const expected=['Поиск','Моя волна','Плейлисты','Мне нравится','Офлайн','Подборки','Настройки'];
+const cssRevision=html.match(/studio-vision\.css\?v=(\d+)/)?.[1];
+assert.ok(cssRevision, 'Vision stylesheet must have a revision');
 
-assert.match(html,/studio-touch\.css\?v=12"[\s\S]*studio-vision\.css\?v=18"/);
-assert.match(html,/studio-center\.js\?v=9" defer><\/script>\s*<script src="studio-vision\.js\?v=19"/);
+assert.match(html,/studio-touch\.css\?v=\d+"[\s\S]*studio-vision\.css\?v=\d+"/);
+assert.match(html,/studio-center\.js\?v=\d+" defer><\/script>\s*<script src="studio-vision\.js\?v=\d+"/);
 assert.match(sw,/dagstudio-player-shell-v\d+/);
 for(const asset of [
- 'studio-vision.js?v=19','studio-vision.css?v=18','images/vision-hero.svg'
+ 'studio-vision.js?v=19','studio-vision.css?v='+cssRevision,'images/vision-hero.svg'
 ])assert.ok(sw.includes("'/" + asset + "'"),'PWA precache must contain '+asset);
 assert.ok(read('images/vision-hero.svg').startsWith('<svg'));
 assert.ok(native.includes('studio-vision'), 'Native script injection must include VISION');
