@@ -1,5 +1,7 @@
 // sw.js - Service Worker Khaib Player PWA
-const CACHE_NAME = 'dagstudio-player-shell-v2426';
+const DAG_SHELL_BUILD_COMMIT = '__DAG_SW_BUILD_COMMIT__';
+const CACHE_NAME = 'dagstudio-player-shell-v2426' +
+    (DAG_SHELL_BUILD_COMMIT === '__DAG_SW_BUILD_COMMIT__' ? '' : '-' + DAG_SHELL_BUILD_COMMIT.slice(0, 12));
 const RUNTIME_CACHE = 'dagstudio-player-runtime-v2297';
 
 const CORE_ASSETS = [
@@ -70,21 +72,72 @@ async function findCachedPlayerShell() {
 // Do not promote a new service worker when a partial FTP deployment has
 // served old HTML, a missing controller or a network error. Keep the previous
 // working SW installed instead of replacing it with a broken shell.
+// A successful release carries an immutable content hash for every shell
+// dependency. Reuse only matching, verified cached bytes; download changed
+// ones. A failed/partial FTP deploy never replaces the prior offline shell.
+async function shellHash(response) {
+    const content = await response.clone().arrayBuffer();
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', content));
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+async function validatedShellManifest() {
+    const response = await fetch('/web-assets-manifest.json?commit=' + DAG_SHELL_BUILD_COMMIT,
+        {cache:'no-store'});
+    if (!response.ok) throw new Error('Release manifest unavailable');
+    const data = await response.json();
+    if (data?.commit !== DAG_SHELL_BUILD_COMMIT || !data.assets ||
+        typeof data.assets !== 'object' || !Object.keys(data.assets).length)
+        throw new Error('Release manifest does not match the service worker');
+    return data.assets;
+}
+async function installChangedShellFiles(cache, assets) {
+    const entries = Object.entries(assets);
+    let cursor = 0;
+    const worker = async () => {
+        while (cursor < entries.length) {
+            const [asset, expected] = entries[cursor++];
+            if (!asset.startsWith('/') || asset.startsWith('//') ||
+                !/^[0-9a-f]{64}$/.test(expected) ||
+                new URL(asset, self.location.origin).origin !== self.location.origin)
+                throw new Error('Invalid release resource');
+            let content = await caches.match(asset);
+            if (content?.ok && await shellHash(content) !== expected) content = null;
+            if (!content?.ok) {
+                content = await fetch(asset, {cache:'no-store'});
+                if (!content?.ok || await shellHash(content) !== expected)
+                    throw new Error('Release file failed integrity check: ' + asset);
+            }
+            await cache.put(asset, content.clone());
+        }
+    };
+    await Promise.all(Array.from({length:Math.min(4, entries.length)},worker));
+}
+
 self.addEventListener('install', function(event) {
     event.waitUntil((async function() {
-        const cache=await caches.open(CACHE_NAME);
-        await Promise.all(CORE_ASSETS.map(function(asset) {
-            return cache.add(asset).catch(function() { return null; });
-        }));
-        const index=await cache.match('/index.php');
-        const controller=await cache.match('/script.js?v=2406');
-        if (!index || !controller ||
-            !(await index.text()).includes('script.js?v=2406') ||
-            !(await controller.text()).includes("WEB_BUILD_LABEL = '2406'")) {
+        const cache = await caches.open(CACHE_NAME);
+        try {
+            if (DAG_SHELL_BUILD_COMMIT !== '__DAG_SW_BUILD_COMMIT__') {
+                const manifest = await validatedShellManifest();
+                await installChangedShellFiles(cache, manifest);
+                const index = await cache.match('/index.php');
+                if (!index || !(await index.text()).includes('content="' + DAG_SHELL_BUILD_COMMIT + '"'))
+                    throw new Error('Release HTML and worker versions disagree');
+            } else {
+                // Source checkout / development fallback, without a release manifest.
+                await Promise.all(CORE_ASSETS.map(asset => cache.add(asset).catch(() => null)));
+                const index = await cache.match('/index.php');
+                const controller = await cache.match('/script.js?v=2406');
+                if (!index || !controller ||
+                    !(await index.text()).includes('script.js?v=2406') ||
+                    !(await controller.text()).includes("WEB_BUILD_LABEL = '2406'"))
+                    throw new Error('Incomplete development shell');
+            }
+            return self.skipWaiting();
+        } catch (error) {
             await caches.delete(CACHE_NAME);
-            throw new Error('PWA update deferred: incomplete web deployment');
+            throw error;
         }
-        return self.skipWaiting();
     })());
 });
 
@@ -125,7 +178,9 @@ self.addEventListener('fetch', function(event) {
         /\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4|webm)$/i.test(url.pathname)) return;
 
     // The deployment marker must always come from the network, never SW cache.
-    if (url.origin === self.location.origin && url.pathname === '/deploy-version.txt') return;
+    if (url.origin === self.location.origin &&
+        (url.pathname === '/deploy-version.txt' ||
+         url.pathname === '/web-assets-manifest.json')) return;
 
     // API и аудиопотоки не перехватываем: браузер должен управлять Range сам.
     if (url.origin === self.location.origin &&
@@ -221,6 +276,10 @@ self.addEventListener('fetch', function(event) {
                     return response;
                 })
                 .catch(function() { return null; });
+            // A URL with a content SHA is immutable. Never re-download it
+            // on each app opening; new builds use new URLs only for edits.
+            if (cached && /[?&]v=[^&]*-[0-9a-f]{12}(?:&|$)/.test(url.search))
+                return cached;
             if (!cached) return (await network) || new Response('Файл временно недоступен', {
                 status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
             });

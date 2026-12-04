@@ -410,7 +410,7 @@
             <span>Обновить приложение</span>
         </button>
         <button type="button" id="ios-install-guide-btn" class="menu-list-btn" onclick="showIOSInstallGuide()" hidden><i class="fab fa-apple"></i> Установить на iPhone</button>
-        <a id="android-apk-download-btn" class="menu-list-btn" href="/apk-download.php" style="text-decoration:none;" download="Khaib-Player.apk"><i class="fab fa-android"></i> Скачать APK для Android</a>
+        <a id="android-apk-download-btn" class="menu-list-btn" href="/apk-download.php" style="text-decoration:none;" download="Khaib-Player.apk"><i class="fab fa-android"></i> Скачать полный APK для Android</a>
         <button type="button" class="menu-list-btn" onclick="openCacheDashboard()"><i class="fas fa-hard-drive"></i> Кэш и офлайн-хранилище</button>
         <button type="button" class="menu-list-btn" onclick="openPlayerDiagnostics()"><i class="fas fa-chart-line"></i> Проверка звука и сети</button>
         <button type="button" class="menu-list-btn" id="queue-menu-btn" onclick="openPlaybackQueue()"><i class="fas fa-list-ol"></i> Очередь воспроизведения <span id="queue-count"></span></button>

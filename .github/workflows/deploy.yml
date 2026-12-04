@@ -197,25 +197,11 @@ jobs:
         run: |
           printf '%s' "$GITHUB_SHA" > deploy-version.txt
           printf '%s' "$GITHUB_SHA" > "deploy-$GITHUB_SHA.txt"
-          # The HTML records which exact commit was loaded, while the public
-          # marker changes on every successful deployment. This makes update
-          # prompts accurate even for non-JavaScript changes.
-          python - <<'PY'
-          from pathlib import Path
-          import os,re
-          file = Path('index.php')
-          html = file.read_text(encoding='utf-8')
-          token = 'content="__DAG_BUILD_COMMIT__"'
-          assert html.count(token) == 1, 'Missing deployment build identity'
-          commit = os.environ['GITHUB_SHA']
-          html = html.replace(token, 'content="' + commit + '"')
-          # Give each successful website commit unique local CSS/JS URLs so
-          # an old service worker cannot load old UI files after "Обновить".
-          pattern = r'((?:src|href)="(?:profile-sync\.js|script\.js|studio(?:-next|-center|-vision)?\.js|(?:style|modern|studio|studio-next|studio-touch|studio-vision|studio-sidebar-modern|khaib-theme)\.css)\?v=\d+)(?=")'
-          html, count = re.subn(pattern, lambda m: m.group(1) + '-' + commit[:12], html)
-          assert count >= 9, 'Revisioned CSS/JS assets are missing'
-          file.write_text(html, encoding='utf-8')
-          PY
+          # Missing deployment build identity must stop deployment.
+          # Keep unchanged resources at the same content-based URL, and
+          # generate a SHA-256 manifest for incremental verified PWA caching.
+          python3 scripts/prepare-web-release.py
+          test -s web-assets-manifest.json
 
       - name: Deploy site over FTP
         id: ftp_primary
@@ -256,6 +242,7 @@ jobs:
             *.js
             *.css
             manifest.json
+            web-assets-manifest.json
             .htaccess
             deploy-version.txt
             deploy-*.txt
@@ -299,6 +286,7 @@ jobs:
             *.js
             *.css
             manifest.json
+            web-assets-manifest.json
             .htaccess
             deploy-version.txt
             deploy-*.txt

@@ -674,7 +674,7 @@ async function downloadLatestAndroidApk() {
         showNotification('Не удалось открыть загрузку APK. Адрес: ' + ANDROID_APK_DOWNLOAD_URL);
     } finally {
         explicitApkDownloadBusy = false;
-        setApkDownloadLabel('Скачать APK для Android', false);
+        setApkDownloadLabel('Скачать полный APK для Android', false);
     }
 }
 async function openApkBrowserFallback() {
@@ -770,7 +770,7 @@ async function findAvailableAppUpdate() {
                 kind: 'web',
                 key: 'web:' + latest,
                 version: 'Сборка ' + latest.slice(0, 7),
-                message: 'На сайте появилась новая версия. Обновите страницу, чтобы получить изменения.'
+                message: 'Новая версия сайта готова. При обновлении загрузятся изменённые файлы; сохранённая музыка и настройки останутся.'
             };
         } finally {
             clearTimeout(timeout);
@@ -791,7 +791,7 @@ async function findAvailableAppUpdate() {
                     kind: 'ota',
                     key: 'ota:' + meta.version,
                     version: 'OTA ' + meta.version,
-                    message: 'Доступно обновление интерфейса Khaib Player; плейлисты и настройки останутся.'
+                    message: 'Обновление веб-части Android без скачивания полного APK. Музыка, плейлисты и настройки останутся.'
                 };
             }
         }
@@ -817,7 +817,7 @@ async function findAvailableAppUpdate() {
                 kind: 'apk',
                 key: 'apk:' + String(apk.version || ''),
                 version: String(apk.version || 'Android'),
-                message: 'Установлена: ' + String(apk.installedVersion || appInfo.version || 'Android') +
+                message: 'Новая версия Android требует полного APK и подтверждения установки. Установлена: ' + String(apk.installedVersion || appInfo.version || 'Android') +
                     '. Доступна: ' + String(apk.version || 'Android') +
                     '. После загрузки подтвердите замену приложения в системном установщике.'
             };
