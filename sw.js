@@ -178,9 +178,8 @@ self.addEventListener('fetch', function(event) {
         /\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4|webm)$/i.test(url.pathname)) return;
 
     // The deployment marker must always come from the network, never SW cache.
-    if (url.origin === self.location.origin &&
-        (url.pathname === '/deploy-version.txt' ||
-         url.pathname === '/web-assets-manifest.json')) return;
+    if (url.origin === self.location.origin && url.pathname === '/deploy-version.txt') return;
+    if (url.origin === self.location.origin && url.pathname === '/web-assets-manifest.json') return;
 
     // API и аудиопотоки не перехватываем: браузер должен управлять Range сам.
     if (url.origin === self.location.origin &&
