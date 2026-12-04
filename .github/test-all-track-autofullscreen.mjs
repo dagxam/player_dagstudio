@@ -38,7 +38,7 @@ assert.match(vision,/dx < 0 \? 'next' : 'prev'/);
 assert.match(vision,/if \(direction === 'next'\) window\.playNext\?\.\(\)/);
 assert.match(vision,/else window\.playPrev\?\.\(\)/);
 assert.match(studio,/renderPlaylist\(\);playTrack\(index\)/,'Liked songs use shared playback');
-assert.match(src,/div\.onclick = \(\) => \{ playTrack\(i\); \}/,'Track list uses shared playback');
+assert.match(src,/div\.onclick = \(\) => \{[\s\S]*?if\(multiCtx&&multiTracks\.active\)\{multiTrackToggle\(i\);return;\}[\s\S]*?playTrack\(i\);/,'Normal track taps play; multi-select taps only mark songs');
 assert.match(src,/await playTrack\(0\)/,'Wave uses shared playback');
 assert.match(html,/script\.js\?v=2406/);
 assert.match(sw,/dagstudio-player-shell-v2426/);
