@@ -53,7 +53,7 @@
     <link rel="stylesheet" href="studio-vision.css?v=18">
     <link rel="stylesheet" href="studio-sidebar-modern.css?v=13">
     <link rel="stylesheet" href="search-polish.css?v=1">
-    <link rel="stylesheet" href="khaib-theme.css?v=4">
+    <link rel="stylesheet" href="khaib-theme.css?v=5">
     <style>
         html.studio-booting .main-container{visibility:hidden!important}
         #studio-boot-splash{display:none}
@@ -568,8 +568,8 @@
 </div>
 
 <!-- Build 2393: transparent full-width My Wave artwork, floating radio selector and synchronized Android. -->
-<script src="profile-sync.js?v=2" defer></script>
-<script src="script.js?v=2405" defer></script>
+<script src="profile-sync.js?v=3" defer></script>
+<script src="script.js?v=2406" defer></script>
 <script src="studio.js?v=9" defer></script>
 <script src="studio-next.js?v=24" defer></script>
 <script src="studio-center.js?v=9" defer></script>

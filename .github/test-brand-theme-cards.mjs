@@ -30,15 +30,19 @@ for(const selector of ['.theme-choice-visual','.theme-choice-mark','.theme-curre
  assert.ok(css.includes(selector),'Missing style '+selector);
 assert.match(css,/color:var\(--theme-bright/,'Hero emphasis must follow theme');
 assert.match(css,/@media\(max-width:380px\)/,'Tight viewport requires compact layout');
+assert.match(css,/2406 — Mobile Wave stations are single-row chips/);
+assert.match(css,/scroll-snap-type:x proximity/);
+assert.match(css,/padding-top:calc\(113px \+ env\(safe-area-inset-top,0px\)\)/,
+  'The song title must receive more viewport height than the old large station rail');
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 assert.match(html,/khaib-theme\.css\?v=4/);
 assert.match(html,/studio-vision\.js\?v=19/);
-assert.match(html,/script\.js\?v=2405/);
-assert.match(sw,/dagstudio-player-shell-v2425/);
+assert.match(html,/script\.js\?v=2406/);
+assert.match(sw,/dagstudio-player-shell-v2426/);
 assert.match(sw,/khaib-theme\.css\?v=4/);
 assert.match(sw,/studio-vision\.js\?v=19/);
-assert.match(script,/WEB_BUILD_LABEL = '2405'/);
-assert.match(script,/\.register\('\/sw\.js\?v=2425'/);
+assert.match(script,/WEB_BUILD_LABEL = '2406'/);
+assert.match(script,/\.register\('\/sw\.js\?v=2426'/);
 assert.match(native,/copyFile\(join\(root, 'khaib-theme\.css'\)/);
 assert.match(native,/copyFile\(join\(root, 'studio-vision\.js'\)/);
 assert.match(native,/copyFile\(join\(root, 'studio-vision\.css'\)/);

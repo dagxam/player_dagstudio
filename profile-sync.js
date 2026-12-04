@@ -76,9 +76,17 @@
         while (attempts++ < 3) {
           if (owner !== current || epoch !== generation || username(getUser()) !== current) return false;
           const seq = entry.seq;
-          const response = await api('save_profile_setting', {
-            key, value: clone(entry.value), expected_revision: entry.revision || 0
-          });
+          let response;
+          try {
+            response = await api('save_profile_setting', {
+              key, value: clone(entry.value), expected_revision: entry.revision || 0
+            });
+          } catch (_) {
+            // Intermittent DNS/timeout failures must never abort account setup
+            // or lose dirty offline selections. Retry when bandwidth returns.
+            show('Профиль сохранён локально · сеть недоступна, повторим позже');
+            return false;
+          }
           if (owner !== current || epoch !== generation) return false;
           if (response?.success && Number.isInteger(response.revision)) {
             entry.revision = response.revision;
@@ -118,7 +126,14 @@
       for (const [key, item] of Object.entries(entries))
         if (!item?.dirty && item.revision > 0 && valid(key, item.value))
           known_revisions[key] = item.revision;
-      const result = await api('get_profile_settings', {known_revisions});
+      let result;
+      try {
+        result = await api('get_profile_settings', {known_revisions});
+      } catch (_) {
+        lastPull = 0;
+        show('Не удалось загрузить профиль · локальная музыка доступна');
+        return false;
+      }
       if (owner !== current || epoch !== generation) return false;
       if (!result?.success || !result.settings || typeof result.settings !== 'object') {
         lastPull = 0;

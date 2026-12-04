@@ -57,6 +57,7 @@ public final class DAGAudioEngine {
     private final ExecutorService nextHeadWorker = Executors.newSingleThreadExecutor();
     private volatile CacheWriter nextHeadWriter;
     private volatile int nextHeadEpoch;
+    private volatile boolean released;
     private String nextHeadKey = "";
     private String playingCacheKey = "";
     private Equalizer equalizer;
@@ -215,7 +216,7 @@ public final class DAGAudioEngine {
     // Media3 downloads the short head on a single background worker and
     // immediately reuses those bytes when setMediaItem() receives the song.
     public void preloadNextHead(String url, String cacheKey) {
-        if (!hasSource || !player.getPlayWhenReady() ||
+        if (released || !hasSource || !player.getPlayWhenReady() ||
             player.getPlaybackState() != Player.STATE_READY ||
             player.getBufferedPosition() - player.getCurrentPosition() < 18000L ||
             url == null || !url.startsWith("https://pl.khaib.ru/") ||
@@ -228,22 +229,29 @@ public final class DAGAudioEngine {
         final int epoch = nextHeadEpoch;
         nextHeadWorker.execute(() -> {
             if (epoch != nextHeadEpoch) return;
-            DataSpec spec = new DataSpec.Builder()
-                .setUri(Uri.parse(url))
-                .setKey(cacheKey)
-                .setPosition(0)
-                .setLength(NEXT_HEAD_BYTES)
-                .build();
-            CacheWriter writer = new CacheWriter(
-                nextHeadSource.createDataSource(), spec, null, null);
-            synchronized (this) {
-                if (epoch != nextHeadEpoch) return;
-                nextHeadWriter = writer;
-            }
+            CacheWriter writer = null;
             try {
+                // Source construction can also fail if an Android service is
+                // shutting down while a background prefetch is queued.
+                DataSpec spec = new DataSpec.Builder()
+                    .setUri(Uri.parse(url))
+                    .setKey(cacheKey)
+                    .setPosition(0)
+                    .setLength(NEXT_HEAD_BYTES)
+                    .build();
+                writer = new CacheWriter(nextHeadSource.createDataSource(), spec, null, null);
+                synchronized (this) {
+                    if (released || epoch != nextHeadEpoch) return;
+                    nextHeadWriter = writer;
+                }
                 writer.cache();
-            } catch (IOException ignored) {
-                // A lost provider must never interrupt an already playing song.
+            } catch (IOException | RuntimeException ignored) {
+                // Provider, cache and service lifecycle failures must not crash
+                // the app or permanently block a future prefetch for this track.
+                synchronized (this) {
+                    if (epoch == nextHeadEpoch && cacheKey.equals(nextHeadKey))
+                        nextHeadKey = "";
+                }
             } finally {
                 synchronized (this) {
                     if (nextHeadWriter == writer) nextHeadWriter = null;
@@ -382,6 +390,7 @@ public final class DAGAudioEngine {
     public static synchronized JSObject lastStatus() { return lastStatus; }
 
     public void release() {
+        released = true;
         cancelNextHead();
         nextHeadWorker.shutdownNow();
         streamNeedsBandwidth = false;

@@ -831,3 +831,57 @@ html[data-dag-theme="rainbow"] .khaib-inline-mark{
    font-size:.7rem!important;
  }
 }
+
+/* 2406 — Mobile Wave stations are single-row chips, not a clipped card rail.
+   Reclaim vertical space for artwork, song metadata and transport controls. */
+@media (max-width:768px) {
+ .vision-ui.showcase-wave-only:not([data-active-mix])>.vision-wave-genre-panel{
+   top:calc(55px + env(safe-area-inset-top,0px))!important;
+   left:8px!important;right:8px!important;
+   height:49px!important;max-height:49px!important;
+   padding:5px 2px!important;gap:0!important;
+   overflow:hidden!important;
+ }
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-heading,
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-year,
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-foot{display:none!important}
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-options{
+   display:flex!important;flex-direction:row!important;align-items:center!important;
+   width:100%!important;min-width:0!important;min-height:39px!important;
+   margin:0!important;padding:1px 4px 3px!important;gap:6px!important;
+   border:0!important;overflow-x:auto!important;overflow-y:hidden!important;
+   -webkit-overflow-scrolling:touch;scrollbar-width:none!important;
+   scroll-snap-type:x proximity;
+ }
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-options::-webkit-scrollbar{display:none}
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-option,
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-option.active{
+   display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;
+   height:35px!important;min-height:35px!important;max-height:35px!important;
+   gap:5px!important;margin:0!important;padding:4px 10px!important;
+   border:1px solid rgba(255,255,255,.16)!important;border-radius:999px!important;
+   background:rgba(16,18,30,.48)!important;box-shadow:none!important;
+   scroll-snap-align:start;white-space:nowrap!important;
+ }
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-option.active{
+   background:rgba(var(--theme-rgb,183,115,128),.26)!important;
+   border-color:var(--theme-bright,#e3a5ae)!important;
+ }
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-option>i:first-child{
+   flex:0 0 15px!important;width:15px!important;height:20px!important;font-size:.74rem!important;
+ }
+ .vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-copy strong{
+   font-size:.7rem!important;line-height:1!important;white-space:nowrap!important;
+ }
+ .vision-ui.showcase-wave-only:not([data-active-mix])>.left-col{
+   padding-top:calc(113px + env(safe-area-inset-top,0px))!important;
+ }
+}
+@media (max-width:768px) and (max-height:560px) {
+ .vision-ui.showcase-wave-only:not([data-active-mix])>.vision-wave-genre-panel{
+   top:calc(49px + env(safe-area-inset-top,0px))!important;
+ }
+ .vision-ui.showcase-wave-only:not([data-active-mix])>.left-col{
+   padding-top:calc(103px + env(safe-area-inset-top,0px))!important;
+ }
+}

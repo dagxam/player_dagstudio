@@ -123,4 +123,17 @@ assert.equal(cloud.get('bob:offline_library'),undefined,
  'Account B must not inherit Account A offline choices');
 android.sync.signOut();
 assert.equal(android.sync.change('smart_radio',false),false,'Signed-out settings stay local');
+
+// A rejected network request must not become an unhandled rejection/crash.
+const broken=device('offline-test');
+broken.sync.configure({
+  api:async()=>{throw new Error('DNS timeout');},
+  getUser:()=> 'offline-test',
+  read:key=>key==='smart_radio'?false:undefined,
+  apply:()=>{},status:()=>{}
+});
+assert.equal(await broken.sync.start('offline-test'),false,'Profile fetch failures are non-fatal');
+assert.equal(broken.sync.change('smart_radio',true),true);
+assert.equal(await broken.sync.flush(),false,'Failed upload remains queued for retry');
+assert.equal(JSON.parse(broken.store.get('dag_cloud_profile_v1:offline-test')).smart_radio.dirty,true);
 console.log('CLOUD_PROFILE_DESKTOP_ANDROID_CAS_OFFLINE_AND_ACCOUNT_ISOLATION_OK');
