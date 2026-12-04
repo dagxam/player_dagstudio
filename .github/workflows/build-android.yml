@@ -12,6 +12,7 @@ on:
       - '.github/test-four-instant-collections.mjs'
       - '.github/test-playlist-navigation.mjs'
       - '.github/test-playlist-visual.mjs'
+      - '.github/test-track-multiselect.mjs'
       - '.github/test-playback-latency.mjs'
       - '.github/test-stream-resilience.mjs'
       - '.github/test-continuous-playback.mjs'
@@ -188,6 +189,7 @@ jobs:
           node .github/test-search-history-ui.mjs
           node .github/test-collapsed-collections.mjs
           node .github/test-playlist-visual.mjs
+          node .github/test-track-multiselect.mjs
           node .github/test-update-notifications.mjs
           node .github/test-domain-migration.mjs
           node .github/test-pwa-offline-recovery.mjs
