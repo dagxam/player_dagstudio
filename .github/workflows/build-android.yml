@@ -11,6 +11,7 @@ on:
       - 'profile-sync.js'
       - '.github/test-four-instant-collections.mjs'
       - '.github/test-playlist-navigation.mjs'
+      - '.github/test-playlist-visual.mjs'
       - '.github/test-playback-latency.mjs'
       - '.github/test-stream-resilience.mjs'
       - '.github/test-continuous-playback.mjs'
