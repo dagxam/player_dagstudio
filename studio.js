@@ -43,6 +43,12 @@
   const likesButton=document.getElementById('studio-header-likes');
   const waveButton=document.getElementById('studio-header-wave');
   let showingLikes=false,libraryFingerprint='',coverName='';
+  let selectingLikes=false,likesDeleting=false;
+  const selectedLikes=new Set();
+  const likedKey=track=>String(track?.id?'id:'+track.id:'url:'+String(track?.url||''));
+  const refreshLikesPosition=()=>{
+    const scroll=library.scrollTop;renderLikes();library.scrollTop=scroll;
+  };
   function savedSongs(){
     if(typeof likedPlaylistTracks==='function')return likedPlaylistTracks();
     const known=new Set(),tracks=[];
@@ -55,6 +61,7 @@
   }
   function hideLikes(){
     showingLikes=false;
+    selectingLikes=false;selectedLikes.clear();
     library.classList.remove('active');
     right.classList.remove('studio-library-active');
     likesButton?.classList.remove('active');
@@ -63,6 +70,8 @@
   function renderLikes(){
     library.replaceChildren();
     const songs=savedSongs();
+    const available=new Set(songs.map(likedKey));
+    for(const key of selectedLikes)if(!available.has(key))selectedLikes.delete(key);
     const title=el('div','studio-library-top');
     const copy=el('div');
     copy.appendChild(el('span','studio-library-eyebrow','ВАША МУЗЫКА'));
@@ -83,17 +92,71 @@
         'Нажмите на сердечко рядом с песней, чтобы добавить её сюда.'));
       library.appendChild(empty);return;
     }
+    const toolbar=el('div','studio-likes-multi-toolbar');
+    toolbar.setAttribute('role','group');
+    toolbar.setAttribute('aria-label','Выбор любимых песен');
+    const action=(label,icon,handler,cls='')=>{
+      const button=el('button','track-multi-btn '+cls);button.type='button';
+      button.disabled=likesDeleting;
+      const i=el('i','fas fa-'+icon);i.setAttribute('aria-hidden','true');
+      button.append(i,document.createTextNode(label));
+      button.addEventListener('click',handler);return button;
+    };
+    if(!selectingLikes){
+      toolbar.appendChild(action('Выбрать несколько','check-double',()=>{
+        selectingLikes=true;selectedLikes.clear();refreshLikesPosition();
+      },'track-multi-start'));
+      toolbar.appendChild(el('small','track-multi-hint','Удаляйте сразу несколько отметок сердечком'));
+    }else{
+      const count=selectedLikes.size;
+      toolbar.appendChild(el('strong','track-multi-count',
+        likesDeleting?'Удаляем…':'Выбрано: '+count+' из '+songs.length));
+      toolbar.appendChild(action(count===songs.length?'Снять все':'Выбрать все','list-check',()=>{
+        selectedLikes.clear();
+        if(count!==songs.length)songs.forEach(t=>selectedLikes.add(likedKey(t)));
+        refreshLikesPosition();
+      }));
+      const remove=action('Убрать выбранные','trash',()=>{
+        if(likesDeleting||!selectedLikes.size)return;
+        const tracks=songs.filter(t=>selectedLikes.has(likedKey(t)));
+        window.removeFavoriteTracksBulk?.(tracks,()=>{
+          likesDeleting=false;selectedLikes.clear();selectingLikes=false;
+          if(showingLikes)refreshLikesPosition();
+        });
+      },'track-multi-remove');
+      remove.disabled=likesDeleting||!count;toolbar.appendChild(remove);
+      toolbar.appendChild(action('Отмена','xmark',()=>{
+        selectingLikes=false;selectedLikes.clear();refreshLikesPosition();
+      },'track-multi-cancel'));
+    }
+    library.appendChild(toolbar);
     const list=el('div','studio-liked-list');
     const image=themeCover();
     songs.forEach((track,index)=>{
       const card=el('button','studio-like-row');
-      card.type='button';card.title='Слушать '+String(track.title||'трек');
+      card.type='button';card.title=selectingLikes?'Выбрать '+String(track.title||'трек'):'Слушать '+String(track.title||'трек');
+      const chosen=selectingLikes&&selectedLikes.has(likedKey(track));
+      card.classList.toggle('studio-like-selected',chosen);
+      if(selectingLikes){
+        card.setAttribute('aria-pressed',String(chosen));
+        card.setAttribute('aria-label',(chosen?'Снять отметку: ':'Выбрать: ')+String(track.title||'трек'));
+        const check=el('span','studio-like-bulk-check');
+        check.appendChild(el('i','fas fa-'+(chosen?'check':'square')));
+        card.appendChild(check);
+      }
       const thumb=el('img','theme-aware-thumb');thumb.alt='';thumb.src=image;
       const info=el('div','studio-like-text');
       info.appendChild(el('strong','',track.title||'Без названия'));
       info.appendChild(el('small','',track.artist||'Неизвестный исполнитель'));
       card.append(thumb,info,el('i','fas fa-play studio-like-play'));
       card.addEventListener('click',()=>{
+        if(selectingLikes){
+          const key=likedKey(track);
+          if(selectedLikes.has(key))selectedLikes.delete(key);
+          else selectedLikes.add(key);
+          refreshLikesPosition();
+          return;
+        }
         hideLikes();
         playlist=songs.slice();currentTab='studio-likes';
         renderPlaylist();playTrack(index);
