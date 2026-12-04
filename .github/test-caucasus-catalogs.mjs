@@ -21,8 +21,9 @@ assert.doesNotMatch(html,/id="caucasus-radio-modal"/);
 assert.match(player,/Эльмира Магомедова/);
 assert.match(player,/Роза Мальсагова/);
 assert.match(player,/Мадина Кайтмазова/);
-assert.ok(html.includes('studio-center.js?v=9'));
-assert.ok(sw.includes('studio-center.js?v=9'));
+const centerVersion=html.match(/studio-center\.js\?v=(\d+)/)?.[1];
+assert.ok(centerVersion,'Studio Center asset revision is required');
+assert.ok(sw.includes('studio-center.js?v='+centerVersion),'Service worker must cache the matching center controller');
 assert.match(player,/const WEB_BUILD_LABEL = '\d+'/);
 for(const u of ['https://www.jamendo.com/start','https://soundcloud.com/discover','https://musicbrainz.org/']) {
   assert.ok(center.includes(u),u);
