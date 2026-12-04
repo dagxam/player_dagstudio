@@ -47,6 +47,9 @@ assert.equal(open.children[0].children[1].tag,'img','Cover uses existing verifie
 assert.equal(open.children[0].children[1].src,playlist.cover);
 assert.equal(open.children[1].children[0].textContent,playlist.name);
 assert.equal(open.children[1].children[1].textContent,'1 трек');
+assert.equal(open.children[1].children[2].cls,'showcase-playlist-open-hint');
+assert.equal(edit.children[1].textContent,'Настроить плейлист');
+assert.equal(open.children[0].children.at(-1).textContent,'KHAIB · ПЛЕЙЛИСТ');
 open.listeners.click();
 edit.listeners.click();
 assert.deepEqual(actions,[['open',57],['edit',57,'В дорогу','standard']]);
@@ -54,6 +57,8 @@ const plain=ctx.card({id:58,name:'Без обложки',tracks:[]});
 assert.equal(plain.children[0].children[0].children.filter(x=>x.tag==='img').length,0);
 assert.equal(plain.children[0].children[1].children[1].textContent,'0 треков');
 assert.match(stage,/gallery\.classList\.toggle\('showcase-playlist-library',mode==='playlists'\)/);
+assert.match(stage,/search\.addEventListener\('input'/,'Search should filter many real playlists');
+assert.match(stage,/row\.element\.hidden=!visible/,'Filter should hide cards without touching playback');
 assert.match(stage,/actions\.append\(create,manage\);gallery\.appendChild\(actions\);[\s\S]*?gallery\.appendChild\(grid\)/);
 assert.match(stage,/window\.studioCenterOpenPlaylist=function\(id\)/);
 assert.match(stage,/function openPlaylist\(pl\)/);
@@ -64,7 +69,8 @@ assert.match(stage,/openTrackManager\(pl\.id,pl\.name,pl\.type\)/);
 for(const selector of [
  '.showcase-playlist-library','.showcase-playlist-grid','.showcase-playlist-card',
  '.showcase-playlist-cover-image','.showcase-playlist-edit','.showcase-playlist-toolbar',
- '.showcase-playlist-empty','.playlist-editor-page','.playlist-editor-tracks',
+ '.showcase-playlist-empty','.showcase-playlist-open-hint','.showcase-playlist-filter',
+ '.playlist-editor-page','.playlist-editor-tracks','.tm-track-copy',
  '#manage-pl-modal','#save-modal','#input-modal'
 ])assert.ok(css.includes(selector),'Missing responsive playlist style '+selector);
 for(const breakpoint of ['@media(max-width:768px)','@media(max-width:370px)',

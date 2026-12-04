@@ -3874,10 +3874,16 @@ function openManagePlaylists() {
         const actions = document.createElement('div');
         actions.className = 'pl-manage-actions';
         const editBtn = document.createElement('button');
-        editBtn.innerHTML = '<i class="fas fa-pen"></i>';
+        editBtn.type='button';
+        editBtn.title='Редактировать '+String(pl.name||'плейлист');
+        editBtn.setAttribute('aria-label',editBtn.title);
+        editBtn.innerHTML = '<i class="fas fa-pen" aria-hidden="true"></i>';
         editBtn.addEventListener('click', () => openTrackManager(pl.id, pl.name, pl.type));
         const delBtn = document.createElement('button');
-        delBtn.innerHTML = '<i class="fas fa-trash"></i>';
+        delBtn.type='button';
+        delBtn.title='Удалить '+String(pl.name||'плейлист');
+        delBtn.setAttribute('aria-label',delBtn.title);
+        delBtn.innerHTML = '<i class="fas fa-trash" aria-hidden="true"></i>';
         delBtn.addEventListener('click', () => deletePlaylistFromManager(pl.id));
         actions.appendChild(editBtn);
         actions.appendChild(delBtn);
@@ -4076,9 +4082,21 @@ function renderTrackManagerList(pl) {
         icon.innerHTML = `<i class="fas fa-music"></i>`;
         const title = document.createElement('span');
         title.className = 'tm-title'; title.textContent = t.title || '';
-        info.appendChild(icon); info.appendChild(title);
+        const copy = document.createElement('span');
+        copy.className='tm-track-copy';
+        copy.appendChild(title);
+        if(t.artist){
+            const artist=document.createElement('small');
+            artist.className='tm-track-artist';
+            artist.textContent=String(t.artist);
+            copy.appendChild(artist);
+        }
+        info.appendChild(icon); info.appendChild(copy);
         const del = document.createElement('button');
-        del.className = 'tm-del'; del.innerHTML = '<i class="fas fa-trash"></i>';
+        del.type='button';del.className = 'tm-del';
+        del.title='Удалить '+String(t.title||'песню');
+        del.setAttribute('aria-label',del.title);
+        del.innerHTML = '<i class="fas fa-trash" aria-hidden="true"></i>';
         del.addEventListener('click', () => deleteTrackFromPlaylist(pl.id, t.id));
         div.appendChild(info); div.appendChild(del);
         list.appendChild(div); 

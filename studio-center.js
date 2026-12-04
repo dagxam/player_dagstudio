@@ -117,6 +117,7 @@ function playlistCard(pl){
  const name=String(pl?.name||'Плейлист');
  const amount=Array.isArray(pl?.tracks)?pl.tracks.length:0;
  const shell=make('article','showcase-playlist-card');
+ shell.setAttribute('aria-label','Плейлист: '+name);
  const open=make('button','showcase-playlist-open');
  open.type='button';open.title='Открыть '+name;
  open.setAttribute('aria-label','Открыть плейлист '+name);
@@ -133,17 +134,26 @@ function playlistCard(pl){
    art.appendChild(img);
  }
  const hover=make('span','showcase-playlist-hover');
- hover.appendChild(make('i','fas fa-play'));
+ hover.appendChild(make('i','fas fa-arrow-right'));
+ hover.setAttribute('aria-hidden','true');
  art.appendChild(hover);
+ const coverLabel=make('span','showcase-playlist-cover-label','KHAIB · ПЛЕЙЛИСТ');
+ coverLabel.setAttribute('aria-hidden','true');
+ art.appendChild(coverLabel);
  const info=make('span','showcase-playlist-info');
  info.appendChild(make('strong','showcase-playlist-name',name));
  info.appendChild(make('small','showcase-playlist-count',playlistCountLabel(amount,'трек','трека','треков')));
+ const openHint=make('span','showcase-playlist-open-hint');
+ openHint.appendChild(make('span','','Открыть песни'));
+ openHint.appendChild(make('i','fas fa-arrow-right'));
+ info.appendChild(openHint);
  open.append(art,info);
  open.addEventListener('click',()=>openPlaylist(pl));
  const edit=make('button','showcase-playlist-edit');edit.type='button';
  edit.title='Редактировать '+name;
  edit.setAttribute('aria-label',edit.title);
  edit.appendChild(make('i','fas fa-pen'));
+ edit.appendChild(make('span','','Настроить плейлист'));
  edit.addEventListener('click',()=>{
    if(typeof openTrackManager==='function')openTrackManager(pl.id,pl.name,pl.type);
  });
@@ -230,7 +240,33 @@ function render(mode='home'){
    else if(typeof openManagePlaylists==='function')openManagePlaylists();
   });
   actions.append(create,manage);gallery.appendChild(actions);
-  data.forEach(pl=>grid.appendChild(playlistCard(pl)));
+  const cards=data.map(pl=>({pl,element:playlistCard(pl)}));
+  for(const row of cards)grid.appendChild(row.element);
+  // Keep the cockpit uncluttered for small libraries; show a large touch-
+  // friendly search field when scrolling through many playlists is needed.
+  if(data.length>=7){
+   const filter=make('label','showcase-playlist-filter');
+   const filterGlyph=make('i','fas fa-magnifying-glass');
+   filterGlyph.setAttribute('aria-hidden','true');
+   const search=make('input','showcase-playlist-search');
+   search.type='search';search.autocomplete='off';search.spellcheck=false;
+   search.placeholder='Найти плейлист';
+   search.setAttribute('aria-label','Найти плейлист по названию');
+   filter.append(filterGlyph,search);
+   const noMatches=make('p','showcase-playlist-no-match','Плейлист не найден');
+   noMatches.hidden=true;noMatches.setAttribute('role','status');
+   search.addEventListener('input',()=>{
+    const query=String(search.value||'').trim().toLocaleLowerCase('ru-RU');
+    let matches=0;
+    for(const row of cards){
+     const visible=String(row.pl?.name||'').toLocaleLowerCase('ru-RU').includes(query);
+     row.element.hidden=!visible;
+     if(visible)matches++;
+    }
+    noMatches.hidden=matches!==0;
+   });
+   gallery.append(filter,noMatches);
+  }
   if(!data.length){
    const empty=make('div','showcase-playlist-empty');
    empty.appendChild(make('i','fas fa-music'));
