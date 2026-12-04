@@ -8392,6 +8392,7 @@ function switchTab(id) {
 }
 
 
+// --- RENDER PLAYLIST С ДИНАМИЧЕСКИМИ ЛОГОТИПАМИ ---
 /* Multi-select changes only the visible library. Audio playback uses its own
    queue; offline deletion affects this device only, never server playlists. */
 const multiTracks={tab:'',active:false,busy:false,keys:new Set()};
@@ -8637,7 +8638,6 @@ function multiTrackToolbar(ctx){
     return box;
 }
 
-// --- RENDER PLAYLIST С ДИНАМИЧЕСКИМИ ЛОГОТИПАМИ ---
 function renderPlaylistOfflineFooter(){
     const selected=playlists.find(p=>String(p.id)===String(currentTab));
     if(!selected||!playlist.length)return;
