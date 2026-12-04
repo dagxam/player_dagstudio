@@ -30,7 +30,7 @@ def prepare(root, commit):
     # Only local files. A unique content hash gives a stable URL on no-op
     # releases, including for assets referenced from index.php without ?v.
     def local_file(url):
-        if not re.fullmatch(r"/?[a-zA-Z0-9_.\\-/]+", url):
+        if not re.fullmatch(r"/?[a-zA-Z0-9_.\-/]+", url):
             return None
         relative = url.lstrip("/")
         if any(part in (".", "..") for part in Path(relative).parts):
@@ -39,9 +39,9 @@ def prepare(root, commit):
         return path if path.is_file() else None
 
     asset_pattern = re.compile(
-        r'(?P<prefix>(?:src|href)=")(?P<path>/?[A-Za-z0-9_.\\-/]+'
-        r'\\.(?:js|css|svg|png|webp|json|woff2))'
-        r'(?:\\?v=(?P<version>[a-zA-Z0-9_.-]+))?(?P<suffix>")'
+        r'(?P<prefix>(?:src|href)=")(?P<path>/?[A-Za-z0-9_.\-/]+'
+        r'\.(?:js|css|svg|png|webp|json|woff2))'
+        r'(?:\?v=(?P<version>[a-zA-Z0-9_.-]+))?(?P<suffix>")'
     )
     referenced = set()
     def version(match):
@@ -50,7 +50,7 @@ def prepare(root, commit):
             return match.group(0)
         fingerprint = digest(target)[:12]
         original = match.group("version") or "1"
-        prefix = original.split("-")[0] if re.fullmatch(r"\\d+-[0-9a-f]{12}", original) else original
+        prefix = original.split("-")[0] if re.fullmatch(r"\d+-[0-9a-f]{12}", original) else original
         path = "/" + match.group("path").lstrip("/")
         referenced.add(path)
         return match.group("prefix") + match.group("path") + "?v=" + prefix + "-" + fingerprint + match.group("suffix")
@@ -67,7 +67,7 @@ def prepare(root, commit):
 
     # The static CORE_ASSETS list provides a development fallback; the actual
     # published PWA precaches these content-fingerprinted URLs from HTML.
-    match = re.search(r"const CORE_ASSETS = \\[([\\s\\S]*?)\\];", sw)
+    match = re.search(r"const CORE_ASSETS = \[([\s\S]*?)\];", sw)
     if not match:
         raise ValueError("Service worker asset list missing")
     listed = re.findall(r"'(/[^']+)'", match.group(1))

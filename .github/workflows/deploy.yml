@@ -75,6 +75,7 @@ jobs:
           node .github/test-playlist-visual.mjs
           node .github/test-update-notifications.mjs
           node .github/test-domain-migration.mjs
+          node .github/test-incremental-web-release.mjs
           node .github/test-atomic-deploy.mjs
           node .github/test-khaib-brand.mjs
           node .github/test-khaib-theme-switch.mjs

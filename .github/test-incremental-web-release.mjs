@@ -20,7 +20,7 @@ try{
     const input=readFileSync(join(root,'index.php'),'utf8').replace(
       /content="[a-f0-9]{40}"/,'content="__DAG_BUILD_COMMIT__"');
     writeFileSync(join(root,'index.php'),input.replace(
-      /\\?v=2406-[0-9a-f]{12}/,'?v=2406').replace(/\\?v=1-[0-9a-f]{12}/,'?v=1'));
+      /\?v=2406-[0-9a-f]{12}/,'?v=2406').replace(/\?v=1-[0-9a-f]{12}/,'?v=1'));
     writeFileSync(join(root,'sw.js'),
       "const DAG_SHELL_BUILD_COMMIT = '__DAG_SW_BUILD_COMMIT__';\n" +
       "const CORE_ASSETS = ['/', '/index.php', '/script.js?v=2406', '/style.css?v=1'];");
@@ -31,15 +31,15 @@ try{
   };
   const first=run(a);
   assert.equal(first.manifest.commit,a);
-  assert.match(first.html,/script\\.js\\?v=2406-[0-9a-f]{12}/);
-  const js1=first.html.match(/script\\.js\\?v=2406-[0-9a-f]{12}/)[0];
-  const css1=first.html.match(/style\\.css\\?v=1-[0-9a-f]{12}/)[0];
+  assert.match(first.html,/script\.js\?v=2406-[0-9a-f]{12}/);
+  const js1=first.html.match(/script\.js\?v=2406-[0-9a-f]{12}/)[0];
+  const css1=first.html.match(/style\.css\?v=1-[0-9a-f]{12}/)[0];
   writeFileSync(join(root,'script.js'),'const test=2;');
   const second=run(b);
-  assert.notEqual(second.html.match(/script\\.js\\?v=2406-[0-9a-f]{12}/)[0],js1);
-  assert.equal(second.html.match(/style\\.css\\?v=1-[0-9a-f]{12}/)[0],css1,
+  assert.notEqual(second.html.match(/script\.js\?v=2406-[0-9a-f]{12}/)[0],js1);
+  assert.equal(second.html.match(/style\.css\?v=1-[0-9a-f]{12}/)[0],css1,
     'Unchanged CSS must retain its cache URL across commits');
-  assert.ok(second.manifest.assets['/'+second.html.match(/script\\.js\\?v=2406-[0-9a-f]{12}/)[0]]);
+  assert.ok(second.manifest.assets['/'+second.html.match(/script\.js\?v=2406-[0-9a-f]{12}/)[0]]);
   assert.ok(!Object.keys(second.manifest.assets).some(key=>key==='/script.js?v=2406'),
     'Do not precache an obsolete duplicate asset');
   assert.match(readFileSync(join(root,'sw.js'),'utf8'),new RegExp(b));

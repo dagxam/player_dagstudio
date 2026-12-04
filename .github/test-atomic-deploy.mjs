@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 const deploy=readFileSync(new URL('./workflows/deploy.yml',import.meta.url),'utf8');
 const publisher=readFileSync(new URL('../scripts/deploy-atomic-ftp.py',import.meta.url),'utf8');
 assert.equal((deploy.match(/          exclude: \|/g)||[]).length,2);
-for(const file of ['*.php','*.js','*.css','manifest.json','.htaccess','deploy-version.txt','deploy-*.txt']) {
+for(const file of ['*.php','*.js','*.css','manifest.json','web-assets-manifest.json','.htaccess','deploy-version.txt','deploy-*.txt']) {
  assert.equal(deploy.split('          exclude: |').slice(1).filter(section=>section.includes('\n            '+file+'\n')).length,2,
    'Bulk FTP must exclude '+file);
 }

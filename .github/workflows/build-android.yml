@@ -142,7 +142,9 @@ jobs:
         run: node .github/test-connectivity.mjs
 
       - name: Test signed OTA manifest and fallback
-        run: node .github/test-ota-update.mjs
+        run: |
+          node .github/test-incremental-web-release.mjs
+          node .github/test-ota-update.mjs
 
       - name: Test native progress and touch seeking
         run: node .github/test-native-media.mjs
