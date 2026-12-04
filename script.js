@@ -8391,6 +8391,252 @@ function switchTab(id) {
     renderQuickMixButtons();
 }
 
+
+/* Multi-select changes only the visible library. Audio playback uses its own
+   queue; offline deletion affects this device only, never server playlists. */
+const multiTracks={tab:'',active:false,busy:false,keys:new Set()};
+function multiTrackContext(){
+    if(currentTab==='offline')return {kind:'offline',tab:'offline'};
+    const pl=playlists.find(p=>String(p.id)===String(currentTab));
+    if(currentTab==='studio-likes'||pl?.type==='favorites')
+        return {kind:'likes',tab:String(currentTab)};
+    return pl?{kind:'playlist',tab:String(currentTab),id:pl.id}:null;
+}
+function multiTrackKey(track,index,context){
+    if(context.kind==='playlist')return 'id:'+String(track?.id||'index-'+index);
+    if(context.kind==='likes')return 'liked:'+String(track?.id||tasteTrackId(track)||canonicalTrackUrl(track));
+    return 'cache:'+canonicalTrackUrl(track);
+}
+function multiTrackEligible(track,context){
+    if(!track?.url)return false;
+    if(context.kind==='playlist')return !!track.id;
+    if(context.kind==='likes')return !!(track.title&&track.artist);
+    // Uploaded local files are not disposable audio-cache downloads.
+    return !!canonicalTrackUrl(track)&&isRemoteMediaUrl(track.url);
+}
+function multiTrackSelected(context){
+    return playlist.filter((track,i)=>multiTrackEligible(track,context)&&
+        multiTracks.keys.has(multiTrackKey(track,i,context)));
+}
+function multiTrackRedraw(){
+    const scroll=listEl.scrollTop;
+    renderPlaylist();
+    listEl.scrollTop=scroll;
+}
+function multiTrackToggle(index){
+    const context=multiTrackContext(),track=playlist[index];
+    if(!context||!multiTracks.active||multiTracks.busy||!multiTrackEligible(track,context))return;
+    const key=multiTrackKey(track,index,context);
+    if(multiTracks.keys.has(key))multiTracks.keys.delete(key);
+    else multiTracks.keys.add(key);
+    multiTrackRedraw();
+}
+function multiTrackDownload(){
+    const ctx=multiTrackContext();
+    if(!ctx||ctx.kind==='offline'||multiTracks.busy)return;
+    const tracks=multiTrackSelected(ctx).filter(canSaveTrackOffline);
+    if(!tracks.length)return showNotification('Нет выбранных треков, доступных для скачивания.');
+    rememberOfflineProfileSelection(tracks);
+    startOfflineBatch(tracks);
+}
+let multiFavoriteBusy=false;
+// One confirmation and one profile sync for all hearts; ordinary playlists
+// retain their own entries and the currently playing song is uninterrupted.
+window.removeFavoriteTracksBulk=function(tracks,completed){
+    if(multiFavoriteBusy)return showNotification('Дождитесь завершения удаления.');
+    if(!currentUser)return showNotification('Войдите в аккаунт для изменения «Мне нравится».');
+    const selected=[],seen=new Set();
+    for(const track of tracks||[]){
+        if(!track?.url||!track.title||!track.artist||!isFavoriteTrack(track))continue;
+        const identity=tasteTrackId(track)||canonicalTrackUrl(track);
+        if(!identity||seen.has(identity))continue;
+        seen.add(identity);selected.push(track);
+    }
+    if(!selected.length)return showNotification('Нет выбранных любимых песен.');
+    showConfirm('Убрать из «Мне нравится» '+selected.length+
+        ' песен? В остальных плейлистах они сохранятся.',()=>{
+        if(multiFavoriteBusy)return;
+        multiFavoriteBusy=true;
+        void (async()=>{
+            let removed=0,failed=0;
+            try{
+                for(const track of selected){
+                    const key=tasteTrackId(track)||canonicalTrackUrl(track);
+                    if(favoriteToggleInFlight.has(key)){failed++;continue;}
+                    favoriteToggleInFlight.add(key);
+                    try{
+                        const result=await api('set_favorite',{liked:false,track:{
+                            title:track.title,artist:track.artist,url:track.url,
+                            thumb:track.thumb||'',type:'audio'}});
+                        if(!result?.success)throw Error(result?.error||'Ошибка избранного');
+                        const fav=favoritePlaylist();
+                        if(fav)fav.tracks=(fav.tracks||[]).filter(t=>!favoriteTrackMatches(t,track));
+                        tasteUndoLike(track);
+                        removed++;
+                    }catch(error){failed++;console.warn('Bulk favorites:',error);}
+                    finally{favoriteToggleInFlight.delete(key);}
+                }
+                if(removed){
+                    saveOfflinePlaylistsSnapshot(playlists);
+                    renderCurrentPlaylistFromAccountData();
+                    await loadUserData(true).catch(()=>false);
+                }
+            }finally{
+                multiFavoriteBusy=false;
+                if(typeof completed==='function')completed({removed,failed});
+                showNotification('Убрано из «Мне нравится»: '+removed+
+                    (failed?' · ошибок: '+failed:''));
+            }
+        })();
+    });
+};
+async function multiTrackDeletePlaylist(ctx,tracks){
+    const owner=playlists.find(p=>String(p.id)===String(ctx.id));
+    if(!owner||owner.type==='favorites')return {removed:0,failed:tracks.length};
+    let removed=0,failed=0;const garbage=[];
+    for(const track of tracks){
+        if(!track.id||!(owner.tracks||[]).some(t=>String(t.id)===String(track.id))){
+            failed++;continue;
+        }
+        try{
+            const response=await api('delete_track',{track_id:track.id});
+            if(!response?.success)throw Error(response?.error||'Ошибка сервера');
+            owner.tracks=owner.tracks.filter(t=>String(t.id)!==String(track.id));
+            garbage.push(track);removed++;
+        }catch(error){failed++;console.warn('Bulk playlist:',error);}
+    }
+    if(removed){
+        saveOfflinePlaylistsSnapshot(playlists);
+        renderCurrentPlaylistFromAccountData();
+        await loadUserData(true).catch(()=>false);
+        const playing=playbackPlaylist[currentIndex];
+        for(const track of garbage)
+            if(canonicalTrackUrl(track)!==canonicalTrackUrl(playing))
+                await deleteDeviceCachedTrack(track,false).catch(()=>{});
+    }
+    return {removed,failed};
+}
+async function multiTrackDeleteOffline(tracks){
+    if(nativeCacheWorkerRunning||webCacheWorkerRunning)
+        return {removed:0,failed:tracks.length,reason:'Подождите завершения скачивания.'};
+    const playing=playbackPlaylist[currentIndex];
+    if(playbackWanted&&tracks.some(t=>canonicalTrackUrl(t)===canonicalTrackUrl(playing)))
+        return {removed:0,failed:tracks.length,reason:'Приостановите воспроизведение выбранной песни.'};
+    const deleted=new Set();let removed=0,failed=0;
+    for(const track of tracks){
+        const url=canonicalTrackUrl(track);
+        if(!url||!isRemoteMediaUrl(track.url)){failed++;continue;}
+        try{
+            if(!(await deleteDeviceCachedTrack(track,true,true))){failed++;continue;}
+            deleted.add(url);removed++;
+        }catch(error){failed++;}
+    }
+    if(removed){
+        try{
+            localStorage.setItem(offlineKeepKey(),JSON.stringify(
+                offlineKeptUrls().filter(url=>!deleted.has(url))));
+            localStorage.setItem(offlineCatalogKey(),JSON.stringify(
+                offlineCatalogRead().filter(t=>!deleted.has(canonicalTrackUrl(t)))));
+        }catch(error){}
+        if(playbackTab==='offline'){
+            const current=playbackPlaylist[currentIndex];
+            playbackPlaylist=playbackPlaylist.filter(t=>!deleted.has(canonicalTrackUrl(t)));
+            currentIndex=current?playbackPlaylist.findIndex(t=>
+                canonicalTrackUrl(t)===canonicalTrackUrl(current)):-1;
+            if(currentIndex<0){
+                playbackWanted=false;
+                try{mainAudio.pause();mainAudio.removeAttribute('src');mainAudio.load();}catch(error){}
+                updateState(false);
+            }
+        }
+        if(currentTab==='offline')playlist=await offlineTrackList();
+    }
+    return {removed,failed};
+}
+function multiTrackDeleteSelected(){
+    const ctx=multiTrackContext();
+    if(!ctx||multiTracks.busy)return;
+    const selected=multiTrackSelected(ctx);
+    if(!selected.length)return showNotification('Сначала отметьте песни.');
+    if(ctx.kind==='likes'){
+        window.removeFavoriteTracksBulk(selected,()=>{
+            if(currentTab===ctx.tab){
+                multiTracks.active=false;multiTracks.keys.clear();
+                playlist=likedPlaylistTracks();multiTrackRedraw();
+            }
+        });
+        return;
+    }
+    if(ctx.kind==='offline'&&(nativeCacheWorkerRunning||webCacheWorkerRunning))
+        return showNotification('Подождите завершения скачивания.');
+    if(ctx.kind==='offline'&&playbackWanted&&selected.some(t=>
+        canonicalTrackUrl(t)===canonicalTrackUrl(playbackPlaylist[currentIndex])))
+        return showNotification('Сначала поставьте играющую песню на паузу.');
+    showConfirm(ctx.kind==='offline'
+        ?'Удалить '+selected.length+' аудиофайлов только с устройства? Плейлисты не изменятся.'
+        :'Удалить '+selected.length+' песен только из этого плейлиста?',()=>{
+        if(multiTracks.busy)return;
+        multiTracks.busy=true;multiTrackRedraw();
+        void (async()=>{
+            let result={removed:0,failed:selected.length};
+            try{result=ctx.kind==='offline'
+                ?await multiTrackDeleteOffline(selected)
+                :await multiTrackDeletePlaylist(ctx,selected);}
+            catch(error){console.warn('Bulk removal:',error);}
+            finally{
+                multiTracks.busy=false;multiTracks.active=false;multiTracks.keys.clear();
+                if(currentTab===ctx.tab)multiTrackRedraw();
+                showNotification(result.reason||('Удалено: '+result.removed+
+                    (result.failed?' · не удалось: '+result.failed:'')));
+            }
+        })();
+    });
+}
+function multiTrackToolbar(ctx){
+    const selectable=playlist.filter(t=>multiTrackEligible(t,ctx));
+    if(!selectable.length)return null;
+    const box=document.createElement('div');box.className='track-multi-toolbar';
+    box.setAttribute('role','group');box.setAttribute('aria-label','Выбор нескольких песен');
+    const button=(label,icon,callback,cls='')=>{
+        const el=document.createElement('button');el.type='button';el.className='track-multi-btn '+cls;
+        el.disabled=multiTracks.busy;
+        const i=document.createElement('i');i.className='fas fa-'+icon;
+        i.setAttribute('aria-hidden','true');el.append(i,document.createTextNode(label));
+        el.addEventListener('click',callback);return el;
+    };
+    if(!multiTracks.active){
+        box.appendChild(button('Выбрать несколько','check-double',()=>{
+            multiTracks.active=true;multiTracks.keys.clear();multiTrackRedraw();
+        },'track-multi-start'));
+        const hint=document.createElement('small');hint.className='track-multi-hint';
+        hint.textContent='Выделите песни, затем выберите действие';box.appendChild(hint);
+        return box;
+    }
+    const count=multiTrackSelected(ctx).length;
+    const status=document.createElement('strong');status.className='track-multi-count';
+    status.setAttribute('aria-live','polite');
+    status.textContent=multiTracks.busy?'Удаляем…':'Выбрано: '+count+' из '+selectable.length;
+    box.appendChild(status);
+    box.appendChild(button(count===selectable.length?'Снять все':'Выбрать все','list-check',()=>{
+        if(count===selectable.length)multiTracks.keys.clear();
+        else playlist.forEach((t,i)=>{
+            if(multiTrackEligible(t,ctx))multiTracks.keys.add(multiTrackKey(t,i,ctx));
+        });
+        multiTrackRedraw();
+    }));
+    if(ctx.kind!=='offline'){
+        const save=button('Скачать','download',multiTrackDownload,'track-multi-save');
+        save.disabled=multiTracks.busy||!multiTrackSelected(ctx).some(canSaveTrackOffline);
+        box.appendChild(save);
+    }
+    const del=button('Удалить выбранные','trash',multiTrackDeleteSelected,'track-multi-remove');
+    del.disabled=multiTracks.busy||!count;box.appendChild(del);
+    box.appendChild(button('Отмена','xmark',()=>{
+        multiTracks.active=false;multiTracks.keys.clear();multiTrackRedraw();
+    },'track-multi-cancel'));
+    return box;
+}
+
 // --- RENDER PLAYLIST С ДИНАМИЧЕСКИМИ ЛОГОТИПАМИ ---
 function renderPlaylistOfflineFooter(){
     const selected=playlists.find(p=>String(p.id)===String(currentTab));
@@ -8415,7 +8661,20 @@ function renderPlaylistOfflineFooter(){
     listEl.appendChild(footer);
 }
 function renderPlaylist() { 
-    listEl.innerHTML = ''; 
+    listEl.innerHTML = '';
+    const multiCtx=multiTrackContext();
+    if(!multiCtx||multiTracks.tab!==multiCtx.tab){
+        multiTracks.tab=multiCtx?.tab||'';
+        multiTracks.active=false;multiTracks.keys.clear();
+    }
+    if(multiCtx&&multiTracks.active){
+        const possible=new Set(playlist.map((track,i)=>multiTrackEligible(track,multiCtx)
+            ?multiTrackKey(track,i,multiCtx):null).filter(Boolean));
+        for(const key of multiTracks.keys)if(!possible.has(key))multiTracks.keys.delete(key);
+    }
+    listEl.classList.toggle('track-multi-mode',!!multiCtx&&multiTracks.active);
+    const toolbar=multiCtx?multiTrackToolbar(multiCtx):null;
+    if(toolbar)listEl.appendChild(toolbar);
     const fragment = document.createDocumentFragment();
     
     let currentThemeName = localStorage.getItem('dag_theme') || 'brown';
@@ -8582,8 +8841,22 @@ function renderPlaylist() {
             iconWrap.innerHTML = iconHtml;
         }
 
+        if(multiCtx&&multiTracks.active&&multiTrackEligible(t,multiCtx)){
+            const checked=multiTracks.keys.has(multiTrackKey(t,i,multiCtx));
+            div.classList.toggle('track-multi-selected',checked);
+            const pick=document.createElement('button');
+            pick.type='button';pick.className='track-multi-check';
+            pick.setAttribute('aria-label',(checked?'Снять отметку: ':'Выбрать: ')+String(t.title||'Трек'));
+            pick.setAttribute('aria-pressed',String(checked));
+            pick.innerHTML='<i class="fas fa-'+(checked?'check':'square')+'" aria-hidden="true"></i>';
+            pick.addEventListener('click',e=>{e.stopPropagation();multiTrackToggle(i);});
+            div.appendChild(pick);
+        }
         div.appendChild(isSearchCard?iconWrap:iconWrap.firstChild); div.appendChild(left); div.appendChild(actions);
-        div.onclick = () => { playTrack(i); }; 
+        div.onclick = () => {
+            if(multiCtx&&multiTracks.active){multiTrackToggle(i);return;}
+            playTrack(i);
+        }; 
         fragment.appendChild(div); 
     }); 
     listEl.appendChild(fragment);
