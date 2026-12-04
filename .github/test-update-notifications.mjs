@@ -36,7 +36,9 @@ for(const id of ['app-update-modal','app-update-title','app-update-apply-btn',
 }
 assert.match(html, /name="dag-build-commit" content="__DAG_BUILD_COMMIT__"/);
 assert.match(css, /#app-update-modal\.show/);
-assert.match(js, /async function offerNativeUpdateOnLaunch\(/);
+assert.match(js, /async function offerNativeUpdateOnLaunch\\(/);
+assert.match(js, /window\\.addEventListener\\('dag-vision-ready', notifyNativeBundleReady/,
+  'A new Android OTA bundle must be acknowledged after the real player UI renders');
 const shellVersion = sw.match(/dagstudio-player-shell-v(\d+)/)?.[1];
 assert.ok(shellVersion, 'PWA shell version missing');
 assert.ok(js.includes(".register('/sw.js?v=" + shellVersion + "'"),

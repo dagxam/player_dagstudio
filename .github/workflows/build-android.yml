@@ -8,6 +8,7 @@ on:
       - 'native/android/**'
       # All shared player code is bundled into the downloadable APK.
       - 'script.js'
+      - 'profile-sync.js'
       - '.github/test-four-instant-collections.mjs'
       - '.github/test-playlist-navigation.mjs'
       - '.github/test-playback-latency.mjs'

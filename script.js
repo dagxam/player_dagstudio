@@ -114,6 +114,28 @@ function nativeUpdaterBridge() {
         : getCapacitorPlugin('CapacitorUpdater');
 }
 
+// Confirm a newly activated OTA bundle only after the real player interface
+// renders. CapacitorUpdater can roll back a bundle without notifyAppReady().
+let nativeBundleReadyAcknowledged = false;
+function notifyNativeBundleReady() {
+    if (!IS_NATIVE_APP || nativeBundleReadyAcknowledged ||
+        !document.querySelector('.main-container.vision-ui .vision-topbar') ||
+        !document.getElementById('vision-home-hero')) return;
+    const updater = nativeUpdaterBridge();
+    if (typeof updater?.notifyAppReady !== 'function') return;
+    nativeBundleReadyAcknowledged = true;
+    Promise.resolve(updater.notifyAppReady()).catch(error => {
+        nativeBundleReadyAcknowledged = false;
+        console.warn('Cannot confirm native OTA readiness:', error);
+    });
+}
+if (IS_NATIVE_APP) {
+    window.addEventListener('dag-vision-ready', notifyNativeBundleReady, {once:true});
+    document.addEventListener('DOMContentLoaded', notifyNativeBundleReady, {once:true});
+    setTimeout(notifyNativeBundleReady, 1800);
+    setTimeout(notifyNativeBundleReady, 6500);
+}
+
 async function fetchUpdateJson(url) {
     if (IS_NATIVE_APP) {
         const response = await nativeHttpRequest({
