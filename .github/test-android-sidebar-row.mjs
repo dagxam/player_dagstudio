@@ -20,9 +20,9 @@ assert.match(patch,/\.showcase-nav-btn:active/);
 assert.match(patch,/prefers-reduced-motion:reduce/);
 assert.match(index,/studio-sidebar-modern\.css\?v=13/);
 assert.match(sw,/studio-sidebar-modern\.css\?v=13/);
-assert.match(index,/script\.js\?v=2405/);
-assert.match(sw,/dagstudio-player-shell-v2425/);
-assert.match(js,/WEB_BUILD_LABEL = '2405'/);
+assert.match(index,/script\.js\?v=2406/);
+assert.match(sw,/dagstudio-player-shell-v2426/);
+assert.match(js,/WEB_BUILD_LABEL = '2406'/);
 // The last stylesheet rules must beat coarse-pointer and short-screen
 // overrides: collapsed rail is icon-only and its toggle always remains shown.
 const final=css.slice(css.lastIndexOf('/* 2402 / Android CC3:'));
