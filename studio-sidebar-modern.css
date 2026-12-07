@@ -1392,3 +1392,14 @@
     white-space:nowrap!important;overflow-wrap:normal!important;
   }
 }
+
+/* 2409: The high-z-index fullscreen Back button must not cover the expanded
+   rail toggle on 800–1199px Android head units. The rail's actual width at
+   these viewports is clamp(210px,23vw,238px), not the old 17vw estimate. */
+@media (min-width:769px) and (max-width:1199px),
+       (min-width:769px) and (max-height:740px) {
+ .main-container.studio-showcase.vision-ui:not(.showcase-nav-collapsed).vision-player-expanded>.vision-player-back,
+ .main-container.studio-showcase.vision-ui:not(.showcase-nav-collapsed).showcase-wave-only>.vision-player-back{
+  left:calc(clamp(210px,23vw,238px) + 16px)!important;
+ }
+}

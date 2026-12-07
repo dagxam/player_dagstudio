@@ -818,13 +818,13 @@
     const active = document.querySelector('#studio-navigation .showcase-nav-btn.active')?.dataset.showcase;
     const menuOpen = root.querySelector('.showcase-sidebar')?.classList.contains('open') ||
       document.getElementById('showcase-menu-toggle')?.getAttribute('aria-expanded') === 'true';
+    const fallback = ['search','offline','settings','collections'].includes(active)
+      ? 'menu' : (active || 'home');
     const selected = menuOpen ? 'menu'
       : root.classList.contains('showcase-wave-only') ? 'wave'
-      : root.classList.contains('vision-player-expanded')
-        ? (active === 'wave' ? 'wave' : 'current')
+      : root.classList.contains('vision-player-expanded') ? fallback
       : (pane.classList.contains('showcase-curated') && active === 'wave') ? 'home'
-      : ['search','offline','settings','collections'].includes(active) ? 'menu'
-      : active;
+      : fallback;
     root.classList.toggle('vision-home-active', selected === 'home');
     for (const [key, item] of bottomMap) {
       const on = selected === key;
