@@ -6655,7 +6655,12 @@ async function playInstantMixNext(key){
         smartRadioPrefetch.token===token?smartRadioPrefetch:null;
     try{
         let candidate=prefetch?.candidate||null;
-        if(!candidate&&prefetch?.promise)candidate=await prefetch.promise;
+        // A metadata search can hang even while music streaming works.
+        // Do not wait forever for a queued next-song lookup on a car radio.
+        if(!candidate&&prefetch?.promise)candidate=await Promise.race([
+            prefetch.promise,
+            new Promise(resolve=>setTimeout(()=>resolve(null),4500))
+        ]);
         if(!candidate)candidate=await findInstantMixNextCandidate(key,current);
         if(token!==currentPlaybackToken||String(playbackTab)!==before||!playbackWanted)return;
         if(candidate){

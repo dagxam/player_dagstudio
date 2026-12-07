@@ -7,6 +7,13 @@ const railCss=read('studio-sidebar-modern.css'),navScript=read('studio-next.js')
 const native=read('scripts/build-native-web.mjs');
 const controller=read('script.js');
 const expected=['Поиск','Моя волна','Плейлисты','Мне нравится','Офлайн','Подборки','Настройки'];
+const themeCss=read('khaib-theme.css');
+assert.match(vision,/item\.setAttribute\('aria-pressed', String\(on\)\)/);
+assert.match(vision,/const menuOpen = root\.querySelector\('\.showcase-sidebar'\)/);
+assert.match(vision,/watch\.observe\(pane, \{attributes:true,attributeFilter:\['class'\]\}\)/);
+assert.match(themeCss,/\.vision-bottom-nav \.vision-bottom-item\[aria-pressed="true"\]/);
+assert.match(themeCss,/#btn-shuffle\.active/);
+assert.match(themeCss,/#btn-repeat\.active/);
 const cssRevision=html.match(/studio-vision\.css\?v=(\d+)/)?.[1];
 assert.ok(cssRevision, 'Vision stylesheet must have a revision');
 

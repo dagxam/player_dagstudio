@@ -37,6 +37,16 @@ assert.equal(audio.duration,240);
 assert.equal(audio.currentTime,18.1);
 assert.equal(audio.buffered.end(0),62);
 assert.ok(playheadEvents>0 && metadataEvents>0);
+const suppressed=new Event('dag-native-audio-status');
+suppressed.detail={...event.detail,requestId:audio._requestId,
+  playing:false,playWhenReady:true,suppressed:true};
+window.dispatchEvent(suppressed);
+assert.equal(audio._suppressed,true,'Native audio focus must reach browser controller');
+assert.equal(audio._playWhenReady,true,'Desired native playback state must be explicit');
+const focusReturned=new Event('dag-native-audio-status');
+focusReturned.detail={...suppressed.detail,playing:true,suppressed:false};
+window.dispatchEvent(focusReturned);
+assert.equal(audio._suppressed,false);
 audio.currentTime=121.75;
 await Promise.resolve();
 assert.ok(sent.some(x=>x.action==='seek' && x.positionMs===121750));

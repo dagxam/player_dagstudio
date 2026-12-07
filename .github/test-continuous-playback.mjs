@@ -41,6 +41,8 @@ assert.equal(recoveryState.inferredWeakNetworkUntil,145000);
 assert.match(js,/shortSourceRecovery \? 7000/);
 assert.match(js,/shortSourceRecovery \? 4000/);
 assert.match(js,/shortSourceRecovery:true/);
+assert.match(js,/if\(!candidate&&prefetch\?\.promise\)candidate=await Promise\.race\(\[/,
+  'End-of-list mix lookup must have a deadline');
 // API returns structured errors; a failed provider lookup cannot permanently
 // prevent another attempt after network recovery.
 const replaceSource=segment('async function refreshSavedTrackSource(track) {',
@@ -94,6 +96,19 @@ assert.notEqual(events[events.length-1],'next',
   'Late auto-next callback must not steal control after manual Next');
 assert.equal(state.advance('retry-limit'),true);
 assert.equal(state.advance('retry-limit'),false,'Maximum consecutive auto skips must be bounded');
+const manyTracks=Array.from({length:20},(_,i)=>({url:'https://stream.example/'+i}));
+state.playbackPlaylist=manyTracks;
+state.consecutiveUnplayableTracks=3;
+assert.equal(state.advance('retry-limit'),true,'Long playlists must skip more than three dead sources');
+state.consecutiveUnplayableTracks=12;
+assert.equal(state.advance('retry-limit'),false,'Long playlists must still have a finite skip budget');
+let radioRetries=0;
+state.isContinuousRadio=()=>true;
+state.showLoader=()=>{};
+state.scheduleContinuousRadioRetry=()=>radioRetries++;
+state.consecutiveUnplayableTracks=3;
+assert.equal(state.advance('retry-limit'),true,'Online continuous radio must retry discovery instead of stopping');
+assert.equal(radioRetries,1,'Radio source limit uses paced retry');
 state.playbackWanted=false;
 assert.equal(state.advance('retry-limit'),false,'Manual Pause must suppress auto-next');
 assert.match(js,/if \(\(Number\(track\._listenedSeconds\) \|\| 0\) >= 12\)\s+consecutiveUnplayableTracks = 0/);

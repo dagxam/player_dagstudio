@@ -8,6 +8,7 @@ const slice=(a,b)=>{
   assert.ok(start>=0&&end>start,'Missing source block: '+a);
   return js.slice(start,end);
 };
+assert.match(engine,/state\.put\("suppressed", player\.getPlaybackSuppressionReason\(\)/);
 assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 1800, 6000\)/,
   'Media3 must resume after 6 seconds, keeping its deep 60–180 s cache');
 assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*prioritizePlaybackNetwork\(\);\s*mainAudio\.src = retryUrl/,
@@ -30,6 +31,12 @@ assert.equal(native.frozen(),false,'20s Media3 buffering is still recoverable by
 clock=131000;assert.equal(native.frozen(),true,'30s Media3 stall needs bounded recovery');
 native.mainAudio._state='ready';native.mainAudio._playing=false;
 assert.equal(native.frozen(),false,'Audio-focus pauses must never be treated as network stalls');
+native.mainAudio._playWhenReady=true;
+assert.equal(native.frozen(),true,'Media3 ready but silently not advancing while playWhenReady remains true must recover');
+native.mainAudio._suppressed=true;
+assert.equal(native.frozen(),false,'Android audio-focus suppression must not trigger source replacement');
+native.mainAudio._suppressed=false;
+native.mainAudio._playWhenReady=false;
 native.mainAudio._playing=true;assert.equal(native.frozen(),true,'False playing status with a frozen playhead must recover');
 native.document.hidden=true;assert.equal(native.frozen(),false,'Background navigation cannot trigger false restarts');
 native.document.hidden=false;
