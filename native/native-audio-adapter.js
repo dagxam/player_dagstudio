@@ -16,6 +16,8 @@
       this._buffered = 0;
       this._wanted = false;
       this._playing = false;
+      this._playWhenReady = false;
+      this._suppressed = false;
       this._state = 'idle';
       this._ended = false;
       this._prematureEndNotified = false;
@@ -63,6 +65,8 @@
       this._lastSeek = 0;
       this._lastPushAt = 0;
       this._state = 'idle';
+      this._playWhenReady = false;
+      this._suppressed = false;
     }
     get currentTime() { return this._position; }
     set currentTime(seconds) {
@@ -147,6 +151,8 @@
       const wasPlaying = this._playing;
       const state = String(data.state || 'idle');
       this._state = state;
+      if (typeof data.playWhenReady === 'boolean') this._playWhenReady = data.playWhenReady;
+      if (typeof data.suppressed === 'boolean') this._suppressed = data.suppressed;
       if (data.fullyHeard === true) this.fullyHeard = true;
       if (Number.isFinite(Number(data.durationMs)) && Number(data.durationMs) > 0) {
         const oldDuration = this._duration;

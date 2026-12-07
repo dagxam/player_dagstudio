@@ -4210,8 +4210,12 @@ function playbackIsFrozen() {
         // Recover ONLY after real position stagnation, and never during an
         // audio-focus pause (READY but not currently playing).
         const state = String(mainAudio._state || '');
+        // Distinguish audio-focus/telephone-call suppression from a dead
+        // stream. Only reconnect Media3 while it still wants to play.
+        if (mainAudio._suppressed === true) return false;
         const buffering = state === 'buffering' || state === 'idle';
-        const runningWithoutPosition = state === 'ready' && mainAudio._playing === true;
+        const runningWithoutPosition = state === 'ready' &&
+            (mainAudio._playing === true || mainAudio._playWhenReady === true);
         if (!buffering && !runningWithoutPosition) return false;
         const wait = net.veryWeak ? 60000 : (net.weak ? 38000 : 22000);
         return lastMediaAdvanceAt > 0 && Date.now() - lastMediaAdvanceAt > wait;
@@ -4401,8 +4405,22 @@ function clearUnexpectedPauseTimer() {
 function advancePastUnplayableTrack(reason) {
     const track = playbackPlaylist[currentIndex];
     if (!playbackWanted || !track || !track.url ||
-        (!isContinuousRadio() && playbackPlaylist.length < 2 && !playbackQueue.length) ||
-        consecutiveUnplayableTracks >= MAX_CONSECUTIVE_UNPLAYABLE_TRACKS) return false;
+        (!isContinuousRadio() && playbackPlaylist.length < 2 && !playbackQueue.length)) return false;
+    // Three expired sources must not stop an otherwise healthy long playlist.
+    const skipBudget = isContinuousRadio() ? MAX_CONSECUTIVE_UNPLAYABLE_TRACKS :
+        Math.max(MAX_CONSECUTIVE_UNPLAYABLE_TRACKS, Math.min(12, playbackPlaylist.length - 1));
+    if (consecutiveUnplayableTracks >= skipBudget) {
+        if (isContinuousRadio()) {
+            // Use the existing paced discovery retry instead of permanently
+            // stopping an online radio station or entering a hot skip loop.
+            recordPlayerEvent('radio-source-limit');
+            showLoader(false);
+            artistEl.textContent = 'Источник недоступен — ищем новую песню…';
+            scheduleContinuousRadioRetry();
+            return true;
+        }
+        return false;
+    }
     ++consecutiveUnplayableTracks;
     const token = currentPlaybackToken;
     recordPlayerEvent('unplayable-next:' + String(reason || 'unknown'));
@@ -4961,6 +4979,10 @@ async function startOfflineListening(options={}){
     }
     if(options.auto&&(!currentlyWanted||currentPlaybackToken!==initialToken||
         playbackPlaylist[currentIndex]!==playing))return false;
+    // Offline candidate scanning is async: never replace a healthy stream
+    // that resumed on its own while the temporary network loss was checked.
+    if(options.auto&&navigator.onLine!==false&&!networkRetryPending &&
+        !mainAudio.paused&&mainAudio.readyState>=3)return false;
     const existing=playing&&tracks.findIndex(t=>canonicalTrackUrl(t)===canonicalTrackUrl(playing));
     currentTab='offline';
     playlist=tracks;

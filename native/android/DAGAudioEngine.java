@@ -346,6 +346,7 @@ public final class DAGAudioEngine {
         state.put("requestId", playbackRequestId);
         state.put("playing", player.isPlaying());
         state.put("playWhenReady", player.getPlayWhenReady());
+        state.put("suppressed", player.getPlaybackSuppressionReason() != Player.PLAYBACK_SUPPRESSION_REASON_NONE);
         state.put("state", mode == Player.STATE_BUFFERING ? "buffering" :
             mode == Player.STATE_READY ? "ready" :
             mode == Player.STATE_ENDED ? "ended" : "idle");
