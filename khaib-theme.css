@@ -885,3 +885,45 @@ html[data-dag-theme="rainbow"] .khaib-inline-mark{
    padding-top:calc(103px + env(safe-area-inset-top,0px))!important;
  }
 }
+
+/* Khaib Android — visible touch selection for bottom pages and transport.
+   This file loads after all legacy themes: chosen palette owns the highlight. */
+.vision-ui .vision-bottom-nav .vision-bottom-item{
+ position:relative!important;
+ transition:background .14s ease,border-color .14s ease,color .14s ease!important;
+ -webkit-tap-highlight-color:transparent!important;
+}
+.vision-ui .vision-bottom-nav .vision-bottom-item:active{
+ background:rgba(var(--theme-rgb,183,115,128),.22)!important;
+ transform:scale(.96)!important;
+}
+.vision-ui .vision-bottom-nav .vision-bottom-item.active,
+.vision-ui .vision-bottom-nav .vision-bottom-item[aria-current="page"],
+.vision-ui .vision-bottom-nav .vision-bottom-item[aria-pressed="true"]{
+ background:linear-gradient(145deg,rgba(var(--theme-rgb,183,115,128),.33),rgba(var(--theme-rgb,183,115,128),.13))!important;
+ color:var(--theme-bright-text,#fff)!important;
+ border:1px solid rgba(var(--theme-rgb,183,115,128),.68)!important;
+ box-shadow:inset 0 -3px 0 var(--theme-bright,#e6ae98),0 0 12px rgba(var(--theme-rgb,183,115,128),.19)!important;
+}
+.vision-ui .vision-bottom-nav .vision-bottom-item.active i,
+.vision-ui .vision-bottom-nav .vision-bottom-item.active span,
+.vision-ui .vision-bottom-nav .vision-bottom-item[aria-current="page"] i,
+.vision-ui .vision-bottom-nav .vision-bottom-item[aria-current="page"] span,
+.vision-ui .vision-bottom-nav .vision-bottom-item[aria-pressed="true"] i{
+ color:var(--theme-bright,#e6ae98)!important;
+}
+.vision-ui .vision-bottom-nav .vision-bottom-item:focus-visible{
+ outline:2px solid var(--theme-bright,#e6ae98)!important;outline-offset:2px!important;
+}
+.vision-ui .main-btns #btn-shuffle.active,
+.vision-ui .main-btns #btn-repeat.active{
+ background:rgba(var(--theme-rgb,183,115,128),.27)!important;
+ color:var(--theme-bright,#e6ae98)!important;
+ border:1px solid var(--theme-bright,#e6ae98)!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--theme-rgb,183,115,128),.25)!important;
+}
+.vision-ui .main-btns .c-btn:active,
+.vision-ui .main-btns .play-btn:active{transform:scale(.92)!important}
+@media(prefers-reduced-motion:reduce){
+ .vision-ui .vision-bottom-nav .vision-bottom-item{transition:none!important}
+}

@@ -723,7 +723,11 @@
   ];
   const bottomMap = new Map();
   for (const [key, name, glyph, handler] of bottomItems) {
-    const item = button('vision-bottom-item', name, glyph, handler);
+    const item = button('vision-bottom-item', name, glyph, () => {
+      handler();
+      // Highlight the destination in the same touch gesture.
+      updateNav();
+    });
     item.dataset.vision = key;
     item.appendChild(el('span', '', name));
     mobileNav.appendChild(item);
@@ -812,15 +816,20 @@
 
   function updateNav() {
     const active = document.querySelector('#studio-navigation .showcase-nav-btn.active')?.dataset.showcase;
-    const selected = root.classList.contains('showcase-wave-only') ? 'wave'
+    const menuOpen = root.querySelector('.showcase-sidebar')?.classList.contains('open') ||
+      document.getElementById('showcase-menu-toggle')?.getAttribute('aria-expanded') === 'true';
+    const selected = menuOpen ? 'menu'
+      : root.classList.contains('showcase-wave-only') ? 'wave'
       : root.classList.contains('vision-player-expanded')
         ? (active === 'wave' ? 'wave' : 'current')
       : (pane.classList.contains('showcase-curated') && active === 'wave') ? 'home'
+      : ['search','offline','settings','collections'].includes(active) ? 'menu'
       : active;
     root.classList.toggle('vision-home-active', selected === 'home');
     for (const [key, item] of bottomMap) {
       const on = selected === key;
       item.classList.toggle('active', on);
+      item.setAttribute('aria-pressed', String(on));
       if (on) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     }
@@ -841,6 +850,13 @@
     const target = document.getElementById(id);
     if (target) watch.observe(target, {childList: true, subtree: true, attributes: id === 'studio-navigation'});
   }
+  // List/curated transitions and the mobile drawer do not necessarily
+  // mutate the nav buttons. Observe those actual surfaces as well.
+  const drawer = root.querySelector('.showcase-sidebar');
+  if (drawer) watch.observe(drawer, {attributes:true,attributeFilter:['class']});
+  watch.observe(pane, {attributes:true,attributeFilter:['class']});
+  const menuToggle=document.getElementById('showcase-menu-toggle');
+  if (menuToggle) watch.observe(menuToggle,{attributes:true,attributeFilter:['aria-expanded']});
   const audio = document.getElementById('main-audio');
   audio?.addEventListener('play', updateMini);
   audio?.addEventListener('pause', updateMini);
