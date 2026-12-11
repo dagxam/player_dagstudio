@@ -32,6 +32,7 @@
       this.fullyHeard = false;
       this._lastPushAt = 0;
       this._pollInFlight = false;
+      this._pollSequence = 0;
       window.addEventListener('dag-native-audio-status', e => {
         const data = e.detail || {};
         if (data.hasSource && (!data.requestId || data.requestId === this._requestId)) this._lastPushAt = Date.now();
@@ -42,8 +43,20 @@
         const bridge = window.DAG_NATIVE_BRIDGE?.audioPlayer;
         if (!bridge) return;
         this._pollInFlight = true;
-        bridge.status().then(data => this._update(data || {}))
-          .catch(() => {}).finally(() => {this._pollInFlight = false;});
+        const requestId = this._requestId;
+        const pollId = ++this._pollSequence;
+        const timeout = setTimeout(() => {
+          if (pollId === this._pollSequence) {
+            ++this._pollSequence;
+            this._pollInFlight = false;
+          }
+        }, 4000);
+        Promise.resolve().then(() => bridge.status()).then(data => {
+          if (pollId === this._pollSequence && requestId === this._requestId) this._update(data || {});
+        }).catch(() => {}).finally(() => {
+          clearTimeout(timeout);
+          if (pollId === this._pollSequence) this._pollInFlight = false;
+        });
       }, 1200);
     }
     addEventListener(...args) { return super.addEventListener(...args); }
@@ -64,6 +77,8 @@
       this._playing = false;
       this._lastSeek = 0;
       this._lastPushAt = 0;
+      ++this._pollSequence;
+      this._pollInFlight = false;
       this._state = 'idle';
       this._playWhenReady = false;
       this._suppressed = false;
