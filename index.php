@@ -53,7 +53,7 @@
     <link rel="stylesheet" href="studio-vision.css?v=19">
     <link rel="stylesheet" href="studio-sidebar-modern.css?v=13">
     <link rel="stylesheet" href="search-polish.css?v=1">
-    <link rel="stylesheet" href="khaib-theme.css?v=5">
+    <link rel="stylesheet" href="khaib-theme.css?v=6">
     <style>
         html.studio-booting .main-container{visibility:hidden!important}
         #studio-boot-splash{display:none}

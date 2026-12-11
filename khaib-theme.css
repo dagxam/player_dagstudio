@@ -256,10 +256,10 @@ html .studio-showcase.vision-ui{
 #studio-boot-splash span{color:#c98e9a!important}
 .ios-install-banner,.quick-mix-status{border-color:rgba(var(--kh-rgb),.28)!important}
 @media(min-width:769px){
-  .vision-ui>.showcase-sidebar{padding:18px 12px!important}
+  .vision-ui>.showcase-sidebar{padding:calc(18px + env(safe-area-inset-top,0px)) 12px 18px max(12px,env(safe-area-inset-left,0px))!important}
   .vision-ui .showcase-brand{padding:9px!important;margin-bottom:8px!important}
   .vision-ui .vision-home-hero{max-height:340px!important}
-  .vision-ui .vision-topbar{min-height:66px!important}
+  .vision-ui .vision-topbar{min-height:calc(66px + env(safe-area-inset-top,0px))!important;padding-top:calc(10px + env(safe-area-inset-top,0px))!important;padding-right:max(16px,env(safe-area-inset-right,0px))!important}
   .vision-ui .vision-top-brand{display:none!important}
 }
 @media(max-width:768px){
@@ -268,7 +268,9 @@ html .studio-showcase.vision-ui{
     align-content:flex-start!important;
     gap:8px!important;
     padding:calc(11px + env(safe-area-inset-top,0px)) clamp(12px,4vw,18px) 12px!important;
-    min-height:110px!important;
+    min-height:calc(110px + env(safe-area-inset-top,0px))!important;
+    padding-left:max(clamp(12px,4vw,18px),env(safe-area-inset-left,0px))!important;
+    padding-right:max(clamp(12px,4vw,18px),env(safe-area-inset-right,0px))!important;
   }
   .vision-ui .vision-top-brand{
     display:flex!important;order:0!important;align-items:center!important;
@@ -366,7 +368,7 @@ html .studio-showcase.vision-ui{
   background:radial-gradient(ellipse at 50% 12%,rgba(var(--kh-rgb),.16),transparent 58%),#110f15!important;
 }
 .vision-ui .vision-topbar{
-  background:linear-gradient(180deg,rgba(var(--kh-rgb),.12),rgba(18,15,21,.94))!important;
+  background:linear-gradient(180deg,rgba(var(--kh-rgb),.12),rgba(18,15,21,.94)),#120f15!important;
   border-bottom-color:var(--kh-line)!important;
 }
 .vision-ui .vision-home-hero{border-color:rgba(var(--kh-rgb),.30)!important}

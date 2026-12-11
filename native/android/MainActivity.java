@@ -23,7 +23,21 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DAGCarModePlugin.class);
         super.onCreate(savedInstanceState);
         statusBarColor = getPreferences(MODE_PRIVATE).getInt("player_status_bar", 0xff141a20);
-        // Keep the Android status bar visible and reserve its inset.
+        if (Build.VERSION.SDK_INT >= 35) {
+            // Edge-to-edge windows draw behind the status bar. Reserve its
+            // actual height once, including any taller camera cutout.
+            View content = findViewById(android.R.id.content);
+            final int baseTop = content.getPaddingTop();
+            content.setOnApplyWindowInsetsListener((view, insets) -> {
+                int top = insets.getInsets(WindowInsets.Type.statusBars()
+                    | WindowInsets.Type.displayCutout()).top;
+                view.setPadding(view.getPaddingLeft(), baseTop + top,
+                    view.getPaddingRight(), view.getPaddingBottom());
+                // Children still receive side, navigation and keyboard insets.
+                return insets.inset(0, top, 0, 0);
+            });
+            content.requestApplyInsets();
+        }
         getWindow().getDecorView().post(this::applySystemBars);
     }
 
@@ -46,9 +60,15 @@ public class MainActivity extends BridgeActivity {
         window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
-        window.setStatusBarColor(statusBarColor);
+        if (Build.VERSION.SDK_INT >= 35) {
+            window.setDecorFitsSystemWindows(false);
+            window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            findViewById(android.R.id.content).setBackgroundColor(statusBarColor);
+        } else {
+            window.setStatusBarColor(statusBarColor);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(true);
+            if (Build.VERSION.SDK_INT < 35) window.setDecorFitsSystemWindows(true);
             final WindowInsetsController controller = window.getInsetsController();
             if (controller != null) {
                 controller.show(WindowInsets.Type.statusBars());

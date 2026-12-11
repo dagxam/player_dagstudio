@@ -35,11 +35,11 @@ assert.match(css,/scroll-snap-type:x proximity/);
 assert.match(css,/padding-top:calc\(113px \+ env\(safe-area-inset-top,0px\)\)/,
   'The song title must receive more viewport height than the old large station rail');
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
-assert.match(html,/khaib-theme\.css\?v=5/);
+assert.match(html,/khaib-theme\.css\?v=6/);
 assert.match(html,/studio-vision\.js\?v=19/);
 assert.match(html,/script\.js\?v=2406/);
 assert.match(sw,/dagstudio-player-shell-v2426/);
-assert.match(sw,/khaib-theme\.css\?v=5/);
+assert.match(sw,/khaib-theme\.css\?v=6/);
 assert.match(sw,/studio-vision\.js\?v=19/);
 assert.match(script,/WEB_BUILD_LABEL = '2406'/);
 assert.match(script,/\.register\('\/sw\.js\?v=2426'/);

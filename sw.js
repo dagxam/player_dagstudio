@@ -1,6 +1,6 @@
 // sw.js - Service Worker Khaib Player PWA
 const DAG_SHELL_BUILD_COMMIT = '__DAG_SW_BUILD_COMMIT__';
-const CACHE_NAME = 'dagstudio-player-shell-v2426' +
+const CACHE_NAME = 'dagstudio-player-shell-v2426-theme6' +
     (DAG_SHELL_BUILD_COMMIT === '__DAG_SW_BUILD_COMMIT__' ? '' : '-' + DAG_SHELL_BUILD_COMMIT.slice(0, 12));
 const RUNTIME_CACHE = 'dagstudio-player-runtime-v2297';
 
@@ -20,7 +20,7 @@ const CORE_ASSETS = [
     '/studio-vision.css?v=19',
     '/studio-sidebar-modern.css?v=13',
     '/search-polish.css?v=1',
-    '/khaib-theme.css?v=5',
+    '/khaib-theme.css?v=6',
     '/studio-vision.js?v=19',
     '/images/vision-hero.svg',
     '/images/khaib-hero.svg',
