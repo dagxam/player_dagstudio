@@ -11,10 +11,18 @@ import android.view.WindowManager;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private int statusBarColor = 0xff141a20;
+
+    public void setPlayerStatusBarColor(int color) {
+        statusBarColor = color;
+        getPreferences(MODE_PRIVATE).edit().putInt("player_status_bar", color).apply();
+        applySystemBars();
+    }
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(DAGCarModePlugin.class);
         super.onCreate(savedInstanceState);
+        statusBarColor = getPreferences(MODE_PRIVATE).getInt("player_status_bar", 0xff141a20);
         // Keep the Android status bar visible and reserve its inset.
         getWindow().getDecorView().post(this::applySystemBars);
     }
@@ -36,7 +44,9 @@ public class MainActivity extends BridgeActivity {
     private void applySystemBars() {
         final Window window = getWindow();
         window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+        window.setStatusBarColor(statusBarColor);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(true);
             final WindowInsetsController controller = window.getInsetsController();
