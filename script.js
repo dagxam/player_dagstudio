@@ -5041,7 +5041,7 @@ window.addEventListener('online', function() {
         playSmartRadioNext().catch(()=>{});
     }
     if (playbackWanted && networkRetryPending && currentIndex >= 0 &&
-        (mainAudio.paused || mainAudio.readyState < 2)) {
+        (mainAudio.paused || mainAudio.readyState < 2 || playbackIsFrozen())) {
         recoverCurrentStream('network-online');
     } else if (mainAudio.readyState >= 3 && !mainAudio.paused) {
         networkRetryPending = false;
@@ -5052,7 +5052,7 @@ if (connectionInfo && typeof connectionInfo.addEventListener === 'function') {
     connectionInfo.addEventListener('change', function() {
         // Если радиосеть вернулась после провала, продолжаем тот же трек.
         if (playbackWanted && networkRetryPending && navigator.onLine &&
-            (mainAudio.paused || mainAudio.readyState < 2)) {
+            (mainAudio.paused || mainAudio.readyState < 2 || playbackIsFrozen())) {
             recoverCurrentStream('connection-change');
         }
         if (navigator.onLine !== false) {
@@ -5384,7 +5384,7 @@ function updateState(playing) {
     btn.innerHTML = pauseIcon ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play" style="padding-left:5px;"></i>';
     btn.setAttribute('aria-label', pauseIcon ? 'Пауза / остановить загрузку' : 'Воспроизвести');
     document.querySelector('.vinyl-wrapper').classList.toggle('spinning', !!playing);
-    if (playing) startProgressLoop(); else stopProgressLoop();
+    if (playing || playbackWanted) startProgressLoop(); else stopProgressLoop();
 }
 
 
@@ -6748,8 +6748,8 @@ document.getElementById('btn-prev').onclick = playPrev;
 
 let progressTimer = null;
 function startProgressLoop() {
-    stopProgressLoop();
     updateProgress();
+    if (progressTimer !== null) return;
     progressTimer = setInterval(function() { if (!document.hidden) updateProgress(); }, 400);
 }
 function stopProgressLoop() {
@@ -6846,6 +6846,15 @@ if (progressArea) {
 mainAudio.addEventListener('durationchange', updateProgress);
 mainAudio.addEventListener('timeupdate', updateProgress);
 mainAudio.addEventListener('progress', updateProgress);
+mainAudio.addEventListener('loadedmetadata', updateProgress);
+mainAudio.addEventListener('seeked', updateProgress);
+document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) {
+        resetMediaAdvanceClock(mainAudio.currentTime);
+        updateProgress();
+        if (playbackWanted) startProgressLoop();
+    }
+});
 
 // --- GLOBAL SEARCH LOGIC ---
 const mainSearchInput = document.getElementById('search-input');
