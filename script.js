@@ -9332,6 +9332,17 @@ function applyThemePalette(themeName) {
         window.dispatchEvent?.(new Event('dag-theme-applied'));
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', shades['--theme-page']);
+    // Match the native system bar to the actual themed player header.
+    const barPlugin = window.Capacitor?.Plugins?.DAGCarMode;
+    if (typeof barPlugin?.setStatusBarTheme === 'function') {
+        const color = header;
+        if (window.dagLastStatusBarColor !== color) {
+            window.dagLastStatusBarColor = color;
+            Promise.resolve().then(() => barPlugin.setStatusBarTheme({color})).catch(() => {
+                if (window.dagLastStatusBarColor === color) window.dagLastStatusBarColor = '';
+            });
+        }
+    }
 }
 
 // On TEYES use a single lightweight timer; pause palette writes in background.
