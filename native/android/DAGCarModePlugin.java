@@ -36,6 +36,24 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "DAGCarMode")
 public class DAGCarModePlugin extends Plugin {
+    @PluginMethod
+    public void setStatusBarTheme(PluginCall call) {
+        final String color = call.getString("color", "");
+        if (!color.matches("#[0-9a-fA-F]{6}")) {
+            call.reject("Invalid status bar color");
+            return;
+        }
+        final Activity activity = getActivity();
+        if (!(activity instanceof MainActivity)) {
+            call.reject("Activity unavailable");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            ((MainActivity) activity).setPlayerStatusBarColor(android.graphics.Color.parseColor(color));
+            call.resolve();
+        });
+    }
+
     private static WeakReference<DAGCarModePlugin> current = new WeakReference<>(null);
     private static String lastMediaAction = "";
     private static long lastMediaCommandAt = 0;
