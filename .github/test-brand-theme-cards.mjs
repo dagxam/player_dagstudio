@@ -48,6 +48,7 @@ assert.match(native,/copyFile\(join\(root, 'studio-vision\.js'\)/);
 assert.match(native,/copyFile\(join\(root, 'studio-vision\.css'\)/);
 console.log('KHAIB_BRANDED_HERO_SIX_THEME_PREVIEWS_SYNCED_LOGO_MOBILE_PWA_APK_OK');
 const activity=read('native/android/MainActivity.java');
+assert.match(activity,/public void onResume\(\)/);
 assert.match(activity,/setStatusBarColor\(Color\.TRANSPARENT\)/);
 assert.match(activity,/setStatusBarContrastEnforced\(false\)/);
 assert.match(activity,/view\.setPadding\(safe\.left, 0, safe\.right/);

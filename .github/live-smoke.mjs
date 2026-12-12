@@ -128,7 +128,7 @@ try {
               getComputedStyle(home).display!=='none';})(),
         cover:list&&getComputedStyle(list).display!=='none'&&list.querySelectorAll('.showcase-curation-card').length>=4,
         brand:!!nav.querySelector('.showcase-brand'),
-        allActions:['search','wave','playlists','likes','offline','collections','settings'].every(k=>
+        allActions:['search','wave','playlists','likes','collections','settings'].every(k=>
              !!document.getElementById('showcase-'+k)),
         activeWave:!!nav.querySelector('[data-showcase="wave"].active'),
         playButton:wide?(play.width>=54&&play.height>=54):
@@ -621,7 +621,7 @@ try {
         centerAligned:Math.abs(v.left+v.width/2-desiredCenter)<Math.max(22,innerWidth*.055),
         noScroll:document.documentElement.scrollWidth<=innerWidth+2&&
           document.documentElement.scrollHeight<=innerHeight+2,
-        sidebarOffline:!!sidebar.querySelector('#showcase-offline')};
+        noOfflineTab:!sidebar.querySelector('#showcase-offline')};
       root.classList.remove('showcase-wave-only');
       return result;
     });
@@ -803,12 +803,12 @@ try {
     await page.setViewport(vp);
     const state=await page.evaluate(()=>{
       const nav=document.querySelector('#studio-navigation');
-      return {all:nav.querySelectorAll('.showcase-nav-btn').length>=9,
+      return {all:nav.querySelectorAll('.showcase-menu .showcase-nav-btn').length===6,
         visible:nav.getBoundingClientRect().width>150,
         headerHidden:getComputedStyle(document.querySelector('.header-overlay')).display==='none',
         originalControlsRetained:!!document.querySelector('#btn-pl-select')&&
            !!document.querySelector('#studio-header-wave')&&
-           !!document.querySelector('[data-showcase="offline"]')&&
+           !document.querySelector('[data-showcase="offline"]')&&
            !!document.querySelector('.header-eq-btn'),
         logoPlay:document.getElementById('vinyl-wave-play').getAttribute('onclick')==='openStudioWave()',
         noOverflow:document.documentElement.scrollWidth<=innerWidth+3};

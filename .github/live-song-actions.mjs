@@ -111,6 +111,8 @@ try{
               throw new Error('Wrong add_track payload');
             if(document.getElementById('save-modal').classList.contains('show'))
               throw new Error('Playlist picker did not close on success');
+            if(downloads.at(-1)?.track!==t||downloads.at(-1)?.reason!=='playlist')
+              throw new Error('Adding to a playlist did not queue the local copy');
             if(playCalls!==0)throw new Error('Saving a song launched playback');
           }
         }
@@ -140,8 +142,9 @@ try{
            getComputedStyle(tools).display==='none')
            throw new Error('Fullscreen Wave actions are unavailable');
         const r=tools.getBoundingClientRect(),title=document.getElementById('track-title').getBoundingClientRect();
+        const beforeDownload=downloads.length;
         dl.click();
-        if(downloads.length!==2||downloads[1].track!==t)
+        if(downloads.length!==beforeDownload+1||downloads.at(-1).track!==t||downloads.at(-1).reason!=='manual')
            throw new Error('Wave download did not queue currently playing track');
         if(r.width<60||r.right>window.innerWidth+1)throw new Error('Fullscreen tools not in viewport');
         // This click must not bubble to the touch drawer's backdrop handler.
@@ -176,7 +179,7 @@ try{
       }
     });
     assert.equal(result.playCalls,0);
-    assert.equal(result.downloads,2);
+    assert.equal(result.downloads,4);
     assert.equal(result.layouts.length,7);
     assert.equal(result.added,2);
     assert.equal(result.create,1);

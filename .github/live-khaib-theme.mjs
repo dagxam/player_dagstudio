@@ -74,7 +74,7 @@ try {
          blue:'Сталь',purple:'Слива'})[name],'Theme label did not sync');
        assert.equal(result.options,6,'Theme card count changed');
        assert.equal(result.activeChoices,1,'Multiple or no selected theme');
-       assert.equal(result.previewLogo,logo,'Theme tile must preview its own logo');
+       assert.equal(result.previewLogo?.split('?')[0],logo,'Theme tile must preview its own logo');
        assert.match(result.themeCTA,/цвет плеера/i,'Home shortcut must open palette');
        assert.equal(result.mobileIcon,logo,'Mobile logo did not switch');
        assert.equal(result.favicon,'/'+logo,'Favicon did not switch');
