@@ -32,7 +32,7 @@ assert.match(css,/color:var\(--theme-bright/,'Hero emphasis must follow theme');
 assert.match(css,/@media\(max-width:380px\)/,'Tight viewport requires compact layout');
 assert.match(css,/2406 — Mobile Wave stations are single-row chips/);
 assert.match(css,/scroll-snap-type:x proximity/);
-assert.match(css,/padding-top:calc\(113px \+ env\(safe-area-inset-top,0px\)\)/,
+assert.match(css,/padding-top:calc\(113px \+ var\(--dag-status-inset-top,env\(safe-area-inset-top,0px\)\)\)/,
   'The song title must receive more viewport height than the old large station rail');
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 assert.match(html,/khaib-theme\.css\?v=6/);
@@ -47,3 +47,9 @@ assert.match(native,/copyFile\(join\(root, 'khaib-theme\.css'\)/);
 assert.match(native,/copyFile\(join\(root, 'studio-vision\.js'\)/);
 assert.match(native,/copyFile\(join\(root, 'studio-vision\.css'\)/);
 console.log('KHAIB_BRANDED_HERO_SIX_THEME_PREVIEWS_SYNCED_LOGO_MOBILE_PWA_APK_OK');
+const activity=read('native/android/MainActivity.java');
+assert.match(activity,/setStatusBarColor\(Color\.TRANSPARENT\)/);
+assert.match(activity,/setStatusBarContrastEnforced\(false\)/);
+assert.match(activity,/view\.setPadding\(safe\.left, 0, safe\.right/);
+assert.match(activity,/onPageCommitVisible\(WebView view/);
+assert.equal(JSON.parse(read('capacitor.config.json')).plugins.SystemBars.insetsHandling,'disable');

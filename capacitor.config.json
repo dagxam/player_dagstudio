@@ -13,6 +13,10 @@
     "allowMixedContent": false
   },
   "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "style": "DARK"
+    },
     "CapacitorUpdater": {
       "autoUpdate": "off",
       "appReadyTimeout": 20000,

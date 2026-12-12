@@ -12,15 +12,13 @@ const begin=js.indexOf('window.manualUpdateApplication = async function()');
 const finish=js.indexOf('\n// Use the device',begin);
 assert.ok(begin>=0&&finish>begin);
 const manual=js.slice(begin,finish);
-assert.ok(manual.indexOf('const otaResult = await checkNativeLiveUpdate(true, true)') <
-  manual.indexOf('const installer = window.DAG_NATIVE_BRIDGE?.apkInstaller'),
-  'Try OTA before Android installer');
-assert.match(manual,/if \(otaResult\.status === 'updated'\) return/);
-assert.match(manual,/const result = otaResult/);
-assert.doesNotMatch(manual,/const result = await checkNativeLiveUpdate\(true, true\)/);
+assert.match(manual,/const result = await checkNativeLiveUpdate\(true, true\)/);
+assert.match(manual,/if \(result\.status === 'updated'\) return/);
+assert.doesNotMatch(manual,/apkInstaller|openAndroidApkDownload|installer\.install/);
+assert.match(auto,/return null;\s*\}\s*\/\/ Older builds without a file updater/);
 assert.match(js,/if \(!manual\) return \{ status: 'manual-only' \}/);
 assert.match(html,/script\.js\?v=2406/);
 assert.match(sw,/dagstudio-player-shell-v2426/);
 assert.match(js,/WEB_BUILD_LABEL = '2406'/);
 assert.match(js,/\.register\('\/sw\.js\?v=2426'/);
-console.log('ANDROID_OTA_FIRST_APK_FALLBACK_PRESERVE_AUDIO_OK');
+console.log('ANDROID_MANUAL_OTA_SEPARATE_FROM_APK_DOWNLOAD_OK');

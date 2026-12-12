@@ -9,8 +9,8 @@ const slice=(a,b)=>{
   return js.slice(start,end);
 };
 assert.match(engine,/state\.put\("suppressed", player\.getPlaybackSuppressionReason\(\)/);
-assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 1800, 6000\)/,
-  'Media3 must resume after 6 seconds, keeping its deep 60–180 s cache');
+assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 1200, 4000\)/,
+  'Media3 must start and recover with a short buffer while retaining 60–180 s capacity');
 assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*prioritizePlaybackNetwork\(\);\s*mainAudio\.src = retryUrl/,
   'A late Android pause may not silence a new media item');
 assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*mainAudio\.src = NATIVE_MEDIA3_ACTIVE/,

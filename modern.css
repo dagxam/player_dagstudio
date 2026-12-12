@@ -614,9 +614,9 @@ button:focus-visible,a:focus-visible,input:focus-visible {
  html,body{width:100%;max-width:100%;overflow:hidden;overscroll-behavior:none;}
  .main-container{height:100dvh!important;max-height:100dvh!important;width:100vw!important;
   display:flex!important;flex-direction:column!important;overflow:hidden!important;}
- .header-overlay{box-sizing:border-box;height:calc(54px + env(safe-area-inset-top,0px))!important;
-  min-height:calc(54px + env(safe-area-inset-top,0px))!important;
-  padding:env(safe-area-inset-top,0px) 12px 0!important;}
+ .header-overlay{box-sizing:border-box;height:calc(54px + var(--dag-status-inset-top,env(safe-area-inset-top,0px)))!important;
+  min-height:calc(54px + var(--dag-status-inset-top,env(safe-area-inset-top,0px)))!important;
+  padding:var(--dag-status-inset-top,env(safe-area-inset-top,0px)) 12px 0!important;}
  .header-right{right:10px!important;gap:7px!important;}
  .header-left{min-width:0!important;}
  .brand-display{font-size:clamp(.83rem,3.45vw,1.1rem)!important;letter-spacing:.02em!important;}
@@ -696,7 +696,7 @@ button:focus-visible,a:focus-visible,input:focus-visible {
  .playlist-area .btn-list-action{width:32px;height:35px;padding:5px!important;font-size:.96rem!important;}
  .playlist-area .source-badge{font-size:.55rem;padding:2px 4px;}
  #menu-modal .menu-modal-box{border-radius:18px!important;max-height:calc(100dvh - 36px)!important;}
- .modal-overlay{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);}
+ .modal-overlay{padding:var(--dag-status-inset-top,env(safe-area-inset-top,0px)) 0 env(safe-area-inset-bottom,0px);}
  .ios-install-banner{display:flex;align-items:center;gap:9px;min-height:51px;margin:0 12px 8px;
   padding:8px 10px;border:1px solid var(--theme-middle,#ca805d);
   background:rgba(var(--theme-rgb,192,108,66),.09);border-radius:13px;box-sizing:border-box;}

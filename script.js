@@ -517,109 +517,22 @@ window.manualUpdateApplication = async function() {
             return;
         }
 
-        // First apply a signed/checksummed web-layer OTA in the existing app.
-        // This updates search and interface without Android's unknown-apps
-        // permission or an APK replacement; the user already pressed Update.
-        const otaResult = await checkNativeLiveUpdate(true, true);
-        if (otaResult.status === 'updated') return; // WebView switches bundle.
-        // If OTA is current/unavailable, look for an APK engine update.
-        // An APK never silently replaces a signed installation.
-        const installer = window.DAG_NATIVE_BRIDGE?.apkInstaller;
-        let apkCheckFailed = false;
-        if (NATIVE_PLATFORM === 'android') {
-            const appInfo = await getNativeAppInfoSafe();
-            if (appInfo.id && appInfo.id !== 'ru.dagstudio.player.preview') {
-                // The signed Preview app uses a distinct package and cannot
-                // update the production APK in-place. Continue with OTA.
-                apkCheckFailed = false;
-            } else if (!installer || typeof installer.check !== 'function' ||
-                typeof installer.install !== 'function') {
-                apkCheckFailed = true;
-            } else {
-                try {
-                    const apk = await installer.check();
-                    if (apk?.channel === 'signature-mismatch') {
-                        androidApkSigningConflict = true;
-                    }
-                    if (apk?.available) {
-                        setManualUpdateButtonState('is-ready', 'Доступно обновление приложения');
-                        showConfirm('Доступна новая версия Android ' +
-                            String(apk.version || '') +
-                            '. Скачать и установить обновление?', async function() {
-                            setManualUpdateButtonState('is-checking', 'Загружаем APK…');
-                            try {
-                                const outcome = await installer.install();
-                                if (outcome?.status === 'current') {
-                                    setManualUpdateButtonState('is-current', 'Установлена последняя версия');
-                                    showNotification('Android APK уже обновлена.');
-                                } else if (outcome?.status === 'installer-opened') {
-                                    setManualUpdateButtonState('is-ready', 'Подтвердите установку');
-                                    try { sessionStorage.setItem(DAG_UPDATE_DISMISS_KEY,
-                                        'apk:' + String(apk.version || '')); } catch (error) {}
-                                    showNotification('Подтвердите обновление в системном окне Android.');
-                                }
-                            } catch (error) {
-                                if (isAndroidApkSigningMismatch(error)) {
-                                    await recoverAndroidSigningMismatch();
-                                    return;
-                                }
-                                setManualUpdateButtonState('is-error', 'Повторить обновление');
-                                showConfirm('Автоматическая установка не выполнена: ' +
-                                    String(error?.message || error || 'Нет ответа от установщика').slice(0,170) +
-                                    '. Скачать APK через браузер?', function() {
-                                    openAndroidApkDownload();
-                                });
-                            }
-                        });
-                        return;
-                    }
-                } catch (error) {
-                    apkCheckFailed = true;
-                    console.warn('APK check failed; trying the web updater:', error);
-                }
-            }
-        }
-
-        const result = otaResult;
+        const result = await checkNativeLiveUpdate(true, true);
+        if (result.status === 'updated') return;
         if (result.status === 'current' || result.status === 'throttled') {
             await refreshAppVersionInfo();
-            if (androidApkSigningConflict && NATIVE_PLATFORM === 'android') {
-                setManualUpdateButtonState('is-error', 'Требуется совместимый APK');
-                showNotification('Интерфейс обновлён. Для обновления нативного APK нужна та же подпись, что у установленной версии.');
-            } else if (apkCheckFailed && NATIVE_PLATFORM === 'android') {
-                setManualUpdateButtonState('is-ready', 'Скачать APK');
-                showConfirm('Обновления веб-части не найдены, но проверить версию APK не удалось. Скачать APK через браузер?', function() {
-                    openAndroidApkDownload();
-                });
-            } else {
-                setManualUpdateButtonState('is-current', 'Установлена последняя версия');
-                showNotification('У вас уже установлена последняя версия Khaib Player.');
-                setTimeout(function() {
-                    setManualUpdateButtonState('', 'Обновить приложение');
-                }, 2600);
-            }
+            setManualUpdateButtonState('is-current', 'Файлы уже обновлены');
+            showNotification('В приложении уже установлены актуальные файлы плеера.');
+            setTimeout(() => setManualUpdateButtonState('', 'Обновить приложение'), 2600);
             return;
         }
         if (result.status === 'busy') {
             setManualUpdateButtonState('is-ready', 'Обновление уже выполняется');
             return;
         }
-        if (NATIVE_PLATFORM === 'android') {
-            const info = await getNativeAppInfoSafe();
-            if (androidApkSigningConflict) {
-                setManualUpdateButtonState('is-error', 'Требуется совместимый APK');
-                showNotification('Подпись APK не совпадает. Сохраните данные; старое приложение нельзя заменить этим APK.');
-                return;
-            }
-            if (info.id && info.id !== 'ru.dagstudio.player.preview') {
-                setManualUpdateButtonState('is-error', 'Проверить обновление снова');
-                showNotification('Не удалось проверить веб-обновление. Preview APK не подходит для основного Android-приложения.');
-                return;
-            }
-            setManualUpdateButtonState('is-ready', 'Скачать APK');
-            showConfirm('Встроенное обновление сейчас недоступно. Скачать последнюю APK через браузер Android?', function() {
-                openAndroidApkDownload();
-            });
+        if (result.status === 'unavailable') {
+            setManualUpdateButtonState('is-error', 'Повторить обновление');
+            showNotification('Встроенное обновление файлов недоступно в этой сборке. Новая сборка доступна по кнопке «Скачать APK».');
             return;
         }
         throw new Error(result.error || 'Не удалось проверить обновление');
@@ -696,7 +609,7 @@ async function downloadLatestAndroidApk() {
         showNotification('Не удалось открыть загрузку APK. Адрес: ' + ANDROID_APK_DOWNLOAD_URL);
     } finally {
         explicitApkDownloadBusy = false;
-        setApkDownloadLabel('Скачать полный APK для Android', false);
+        setApkDownloadLabel('Скачать APK', false);
     }
 }
 async function openApkBrowserFallback() {
@@ -800,12 +713,9 @@ async function findAvailableAppUpdate() {
     }
     if (NATIVE_PLATFORM !== 'android') return null;
 
-    // Prefer an in-app web-layer update for search/UI changes. The native
-    // APK installer remains a fallback for engine and Android-permission changes.
-    // OTA does not download anything during this availability-only check.
-    try {
-        const updater = nativeUpdaterBridge();
-        if (updater && typeof updater.current === 'function') {
+    const updater = nativeUpdaterBridge();
+    if (updater && typeof updater.current === 'function') {
+        try {
             const meta = await fetchOtaManifest();
             const installed = await getInstalledBundleVersion();
             if (nativeOtaChanged(installed, window.DAG_NATIVE_BUILD_COMMIT, meta)) {
@@ -816,11 +726,13 @@ async function findAvailableAppUpdate() {
                     message: 'Обновление веб-части Android без скачивания полного APK. Музыка, плейлисты и настройки останутся.'
                 };
             }
+        } catch (error) {
+            console.warn('OTA check unavailable:', error);
         }
-    } catch (error) {
-        console.warn('OTA check unavailable; checking signed APK instead:', error);
+        return null;
     }
 
+    // Older builds without a file updater may still install a compatible APK.
     // Native Java compares versionCode, checks the trusted HTTPS origin, and
     // does not download APK bytes during this availability probe.
     const installer = window.DAG_NATIVE_BRIDGE?.apkInstaller;
@@ -943,7 +855,7 @@ window.applyAvailableAppUpdate = async function() {
 };
 
 async function offerNativeUpdateOnLaunch(force = false) {
-    if (document.hidden || navigator.onLine === false || updateActionInProgress) return;
+    if (document.hidden || navigator.onLine === false || updateActionInProgress || playbackWanted) return;
     if (updateProbePromise) return updateProbePromise;
     if (!force && Date.now() - updateProbeAt < DAG_UPDATE_POLL_MS) return;
     updateProbeAt = Date.now();
@@ -1920,7 +1832,7 @@ async function storeNativeTrackNow(trackOrUrl, reason = 'played') {
         forceRedownload: true,
         cacheIdentity: resolved,
         preferMedia3Cache: reason === 'completed',
-        deferNetwork: playbackNeedsNetworkPriority(),
+        deferNetwork: deferPlaylistCache(reason) || (reason === 'completed' && playbackWanted) || playbackNeedsNetworkPriority(),
         // Native FileTransfer receives no browser Network Information API on
         // many head units. Use the inferred weak-network state as well.
         weak: getNetworkProfile().weak
@@ -1983,6 +1895,8 @@ function maybePrecacheNextTrack() {
         ? playbackPlaylist[(currentIndex+1)%playbackPlaylist.length] : null);
     if (!nextTrack || nextTrack === playbackPlaylist[currentIndex] ||
         !isRemoteMediaUrl(nextTrack.url)) return;
+    const net=getNetworkProfile();
+    if (net.weak || trafficSaverEnabled()) return;
     const key=String(currentPlaybackToken)+':'+canonicalTrackUrl(nextTrack);
     if (key===nextTrackPrefetchKey) return;
 
@@ -1992,15 +1906,8 @@ function maybePrecacheNextTrack() {
         // the last seconds of the song being heard.
         if (Date.now()-lastNativeHeadCheckAt < 2500) return;
         lastNativeHeadCheckAt=Date.now();
-        const net=getNetworkProfile();
-        const ahead=bufferedSecondsAhead();
-        const duration=Number(mainAudio.duration),position=Number(mainAudio.currentTime);
-        const remaining=Number.isFinite(duration)?duration-position:Infinity;
-        // On an extremely weak link even a 256 KiB parallel fetch can
-        // cause the current stream to underrun. Wait for near-full buffer.
-        const safe = isCurrentTrackFullyReady() ||
-            (!net.veryWeak && ahead >= (net.weak?65:30)) ||
-            (!net.veryWeak && remaining<25&&ahead>=remaining+3);
+        const position=Number(mainAudio.currentTime);
+        const safe = isCurrentTrackFullyReady() || bufferedSecondsAhead() >= 30;
         if (!safe || !Number.isFinite(position) || position < 4) return;
         const url=shouldProxyMedia(nextTrack)
             ? buildProxyUrl(nextTrack,{weak:net.weak})
@@ -2024,10 +1931,11 @@ function maybePrecacheNextTrack() {
 let webCacheAbortController = null;
 function playbackNeedsNetworkPriority() {
     if (!playbackWanted || isCurrentTrackFullyReady()) return false;
-    // Allow a completed track to be archived in the background only after
-    // playback has a substantial head start; rebuffering immediately wins.
-    const ahead = bufferedSecondsAhead();
-    return ahead < (getNetworkProfile().weak ? 110 : 90);
+    return mainAudio.paused || mainAudio.readyState < 3 ||
+        getNetworkProfile().weak || bufferedSecondsAhead() < 90;
+}
+function deferPlaylistCache(reason) {
+    return reason === 'playlist' && playbackWanted;
 }
 function prioritizePlaybackNetwork() {
     if (webCacheAbortController) webCacheAbortController.abort();
@@ -2056,11 +1964,11 @@ function enqueueNativeTrackCache(trackOrUrl, reason = 'played', priority = false
     const resolved = canonicalTrackUrl(track);
     if (!resolved) return;
     if (nativeCacheQueuedUrls.has(resolved)) {
-        if (reason === 'next' || reason === 'paused-current') {
+        if (reason === 'next' || reason === 'paused-current' || reason === 'completed') {
             const index = nativeCacheQueue.findIndex(job => job.resolved === resolved);
             if (index >= 0) {
                 const job = nativeCacheQueue.splice(index, 1)[0];
-                job.reason = reason;
+                job.reason = reason === 'completed' ? offlineCacheReason(job.reason, reason) : reason;
                 nativeCacheQueue.unshift(job);
                 scheduleNativeCacheWorker(0);
             }
@@ -2071,7 +1979,7 @@ function enqueueNativeTrackCache(trackOrUrl, reason = 'played', priority = false
     // Ограничиваем число задач в RAM на TEYES; текущий/следующий трек не блокируем.
     if (IS_NATIVE_APP && reason === 'playlist' && nativeCacheQueue.length >= 35) return;
     nativeCacheQueuedUrls.add(resolved);
-    const job = { track, reason, attempts: 0, resolved };
+    const job = { track, reason, attempts: 0, resolved, owner: currentCacheOwner() };
     if (priority) nativeCacheQueue.unshift(job);
     else nativeCacheQueue.push(job);
     scheduleNativeCacheWorker(0);
@@ -2087,7 +1995,8 @@ async function processNativeCacheQueue() {
         scheduleNativeCacheWorker(90000 - (Date.now() - lastManualPauseAt));
         return;
     }
-    if (playbackNeedsNetworkPriority() && nativeCacheQueue[0]?.reason !== 'completed') {
+    if (deferPlaylistCache(nativeCacheQueue[0]?.reason) ||
+        (playbackNeedsNetworkPriority() && nativeCacheQueue[0]?.reason !== 'completed')) {
         scheduleNativeCacheWorker(15000);
         return;
     }
@@ -2096,14 +2005,19 @@ async function processNativeCacheQueue() {
     try {
         while (nativeCacheQueue.length > 0 && navigator.onLine !== false &&
             window.DAG_CAR_APP_ACTIVE !== false) {
-            if (playbackNeedsNetworkPriority() && nativeCacheQueue[0]?.reason !== 'completed') {
+            if (deferPlaylistCache(nativeCacheQueue[0]?.reason) ||
+                (playbackNeedsNetworkPriority() && nativeCacheQueue[0]?.reason !== 'completed')) {
                 scheduleNativeCacheWorker(15000);
                 break;
             }
 
             const job = nativeCacheQueue.shift();
             if (!job) break;
-            if (playbackNeedsNetworkPriority() && job.reason !== 'completed') {
+            if (job.owner !== currentCacheOwner()) {
+                nativeCacheQueuedUrls.delete(job.resolved);
+                continue;
+            }
+            if (deferPlaylistCache(job.reason) || (playbackNeedsNetworkPriority() && job.reason !== 'completed')) {
                 nativeCacheQueue.unshift(job);
                 scheduleNativeCacheWorker(15000);
                 break;
@@ -2159,11 +2073,11 @@ function enqueueWebTrackCache(trackOrUrl, reason = 'playlist', priority = false)
     const resolved = canonicalTrackUrl(track);
     if (!resolved || !/^https?:\/\//i.test(resolved)) return;
     if (webCacheQueuedUrls.has(resolved)) {
-        if (reason === 'next' || reason === 'paused-current') {
+        if (reason === 'next' || reason === 'paused-current' || reason === 'completed') {
             const index = webCacheQueue.findIndex(job => job.resolved === resolved);
             if (index >= 0) {
                 const job = webCacheQueue.splice(index, 1)[0];
-                job.reason = reason;
+                job.reason = reason === 'completed' ? offlineCacheReason(job.reason, reason) : reason;
                 webCacheQueue.unshift(job);
                 scheduleWebCacheWorker(0);
             }
@@ -2172,7 +2086,7 @@ function enqueueWebTrackCache(trackOrUrl, reason = 'playlist', priority = false)
     }
 
     webCacheQueuedUrls.add(resolved);
-    const job = { track, reason, attempts: 0, resolved };
+    const job = { track, reason, attempts: 0, resolved, owner: currentCacheOwner() };
     if (priority) webCacheQueue.unshift(job);
     else webCacheQueue.push(job);
     scheduleWebCacheWorker(priority ? 0 : 400);
@@ -2220,7 +2134,7 @@ async function processWebCacheQueue() {
         scheduleWebCacheWorker(90000 - (Date.now() - lastManualPauseAt));
         return;
     }
-    if (playbackNeedsNetworkPriority()) {
+    if (deferPlaylistCache(webCacheQueue[0]?.reason) || playbackNeedsNetworkPriority()) {
         scheduleWebCacheWorker(12000);
         return;
     }
@@ -2228,14 +2142,18 @@ async function processWebCacheQueue() {
     webCacheWorkerRunning = true;
     try {
         while (webCacheQueue.length > 0 && navigator.onLine !== false) {
-            if (playbackNeedsNetworkPriority()) {
+            if (deferPlaylistCache(webCacheQueue[0]?.reason) || playbackNeedsNetworkPriority()) {
                 scheduleWebCacheWorker(12000);
                 break;
             }
 
             const job = webCacheQueue.shift();
             if (!job) break;
-            if (playbackNeedsNetworkPriority()) {
+            if (job.owner !== currentCacheOwner()) {
+                webCacheQueuedUrls.delete(job.resolved);
+                continue;
+            }
+            if (deferPlaylistCache(job.reason) || playbackNeedsNetworkPriority()) {
                 webCacheQueue.unshift(job);
                 scheduleWebCacheWorker(12000);
                 break;
@@ -2578,9 +2496,13 @@ function rememberOfflineStoredTrack(track){
     offlineCatalogRemember(track);
 }
 
+function queuePlaylistTrackOnDevice(track) {
+    if (!canSaveTrackOffline(track)) return;
+    if (IS_NATIVE_APP) enqueueNativeTrackCache(track, 'playlist');
+    else enqueueWebTrackCache(track, 'playlist');
+}
 function syncPlaylistOfflineCache() {
-    // Playlist metadata syncs across devices, but offline media stays
-    // device-local and is saved automatically only after a complete listen.
+    // Sync only updates playlist metadata. Local user actions queue the audio.
 }
 
 function getOfflineCachedTracks() {
@@ -4111,6 +4033,7 @@ async function addLinkToPlaylist(plId) {
     const trackData = { title: nameVal, artist: 'Web Link', url: url, thumb: '', type: 'audio' };
     const response = await api('add_track', { playlist_id: plId, track: trackData });
     if (!response.success) return showNotification(response.error || 'Не удалось добавить трек.');
+    queuePlaylistTrackOnDevice(trackData);
     const synced = await loadUserData(true);
     document.getElementById('tm-add-link-area').style.display = 'none';
     if (synced) renderTrackManagerList(playlists.find(p => p.id == plId));
@@ -4138,7 +4061,10 @@ async function handleLocalFileSelect(input) {
                     body: formData
                 });
                 const data = await res.json();
-                if(data.success) successCount++;
+                if(data.success) {
+                    successCount++;
+                    if(data.track)queuePlaylistTrackOnDevice(data.track);
+                }
             } catch(e) {}
         }
         await loadUserData(true);
@@ -5033,7 +4959,8 @@ window.addEventListener('offline', function() {
 window.addEventListener('online', function() {
     recordPlayerEvent('network-online');
     nativeApiReachable = true;
-    scheduleNativeCacheWorker(500);
+    if (IS_NATIVE_APP) scheduleNativeCacheWorker(500);
+    else scheduleWebCacheWorker(500);
     scheduleWaveWarmup();
     if(radioRetryTimer&&isContinuousRadio()&&playbackWanted){
         clearTimeout(radioRetryTimer);
@@ -5981,7 +5908,7 @@ function waveWarmCandidateAllowed(track){
         radioTrackIdentity(saved)===radioTrackIdentity(track)));
 }
 function warmWaveFirstTrack(){
-    if(navigator.onLine===false||playbackWanted)
+    if(navigator.onLine===false||playbackWanted||(IS_NATIVE_APP&&getNetworkProfile().weak))
         return Promise.resolve(null);
     const owner=tasteOwnerKey()+'|'+getWaveGenre();
     if(waveWarmState?.owner===owner){
@@ -9062,8 +8989,10 @@ async function setTrackFavorite(track,forceLiked){
                 thumb:track.thumb||'',type:'audio'
             });
         }
-        if(liked) tasteRecord('like',track);
-        else tasteUndoLike(track);
+        if (liked) {
+            tasteRecord('like',track);
+            queuePlaylistTrackOnDevice(track);
+        } else tasteUndoLike(track);
         saveOfflinePlaylistsSnapshot(playlists);
         refreshFavoriteControls();
         window.dispatchEvent(new CustomEvent('dag-library-changed'));
@@ -9118,6 +9047,7 @@ async function addToPlaylist(plId){
         }
         const response=await api('add_track',{playlist_id:plId,track:saveTrackPayload(track)});
         if(!response?.success)throw new Error(response?.error||'Не удалось добавить трек.');
+        queuePlaylistTrackOnDevice(track);
         closeModal('save-modal');
         const synced=await loadUserData(true);
         showNotification(synced?'Трек добавлен в «'+(pl.name||'Плейлист')+'»':
@@ -9140,6 +9070,7 @@ async function createPlaylistWithTrack(rawName){
             throw new Error(added?.error||'Плейлист создан, но песня не добавлена.');
         }
         closeModal('save-modal');
+        queuePlaylistTrackOnDevice(track);
         const synced=await loadUserData(true);
         showNotification(synced?'Новый плейлист создан, песня добавлена':
             'Плейлист и песня сохранены. Синхронизация повторится при подключении.');

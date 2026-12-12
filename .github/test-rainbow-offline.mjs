@@ -6,7 +6,7 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const js=read('script.js'),html=read('index.php'),side=read('studio-next.js');
 const css=read('studio-next.css'),sw=read('sw.js');
 const labels=[...side.matchAll(/^add\('([^']+)','([^']+)'/gm)].map(m=>m[2]);
-assert.deepEqual(labels,['Поиск','Моя волна','Плейлисты','Мне нравится','Офлайн','Подборки','Настройки']);
+assert.deepEqual(labels,['Поиск','Моя волна','Плейлисты','Мне нравится','Подборки','Настройки']);
 assert.match(html,/data-theme="rainbow"/);
 assert.match(html,/id="rainbow-speed-input"/);
 assert.match(html,/oninput="setRainbowSpeed\(this.value\)"/);

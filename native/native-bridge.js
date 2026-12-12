@@ -145,6 +145,7 @@ const audioCache = {
             });
           }
         } else {
+        if (options?.deferNetwork) throw new Error('DAG_PLAYBACK_PRIORITY');
         progressListener = await FileTransfer.addListener('progress', data => {
           const total = Number(data?.contentLength || 0);
           const received = Number(data?.bytes || 0);
@@ -161,6 +162,7 @@ const audioCache = {
       } catch (error) {
         // Playback cancellation is deliberate; never start a competing fallback download.
         if (/DAG_PLAYBACK_PRIORITY|canceled by playback/i.test(String(error?.message || error))) throw error;
+        if (options?.deferNetwork) throw new Error('DAG_PLAYBACK_PRIORITY');
         // Legacy Android fallback, still staged. Do not touch a valid old cache.
         await Filesystem.deleteFile({ directory: Directory.Data, path: stagingPath }).catch(() => {});
         await Filesystem.downloadFile({

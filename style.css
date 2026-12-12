@@ -325,8 +325,8 @@ body, html {
 
 @media (display-mode: standalone) and (max-width: 768px) {
     .header-overlay {
-        padding-top: env(safe-area-inset-top) !important;
-        height: calc(60px + env(safe-area-inset-top)) !important;
+        padding-top: var(--dag-status-inset-top,env(safe-area-inset-top)) !important;
+        height: calc(60px + var(--dag-status-inset-top,env(safe-area-inset-top))) !important;
     }
     .playlist-area {
         padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important;

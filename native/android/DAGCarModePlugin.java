@@ -49,7 +49,7 @@ public class DAGCarModePlugin extends Plugin {
             return;
         }
         activity.runOnUiThread(() -> {
-            ((MainActivity) activity).setPlayerStatusBarColor(android.graphics.Color.parseColor(color));
+            ((MainActivity) activity).applySystemBars();
             call.resolve();
         });
     }

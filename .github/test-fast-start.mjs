@@ -5,11 +5,10 @@ const showcase=readFileSync(new URL('../studio-next.js',import.meta.url),'utf8')
 const script=readFileSync(new URL('../script.js',import.meta.url),'utf8');
 const native=readFileSync(new URL('../scripts/build-native-web.mjs',import.meta.url),'utf8');
 const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-const manual=script.slice(script.indexOf('window.manualUpdateApplication ='), script.indexOf('let serviceWorkerRegistrationPromise'));
+const manual=script.slice(script.indexOf('window.manualUpdateApplication ='), script.indexOf('\n// Use the device'));
 assert.ok(manual.length>400);
 assert.match(manual,/checkNativeLiveUpdate\(true, true\)/);
-assert.match(manual,/installer\.check\(\)/);
-assert.match(manual,/installer\.install\(\)/);
+assert.doesNotMatch(manual,/apkInstaller|installer\.check|installer\.install/);
 assert.doesNotMatch(manual,/dag-apk-update-progress/);
 assert.match(html,/id="android-apk-download-btn"/);
 assert.doesNotMatch(html,/id="android-apk-update-btn"/);

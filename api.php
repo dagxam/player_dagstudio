@@ -651,7 +651,9 @@ elseif ($action === 'upload_track') {
         $stmt = $pdo->prepare("INSERT INTO tracks (playlist_id, title, artist, url, thumb, type) VALUES (?, ?, 'Загруженный файл', ?, 'images/cover.png', 'audio')");
         $stmt->execute([$playlist_id, $title, $url]);
 
-        echo json_encode(['success' => true]);
+        echo json_encode(['success' => true, 'track' => [
+            'title' => $title, 'artist' => 'Загруженный файл', 'url' => $url, 'thumb' => 'images/cover.png'
+        ]]);
     } else {
         echo json_encode(['error' => 'Ошибка сохранения файла на сервере']);
     }

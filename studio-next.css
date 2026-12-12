@@ -1293,7 +1293,7 @@
 }
 @media(max-width:768px){
  .modal-overlay.studio-side-dialog.show{
-  padding:max(7px,env(safe-area-inset-top,0px)) 7px max(7px,env(safe-area-inset-bottom,0px)) 0!important;
+  padding:max(7px,var(--dag-status-inset-top,env(safe-area-inset-top,0px))) 7px max(7px,env(safe-area-inset-bottom,0px)) 0!important;
  }
  .modal-overlay.studio-side-dialog>.modal-box{
   width:calc(100vw - 22px)!important;max-width:none!important;

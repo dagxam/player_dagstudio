@@ -1,5 +1,5 @@
 /* DAGSTUDIO PLAYER 2305 — touch-first layout and full-page playlist editor. */
-.studio-showcase{--touch-accent:var(--theme-bright,var(--accent-color,#d99b79));--dag-safe-top:env(safe-area-inset-top,0px);--dag-safe-bottom:env(safe-area-inset-bottom,0px)}
+.studio-showcase{--touch-accent:var(--theme-bright,var(--accent-color,#d99b79));--dag-safe-top:var(--dag-status-inset-top,env(safe-area-inset-top,0px));--dag-safe-bottom:env(safe-area-inset-bottom,0px)}
 .studio-showcase button,.playlist-editor-page button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .studio-showcase button:focus-visible,.playlist-editor-page button:focus-visible,.playlist-editor-page input:focus-visible{outline:2px solid var(--touch-accent);outline-offset:3px}
 .studio-showcase .showcase-brand{display:flex;gap:8px;min-width:0}

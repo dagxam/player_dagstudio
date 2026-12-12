@@ -60,3 +60,26 @@ console.log('UNIQUE_SONG_OFFLINE_MATCH_ACROSS_SCREENS_OK');
 assert.match(js,/const storedKey = existing.cachedKey \|\| resolved/);
 assert.match(js,/path: existing.path/);
 console.log('OFFLINE_ALIAS_REUSES_EXISTING_FILE_INDEX_OK');
+
+const queueStart=js.indexOf('function queuePlaylistTrackOnDevice');
+const queueEnd=js.indexOf('function syncPlaylistOfflineCache',queueStart);
+const guardStart=js.indexOf('function playbackNeedsNetworkPriority');
+const guardEnd=js.indexOf('function prioritizePlaybackNetwork',guardStart);
+const localJobs=[];
+const device={IS_NATIVE_APP:true,playbackWanted:true,
+  mainAudio:{paused:false,readyState:4},
+  getNetworkProfile:()=>({weak:true}),
+  isCurrentTrackFullyReady:()=>false,bufferedSecondsAhead:()=>130,
+  canSaveTrackOffline:track=>track.downloadable,
+  enqueueNativeTrackCache:(track,reason)=>localJobs.push([track.title,reason]),
+  enqueueWebTrackCache:(track,reason)=>localJobs.push([track.title,reason])};
+runInNewContext(js.slice(queueStart,queueEnd)+js.slice(guardStart,guardEnd),device);
+device.queuePlaylistTrackOnDevice({title:'Added',downloadable:true});
+device.queuePlaylistTrackOnDevice({title:'Stream only',downloadable:false});
+assert.deepEqual(localJobs,[['Added','playlist']]);
+assert.equal(device.deferPlaylistCache('playlist'),true,'Leave playlist files queued during playback');
+assert.equal(device.playbackNeedsNetworkPriority(),true,'Weak network protects active audio even with a long buffer');
+device.playbackWanted=false;
+assert.equal(device.deferPlaylistCache('playlist'),false,'Paused playback releases the local queue');
+assert.equal(device.playbackNeedsNetworkPriority(),false);
+console.log('DEVICE_LOCAL_PLAYLIST_QUEUE_YIELDS_TO_AUDIO_OK');

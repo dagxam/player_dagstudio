@@ -100,9 +100,6 @@ add('likes','Мне нравится','heart',()=>{
  const b=document.getElementById('studio-header-likes');
  if(b&&!b.classList.contains('active'))window.openStudioLikes?.();
 });
-add('offline','Офлайн','circle-down',()=>{
- showList('offline');window.openOfflineListening?.();
-});
 add('collections','Подборки','layer-group',()=>window.studioCenterRender?.('collections'));
 add('settings','Настройки','gear',()=>{if(typeof openMenu==='function')openMenu();window.studioSettingsPage?.();});
 nav.appendChild(menu);

@@ -86,7 +86,7 @@ assert.equal(tabElements['active-tab-name'].innerText,'ДОРОГА');
 nav.switchTab('52');
 assert.equal(nav.playlist.length,0,'Empty playlist must also be selectable');
 
-assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 1800, 6000\)/);
+assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 1200, 4000\)/);
 assert.match(src,/async function getStartupCachedAudio\(track, timeoutMs = 280\)/);
 assert.match(src,/const nativeIndexed = IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE/);
 assert.match(src,/if \(IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE && !nativeIndexed\) \{/);
@@ -104,9 +104,9 @@ const sidebarEntries=[...shell.matchAll(/^add\('([^']+)','([^']+)'/gm)]
   .map(([,key,label])=>[key,label]);
 assert.deepEqual(sidebarEntries,[
   ['search','Поиск'],['wave','Моя волна'],['playlists','Плейлисты'],
-  ['likes','Мне нравится'],['offline','Офлайн'],
+  ['likes','Мне нравится'],
   ['collections','Подборки'],['settings','Настройки']
-], 'Sidebar must contain exactly seven sections in the requested order');
+], 'Sidebar must contain exactly six sections in the requested order');
 assert.doesNotMatch(shell,/const sidebarBottom=/,
   'No additional promo/actions should appear beneath the navigation');
 console.log('PLAYLIST_PICKER_NO_AUTOPLAY_STABLE_ID_LIKES_AND_FAST_MEDIA3_START_OK');

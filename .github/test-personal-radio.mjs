@@ -97,6 +97,10 @@ assert.ok(Number(localStorage.getItem('dag_wave_cursor_v4_four_priority:listener
  'Wave search positions advance across plays and browser restarts');
 ctx.playbackWanted=false;
 ctx.trafficSaverEnabled=()=>true;
+ctx.IS_NATIVE_APP=true;
+ctx.getNetworkProfile=()=>({weak:true});
+assert.equal(await ctx.warmWaveFirstTrack(),null,'Weak Android connections do not warm up before the user presses play');
+ctx.getNetworkProfile=()=>({weak:false});
 const prepared=await ctx.warmWaveFirstTrack();
 assert.equal(prepared?.url,reopened.url,'the first track can be prepared before play starts');
 assert.equal(ctx.playbackWanted,false,'preparing Wave must never start playback');

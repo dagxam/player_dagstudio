@@ -8,7 +8,7 @@ const layout=readFileSync(new URL('../studio-next.js',import.meta.url),'utf8');
 const index=readFileSync(new URL('../index.php',import.meta.url),'utf8');
 
 assert.match(js,/const WEB_BUILD_LABEL = '\d+'/);
-assert.match(android,/setBufferDurationsMsForStreaming\(60000, 180000, 1800, 6000\)/);
+assert.match(android,/setBufferDurationsMsForStreaming\(60000, 180000, 1200, 4000\)/);
 assert.match(android, /setBufferDurationsMsForLocalPlayback\(1000, 50000, 500, 1000\)/);
 assert.match(android,/DefaultLoadErrorHandlingPolicy\(8\)/);
 assert.match(js,/cacheTrackSilently\(finishedTrack, \{ reason: 'completed'/);
@@ -105,7 +105,7 @@ assert.match(js,/maybePrecacheNextTrack\(\);/);
 // stream merely because audio focus has temporarily paused playback.
 assert.doesNotMatch(js,/if \(mainAudio\.paused \|\| mainAudio\.error \|\| playbackIsFrozen\(\)\)/);
 assert.match(js,/if \(mainAudio\.error \|\| playbackIsFrozen\(\)\)/);
-assert.match(js,/net\.weak\?65:30/);
-assert.match(js,/!net\.veryWeak && remaining<25/);
+assert.match(js,/if \(net\.weak \|\| trafficSaverEnabled\(\)\) return/);
+assert.match(js,/bufferedSecondsAhead\(\) >= 30/);
 assert.match(js,/function offlineProfileTracks\(\)/);
 assert.match(js,/window\.downloadOfflineProfileSelection=downloadOfflineProfileSelection/);

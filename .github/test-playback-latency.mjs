@@ -126,7 +126,7 @@ assert.match(src,/cacheTrackSilently\(nextTrack,\{reason:'next',priority:true\}\
 
 
 const headEvents=[],warmed=[];
-let headClock=10000,ahead=10;
+let headClock=10000,ahead=10,weak=true;
 const songs=[{url:'https://pl.khaib.ru/a.mp3'},
              {url:'https://pl.khaib.ru/b.mp3'},
              {url:'https://pl.khaib.ru/c.mp3'}];
@@ -136,7 +136,7 @@ const ctx={
   NATIVE_MEDIA3_ACTIVE:true,navigator:{onLine:true},
   mainAudio:{paused:false,duration:200,currentTime:25},
   isRemoteMediaUrl:()=>true,canonicalTrackUrl:t=>t.url,
-  getNetworkProfile:()=>({weak:true,veryWeak:false}),
+  getNetworkProfile:()=>({weak,veryWeak:false}),trafficSaverEnabled:()=>false,
   bufferedSecondsAhead:()=>ahead,shouldProxyMedia:()=>false,
   resolveMediaUrl:url=>url,
   window:{DAG_NATIVE_BRIDGE:{audioPlayer:{
@@ -148,6 +148,8 @@ runInNewContext(extract('let nextTrackPrefetchKey =', '\n// Playback owns the ne
 ctx.primeNext();
 assert.equal(warmed.length,0,'Only ten seconds in buffer must not start background download');
 ahead=70;headClock+=3000;ctx.primeNext();
+assert.equal(warmed.length,0,'Weak Android connections do not preload another audio file');
+weak=false;ctx.primeNext();
 assert.equal(warmed.length,1);
 assert.equal(warmed[0].cacheKey,songs[1].url,'First song prepares second song');
 ctx.primeNext();

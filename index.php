@@ -410,8 +410,8 @@
             <span>Обновить приложение</span>
         </button>
         <button type="button" id="ios-install-guide-btn" class="menu-list-btn" onclick="showIOSInstallGuide()" hidden><i class="fab fa-apple"></i> Установить на iPhone</button>
-        <a id="android-apk-download-btn" class="menu-list-btn" href="/apk-download.php" style="text-decoration:none;" download="Khaib-Player.apk"><i class="fab fa-android"></i> Скачать полный APK для Android</a>
-        <button type="button" class="menu-list-btn" onclick="openCacheDashboard()"><i class="fas fa-hard-drive"></i> Кэш и офлайн-хранилище</button>
+        <a id="android-apk-download-btn" class="menu-list-btn" href="/apk-download.php" style="text-decoration:none;" download="Khaib-Player.apk"><i class="fab fa-android"></i> Скачать APK</a>
+        <button type="button" class="menu-list-btn" onclick="openCacheDashboard()"><i class="fas fa-hard-drive"></i> Кэш устройства</button>
         <button type="button" class="menu-list-btn" onclick="openPlayerDiagnostics()"><i class="fas fa-chart-line"></i> Проверка звука и сети</button>
         <button type="button" class="menu-list-btn" id="queue-menu-btn" onclick="openPlaybackQueue()"><i class="fas fa-list-ol"></i> Очередь воспроизведения <span id="queue-count"></span></button>
         <button type="button" class="menu-list-btn" onclick="openSleepTimer()"><i class="fas fa-moon"></i> Таймер сна</button>
@@ -555,7 +555,7 @@
             </select>
             <label class="offline-economy"><input type="checkbox" id="traffic-saver-switch" onchange="toggleTrafficSaver(this.checked)"> Экономить мобильный трафик</label>
             <p>Режим экономии сокращает фоновые запросы. Битрейт зависит от музыкального источника.</p>
-            <p>В профиль передаётся только список выбранных песен. Сами аудиофайлы сохраняются отдельно на каждом устройстве; загрузка на новом устройстве запускается кнопкой.</p>
+            <p>Добавленная песня сохраняется на этом устройстве, когда загрузка не мешает музыке. Плейлисты синхронизируются между устройствами.</p>
         </div>
         <div class="utility-buttons">
             <button type="button" onclick="downloadCurrentPlaylistOffline()">Сохранить текущий плейлист</button>
