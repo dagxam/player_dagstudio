@@ -64,3 +64,22 @@ assert.match(deploy, /deploy-version\.txt/);
 assert.match(apkWorkflow, /node \.github\/test-update-notifications\.mjs/);
 assert.match(otaWorkflow, /node \.github\/test-update-notifications\.mjs/);
 console.log('UPDATE_PROMPTS_WEB_PWA_APK_OTA_NO_AUTOPLAY_INTERRUPTION_OK');
+
+// A radio session can last hours. Discovery must not depend on pausing music.
+const probeStart=js.indexOf('async function offerNativeUpdateOnLaunch(');
+const probeEnd=js.indexOf('\nlet serviceWorkerRegistrationPromise',probeStart);
+assert.ok(probeStart>=0&&probeEnd>probeStart);
+let offers=0,probes=0;
+const probeCtx={document:{hidden:false},navigator:{onLine:true},updateActionInProgress:false,
+  playbackWanted:true,updateProbePromise:null,updateProbeAt:0,DAG_UPDATE_POLL_MS:240000,
+  findAvailableAppUpdate:async()=>{probes++;return {key:'ota:new'};},
+  presentAvailableAppUpdate:()=>{offers++;},console};
+runInNewContext(js.slice(probeStart,probeEnd),probeCtx);
+await probeCtx.offerNativeUpdateOnLaunch(true);
+assert.equal(probes,1,'check metadata even during playback');
+assert.equal(offers,1,'offer new update during playback without applying it');
+probeCtx.document.hidden=true;
+await probeCtx.offerNativeUpdateOnLaunch(true);
+assert.equal(probes,1,'hidden app must not poll');
+assert.match(js,/if \(playbackWanted \|\| \(mainAudio && !mainAudio\.paused && !mainAudio\.ended\)\)/,'never apply during playback or track transitions');
+console.log('UPDATE_DISCOVERY_DURING_PLAYBACK_NO_AUTOMATIC_INSTALL_OK');

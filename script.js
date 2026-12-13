@@ -793,7 +793,7 @@ window.dismissAvailableAppUpdate = function() {
 
 window.applyAvailableAppUpdate = async function() {
     if (!offeredUpdate || updateActionInProgress) return;
-    if (mainAudio && !mainAudio.paused && !mainAudio.ended) {
+    if (playbackWanted || (mainAudio && !mainAudio.paused && !mainAudio.ended)) {
         showNotification('Для обновления сначала поставьте музыку на паузу. Воспроизведение не прервётся автоматически.');
         return;
     }
@@ -855,7 +855,10 @@ window.applyAvailableAppUpdate = async function() {
 };
 
 async function offerNativeUpdateOnLaunch(force = false) {
-    if (document.hidden || navigator.onLine === false || updateActionInProgress || playbackWanted) return;
+    // Availability is a small metadata request, not a download or reload.
+    // Keep checking even during continuous Wave playback; only applying the
+    // update is blocked while audio is playing.
+    if (document.hidden || navigator.onLine === false || updateActionInProgress) return;
     if (updateProbePromise) return updateProbePromise;
     if (!force && Date.now() - updateProbeAt < DAG_UPDATE_POLL_MS) return;
     updateProbeAt = Date.now();
@@ -4623,6 +4626,7 @@ mainAudio.addEventListener('pause', function() {
         saveNativePlaybackSnapshot(true);
     }
     // Browser/WebView can fire an unsolicited pause despite playbackWanted.
+    if (!playbackWanted) offerNativeUpdateOnLaunch(true).catch(() => {});
     // A user-initiated pause clears playbackWanted, and native Media3 has its
     // own audio-focus rules; neither case should be auto-resumed here.
     if (NATIVE_MEDIA3_ACTIVE || !playbackWanted || mainAudio.ended ||
