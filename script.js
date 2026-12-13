@@ -3505,6 +3505,7 @@ async function testMusicSourceHealth() {
             {key:'muzpace',label:'MuzPace',source:'[MUZPACE]',response:extra}
         ];
         const lines=sources.map(({key,label,source,response})=>{
+            if(response?.error) return label+': ошибка API — '+String(response.error);
             const info=response?.sources?.[key];
             const count=Array.isArray(response?.data)?response.data.filter(t=>t?.source===source).length:0;
             return label+': '+(!info?'нет данных API':count+' тр. (HTTP '+(Number(info.http)||0)+')');
