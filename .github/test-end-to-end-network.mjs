@@ -30,7 +30,7 @@ assert.match(failure.error,/DNS/i);
 assert.ok(!failure.error.includes('Unable to resolve host'),'Do not leak system exception into UI');
 assert.ok(code.includes("if (result?.error) {"),'Search must handle structured API errors');
 assert.ok(code.includes("error.error_code = String(result.error_code || 'api')"),'Preserve classified error in search UI');
-assert.ok(code.includes("if (response?.error) throw new Error(String(response.error))"),'Source checks must surface API errors');
+assert.ok(code.includes("if(response?.error) return label+': ошибка API — '+String(response.error)"),'Source checks must surface individual API errors');
 ctx.nativeHttpRequest=async()=>({status:200,data:{success:true,data:[{title:'ok'}]}});
 const success=await ctx.__api('search_global',{query:'Miyagi'});
 assert.equal(success.success,true);
