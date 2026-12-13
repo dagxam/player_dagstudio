@@ -24,10 +24,10 @@
         if(!logos[name])name='khaib';
         var root=document.documentElement;
         root.dataset.dagTheme=name;
-        // Older APKs can lose the native inset when an OTA page reloads.
-        // Keep a minimum status-bar reserve until Android publishes the measured inset.
-        if (/Android/i.test(navigator.userAgent) && /DAGSTUDIO-NATIVE/i.test(navigator.userAgent) && !root.style.getPropertyValue('--dag-status-inset-top')) {
-            root.style.setProperty('--dag-status-inset-top','max(24px, env(safe-area-inset-top, 0px))');
+        // Older APKs still use a CSS inset; a new APK reserves it natively.
+        if (/Android/i.test(navigator.userAgent) && (root.classList.contains('native-app') || /DAGSTUDIO-NATIVE/i.test(navigator.userAgent))) {
+            root.classList.add('dag-android-shell');
+            if (!root.style.getPropertyValue('--dag-status-inset-top')) root.style.setProperty('--dag-status-inset-top','24px');
         }
         root.style.setProperty('--kh-boot-logo','url("images/'+logos[name]+'")');
         root.style.setProperty('--kh-boot-rgb',rgb[name]);
@@ -60,6 +60,23 @@
     <link rel="stylesheet" href="search-polish.css?v=1">
     <link rel="stylesheet" href="khaib-theme.css?v=6">
     <style>
+        /* OTA compatibility for installed Android APKs without native top padding.
+           The independent floor cannot be overwritten by a zero inset from old firmware. */
+        html.dag-android-shell:not([data-dag-native-top-reserved]){
+            --dag-legacy-top: max(32px, var(--dag-status-inset-top, 0px), env(safe-area-inset-top, 0px));
+        }
+        html.dag-android-shell:not([data-dag-native-top-reserved]) .main-container.studio-showcase.vision-ui>.showcase-sidebar{
+            padding-top:calc(10px + var(--dag-legacy-top))!important;
+        }
+        html.dag-android-shell:not([data-dag-native-top-reserved]) .main-container.studio-showcase.vision-ui .vision-topbar{
+            padding-top:calc(10px + var(--dag-legacy-top))!important;
+        }
+        html.dag-android-shell:not([data-dag-native-top-reserved]) #menu-modal.showcase-settings-page.show>.menu-modal-box{
+            padding-top:var(--dag-legacy-top)!important;
+        }
+        html.dag-android-shell:not([data-dag-native-top-reserved]) .main-container.studio-showcase.vision-ui>.vision-player-back{
+            top:calc(12px + var(--dag-legacy-top))!important;
+        }
         html.studio-booting .main-container{visibility:hidden!important}
         #studio-boot-splash{display:none}
         html.studio-booting #studio-boot-splash{

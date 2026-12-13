@@ -38,3 +38,16 @@ assert.match(read('studio-next.js'),/nav\.dataset\.rail=collapsed\?'collapsed':'
 assert.match(index,/studio-next\.js\?v=24/);
 assert.match(sw,/studio-next\.js\?v=24/);
 console.log('ANDROID_LANDSCAPE_AND_MOBILE_SIDEBAR_HORIZONTAL_TOUCH_MENU_OK');
+
+// Status-bar regression: native physical-pixel padding protects all views,
+// including fixed settings. Old APKs receive a separate OTA-only fallback.
+const activity=read('native/android/MainActivity.java');
+assert.match(activity,/getInsetsIgnoringVisibility\(/);
+assert.match(activity,/view\.setPadding\(safe\.left, top, safe\.right,/);
+assert.match(activity,/setStatusBarColor\(Color\.TRANSPARENT\)/);
+assert.match(activity,/setProperty\('--dag-status-inset-top','0px'\)/);
+assert.match(activity,/setAttribute\('data-dag-native-top-reserved','1'\)/);
+assert.match(index,/--dag-legacy-top: max\(32px, var\(--dag-status-inset-top, 0px\)/);
+assert.match(index,/html\.dag-android-shell:not\(\[data-dag-native-top-reserved\]\) \.main-container\.studio-showcase\.vision-ui>\.showcase-sidebar\{/);
+assert.match(index,/#menu-modal\.showcase-settings-page\.show>\.menu-modal-box\{\s*padding-top:var\(--dag-legacy-top\)!important/);
+console.log('ANDROID_NATIVE_TOP_RESERVE_AND_LEGACY_SETTINGS_SAFE_AREA_OK');

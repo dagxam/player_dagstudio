@@ -36,8 +36,17 @@ public class MainActivity extends BridgeActivity {
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
             Insets safe = insets.getInsets(bars);
             Insets keyboard = insets.getInsets(WindowInsetsCompat.Type.ime());
-            view.setPadding(safe.left, 0, safe.right, Math.max(safe.bottom, keyboard.bottom));
-            int top = Math.round(safe.top / getResources().getDisplayMetrics().density);
+            // Reserve the status bar in the native layout, in physical pixels.
+            // Every WebView screen (including fixed dialogs) starts below it.
+            int top = Math.max(safe.top, insets.getInsetsIgnoringVisibility(
+                WindowInsetsCompat.Type.statusBars() | WindowInsetsCompat.Type.displayCutout()).top);
+            if (top == 0) {
+                // Some car firmwares report zero despite drawing a visible status bar.
+                int resource = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                int standard = resource != 0 ? getResources().getDimensionPixelSize(resource) : 0;
+                top = Math.max(standard, Math.round(24 * getResources().getDisplayMetrics().density));
+            }
+            view.setPadding(safe.left, top, safe.right, Math.max(safe.bottom, keyboard.bottom));
             if (top != statusInset) {
                 statusInset = top;
                 publishStatusInset(getBridge().getWebView());
@@ -57,8 +66,10 @@ public class MainActivity extends BridgeActivity {
 
     private void publishStatusInset(WebView view) {
         if (view == null || statusInset < 0) return;
-        view.evaluateJavascript("if(document.documentElement)document.documentElement.style.setProperty(" +
-            "'--dag-status-inset-top','" + statusInset + "px');", null);
+        // The WebView is already below the bar. Do not reserve it again in CSS.
+        view.evaluateJavascript("if(document.documentElement){" +
+            "document.documentElement.style.setProperty('--dag-status-inset-top','0px');" +
+            "document.documentElement.setAttribute('data-dag-native-top-reserved','1');}", null);
     }
 
     @Override
