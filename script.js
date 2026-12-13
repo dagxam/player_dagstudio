@@ -3439,99 +3439,101 @@ async function testPlayerConnectivity() {
 }
 
 async function probeSourceAudio(track) {
-    const url = isDagServerMedia(track?.url) ?
-        resolveMediaUrl(track.url) : buildProxyUrl(track, {weak:isWeakConnection(),norange:true});
-    if (!url) return {ok:false,code:0};
-    const started = Date.now();
+    // Use the actual playback route. A successful HEAD only proves headers,
+    // not that audio bytes reach this device at a usable speed.
+    const url = shouldProxyMedia(track) ?
+        buildProxyUrl(track, {weak:isWeakConnection()}) : resolveMediaUrl(track?.url);
+    if (!url) return {ok:false,code:0,bytes:0,kbps:0};
+    const started = Date.now(), target = 65536;
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),12000);
+    let reader, status=0, bytes=0, firstMs=0;
     try {
-        if (IS_NATIVE_APP) {
-            const response = await nativeHttpRequest({
-                url, method:'HEAD', connectTimeout:10000, readTimeout:12000,
-                headers:{'Cache-Control':'no-cache'}
-            });
-            const headers = response?.headers || {};
-            const contentType=String(headers['content-type'] ||
-                headers['Content-Type'] || '').toLowerCase();
-            return {ok:[200,206].includes(Number(response?.status)) &&
-                contentType.startsWith('audio/'), code:Number(response?.status)||0,
-                ms:Date.now()-started};
+        const response=await fetch(url,{method:'GET',headers:{Range:'bytes=0-65535'},
+            signal:controller.signal,cache:'no-store'});
+        status=response.status;
+        const type=(response.headers.get('content-type')||'').toLowerCase();
+        const range=response.headers.get('content-range')||'';
+        if (![200,206].includes(status)||!type.startsWith('audio/')||
+            (status===206&&!/^bytes\s+0-/i.test(range))||!response.body?.getReader)
+            return {ok:false,code:status,bytes:0,kbps:0,ms:Date.now()-started};
+        reader=response.body.getReader();
+        while(bytes<target){
+            if(playbackWanted) throw new Error('playback-priority');
+            const chunk=await reader.read();
+            if(chunk.done)break;
+            if(!bytes)firstMs=Date.now()-started;
+            bytes+=Math.min(chunk.value.byteLength,target-bytes);
         }
-        const controller = new AbortController();
-        const timer=setTimeout(()=>controller.abort(),14000);
-        try {
-            const response=await fetch(url,{method:'HEAD',signal:controller.signal,cache:'no-store'});
-            const type=(response.headers.get('content-type')||'').toLowerCase();
-            return {ok:response.ok && type.startsWith('audio/'),
-                code:response.status,ms:Date.now()-started};
-        } finally { clearTimeout(timer); }
-    } catch(e) { return {ok:false,code:0,ms:Date.now()-started}; }
+        const ms=Math.max(1,Date.now()-started);
+        return {ok:bytes>=target,code:status,bytes,kbps:Math.round(bytes*8/ms),
+            firstMs,ms};
+    } catch(e) {
+        const ms=Math.max(1,Date.now()-started);
+        return {ok:false,code:status,bytes,kbps:Math.round(bytes*8/ms),firstMs,ms,
+            interrupted:playbackWanted||String(e?.message)==='playback-priority'};
+    } finally {
+        clearTimeout(timer);
+        controller.abort();
+        if(reader)Promise.resolve(reader.cancel()).catch(()=>{});
+    }
 }
 async function testMusicSourceHealth() {
     const result=document.getElementById('source-health-info');
     const button=document.getElementById('source-health-test');
     if (!result) return;
+    if (playbackWanted) {
+        result.textContent='Поставьте музыку на паузу: проверка не должна занимать канал воспроизведения.';
+        return;
+    }
     if (button) button.disabled=true;
     result.textContent='Проверяем музыкальные источники…';
     const started=Date.now();
     try {
-        const response=await api('search_global', {
-            query:'Miyagi', page:1, network:getNetworkProfile().weak?'weak':'normal'
-        });
-        if (response?.error) throw new Error(String(response.error));
-        if (!response?.success || !response?.sources) throw new Error('Не получен ответ от поискового API.');
-        const knownSources = {
-            muzo:{label:'Muzofond',source:'[MUZOFOND]'},
-            hitmoz:{label:'Hitmoz',source:'[HITMOZ]'}
-        };
-        // Never report removed or unconfigured sources as part of a live test.
-        const sources=['muzo','hitmoz']
-            .filter(key=>Object.prototype.hasOwnProperty.call(response.sources,key))
-            .map(key=>({key,...knownSources[key]}));
-        const samples=Array.isArray(response.data)?response.data:[];
-        const counts=response.source_counts||{};
-        const skipStreams = playbackWanted && bufferedSecondsAhead()<25;
-        const lines=sources.map(({key,label,source})=>{
-            const info=response.sources[key]||{};
-            const count=Number(counts[source])||0;
-            const status=info.ok ? (count>0?'найдены треки':'ответ есть, совпадений нет')
-                : 'недоступен';
-            return label+': поиск '+status+' · '+count+' тр. (HTTP '+
-                (Number(info.http)||0)+')';
+        const query='Miyagi';
+        const searches=await Promise.allSettled([
+            api('search_global',{query,page:1,mode:'full',network:getNetworkProfile().weak?'weak':'normal'}),
+            api('search_playable_catalog',{query})
+        ]);
+        const base=searches[0].status==='fulfilled'?searches[0].value:null;
+        const extra=searches[1].status==='fulfilled'?searches[1].value:null;
+        const sources=[
+            {key:'muzo',label:'Muzofond',source:'[MUZOFOND]',response:base},
+            {key:'hitmoz',label:'Hitmoz',source:'[HITMOZ]',response:base},
+            {key:'hitmos',label:'Hitmos.fm',source:'[HITMOS]',response:extra},
+            {key:'muzrecord',label:'MuzRecord',source:'[MUZRECORD]',response:extra},
+            {key:'muzpace',label:'MuzPace',source:'[MUZPACE]',response:extra}
+        ];
+        const lines=sources.map(({key,label,source,response})=>{
+            const info=response?.sources?.[key];
+            const count=Array.isArray(response?.data)?response.data.filter(t=>t?.source===source).length:0;
+            return label+': '+(!info?'нет данных API':count+' тр. (HTTP '+(Number(info.http)||0)+')');
         });
         const render=()=>{
-            result.textContent=['Проверка '+sources.length+' подключённых источников · '+((Date.now()-started)/1000).toFixed(1)+' с',
+            result.textContent=['Проверка '+sources.length+' источников · '+((Date.now()-started)/1000).toFixed(1)+' с',
                 ...lines,
-                'HTTP 200 — не гарантия аудио. Проверка выполнена из сети сервера DAGSTUDIO.',
-                'При слабом сигнале или воспроизведении с малым буфером аудиопроверка пропускается.'
+                'Поиск — с сервера, аудио — по маршруту воспроизведения с этого устройства.',
+                'Скорость включает время подключения; 64 КиБ — короткая проба, не гарантия стабильности всей песни.',
+                'Для проверки без VPN запустите тест в России с выключенным VPN и остановленной музыкой.'
             ].join('\n');
         };
         render();
-        if (!skipStreams) {
-            // Cap concurrency at three: old sequential seven-HEAD probes could
-            // hold the UI up for nearly two minutes on broken providers.
-            const pending=sources.map(({source},index)=>{
-                const item=samples.find(t=>t?.url&&String(t.source||'').toUpperCase()===source);
-                return {index,item};
-            }).filter(x=>x.item);
-            let cursor=0;
-            const worker=async()=>{
-                while(cursor<pending.length){
-                    const {index,item}=pending[cursor++];
-                    const probe=await probeSourceAudio(item);
-                    lines[index]+=' · аудио: '+(probe.ok?'отвечает':'ошибка')+
-                        ' (HTTP '+probe.code+', '+((probe.ms||0)/1000).toFixed(1)+' с)';
-                    render();
-                }
-            };
-            await Promise.all(Array.from({length:Math.min(3,pending.length)},worker));
+        // Sequential probes avoid competing with each other for mobile bandwidth.
+        for(let index=0;index<sources.length;index++){
+            if(playbackWanted){lines.push('Проверка остановлена: началось воспроизведение.');break;}
+            const {source,response}=sources[index];
+            const item=Array.isArray(response?.data)?response.data.find(t=>t?.url&&t.source===source):null;
+            if(!item){lines[index]+=' · аудио: нет образца';continue;}
+            const probe=await probeSourceAudio(item);
+            if(probe.interrupted){lines.push('Проверка остановлена: началось воспроизведение.');break;}
+            lines[index]+=' · аудио: '+(probe.ok?(probe.kbps>=400?'достаточная скорость':'медленная проба'):'не удалось получить 64 КиБ')+
+                ' (HTTP '+probe.code+', '+Math.round((probe.bytes||0)/1024)+' КиБ, '+probe.kbps+' кбит/с'+
+                (probe.firstMs?', первый байт '+probe.firstMs+' мс':'')+')';
+            render();
         }
-        const hasMatches=sources.filter(({source})=>Number(counts[source])>0).length;
-        lines.push('С результатами по Miyagi: '+hasMatches+' из '+sources.length+' подключённых источников.');
-        lines.push('Для других исполнителей результаты могут отличаться. Работа в России без VPN проверяется отдельно на устройстве.');
         render();
         recordPlayerEvent('provider-diagnostics');
     } catch(error) {
-        recordConnectivityFailure(error);
         result.textContent='Проверка источников: '+explainConnectionFailure(error);
     } finally { if(button) button.disabled=false; }
 }
