@@ -34,10 +34,18 @@ for (const legacy of ['audius','jamendo','partner','hitmos','commons','archive',
   assert.doesNotMatch(search, new RegExp("['\\\"]" + legacy + "['\\\"]"),
     'Unexpected active provider: ' + legacy);
 
-const diagnostic = /const knownSources\s*=\s*\{([\s\S]*?)\};/.exec(js)?.[1];
-assert.ok(diagnostic);
-assert.deepEqual([...diagnostic.matchAll(/([a-z]+):\{label:/g)].map(m=>m[1]),
-  ['muzo','hitmoz'], 'The diagnostics should show only two sources');
+const diagnostic = js.slice(js.indexOf('async function testMusicSourceHealth()'), js.indexOf('function copyPlayerDiagnostics()'));
+assert.ok(diagnostic.length>0);
+const configured = [...diagnostic.matchAll(/\{key:'([a-z]+)',label:/g)].map(m=>m[1]);
+assert.deepEqual(configured, ['muzo','hitmoz','hitmos','muzrecord','muzpace'],
+  'Diagnostics must include all five configured playback sources');
+assert.match(diagnostic,/api\('search_playable_catalog'/);
+const audioProbe=js.slice(js.indexOf('async function probeSourceAudio'), js.indexOf('async function testMusicSourceHealth'));
+assert.match(audioProbe,/Range:'bytes=0-65535'/);
+assert.match(audioProbe,/response\.body\.getReader\(\)/);
+assert.match(audioProbe,/bytes\*8\/ms/);
+assert.match(audioProbe,/controller\.abort\(\)/);
+assert.doesNotMatch(audioProbe,/method:'HEAD'/);
 assert.match(js, /'\[MUZOFOND\]':'Muzofond'/);
 assert.match(js, /'\[HITMOZ\]':'Hitmoz'/);
 assert.match(css, /\.dag-search-card/);
