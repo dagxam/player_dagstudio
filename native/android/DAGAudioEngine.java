@@ -340,6 +340,7 @@ public final class DAGAudioEngine {
         JSObject state = new JSObject();
         int mode = player.getPlaybackState();
         state.put("engine", "media3");
+        state.put("snapshotAtMs", android.os.SystemClock.elapsedRealtime());
         state.put("hasSource", hasSource);
         state.put("requestId", playbackRequestId);
         state.put("playing", player.isPlaying());

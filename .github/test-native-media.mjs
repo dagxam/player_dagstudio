@@ -194,3 +194,19 @@ assert.match(plugin,/isAllowedAudioUrl\(url\)/);
 assert.match(bridge,/preload: options => hasAndroidMedia3 && typeof DAGCarMode\.preloadAudio === 'function'/);
 assert.match(bridge,/DAGCarMode\.preloadAudio\(options\) : Promise\.resolve\(\{supported:false\}\)/);
 console.log('MEDIA3_BOUNDED_HEAD_PREFETCH_SHARED_CACHE_AND_CANCELLATION_OK');
+
+// Regression: a delayed status from the same track must not roll back the playhead.
+const ordered = new window.DAGNativeAudioAdapter();
+ordered.src='https://pl.khaib.ru/proxy.php?url=ordered';
+await ordered.play();
+const snapshot={hasSource:true,requestId:ordered._requestId,state:'ready',playing:true,durationMs:180000,bufferedPositionMs:90000,error:''};
+ordered._update({...snapshot,positionMs:22000,snapshotAtMs:200});
+ordered._update({...snapshot,positionMs:12000,snapshotAtMs:100});
+assert.equal(ordered.currentTime,22,'delayed snapshot cannot move progress backwards');
+ordered.src='https://pl.khaib.ru/proxy.php?url=ordered-next';
+await ordered.play();
+ordered._update({...snapshot,requestId:ordered._requestId,positionMs:4000,snapshotAtMs:50});
+assert.equal(ordered.currentTime,4,'new track resets snapshot ordering');
+assert.ok(source.includes('now - this._lastPollAt < 4000'),'periodic status check cannot be starved by push messages');
+assert.ok(javaEngine.includes('state.put("snapshotAtMs"'),'Android snapshots must carry a monotonic timestamp');
+console.log('MEDIA3_OUT_OF_ORDER_PROGRESS_AND_INDEPENDENT_POLL_OK');

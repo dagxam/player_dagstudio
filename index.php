@@ -24,6 +24,11 @@
         if(!logos[name])name='khaib';
         var root=document.documentElement;
         root.dataset.dagTheme=name;
+        // Older APKs can lose the native inset when an OTA page reloads.
+        // Keep a minimum status-bar reserve until Android publishes the measured inset.
+        if (/Android/i.test(navigator.userAgent) && /DAGSTUDIO-NATIVE/i.test(navigator.userAgent) && !root.style.getPropertyValue('--dag-status-inset-top')) {
+            root.style.setProperty('--dag-status-inset-top','max(24px, env(safe-area-inset-top, 0px))');
+        }
         root.style.setProperty('--kh-boot-logo','url("images/'+logos[name]+'")');
         root.style.setProperty('--kh-boot-rgb',rgb[name]);
         root.style.setProperty('--kh-boot-accent',accent[name]);

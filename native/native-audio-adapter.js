@@ -31,18 +31,24 @@
       this._lastReportedError = '';
       this.fullyHeard = false;
       this._lastPushAt = 0;
+      this._lastPollAt = 0;
+      this._lastSnapshotAt = -1;
       this._pollInFlight = false;
       this._pollSequence = 0;
       window.addEventListener('dag-native-audio-status', e => {
         const data = e.detail || {};
-        if (data.hasSource && (!data.requestId || data.requestId === this._requestId)) this._lastPushAt = Date.now();
-        this._update(data);
+        if (this._update(data) !== false) this._lastPushAt = Date.now();
       });
       this._poll = setInterval(() => {
-        if (!this._loaded || this._pollInFlight || Date.now() - this._lastPushAt < 2600) return;
+        if (!this._loaded || this._pollInFlight) return;
+        // The bridge can keep sending stale snapshots after a track change.
+        // Poll independently every four seconds even when push events arrive.
+        const now = Date.now();
+        if (now - this._lastPushAt < 2600 && now - this._lastPollAt < 4000) return;
         const bridge = window.DAG_NATIVE_BRIDGE?.audioPlayer;
         if (!bridge) return;
         this._pollInFlight = true;
+        this._lastPollAt = now;
         const requestId = this._requestId;
         const pollId = ++this._pollSequence;
         const timeout = setTimeout(() => {
@@ -77,6 +83,8 @@
       this._playing = false;
       this._lastSeek = 0;
       this._lastPushAt = 0;
+      this._lastPollAt = 0;
+      this._lastSnapshotAt = -1;
       ++this._pollSequence;
       this._pollInFlight = false;
       this._state = 'idle';
@@ -159,9 +167,13 @@
       window.DAG_NATIVE_BRIDGE?.audioPlayer?.pause().catch(() => {});
     }
     _update(data) {
-      if (!this._loaded) return;
-      if (!data.hasSource) return;
-      if (data.requestId && data.requestId !== this._requestId) return;
+      if (!this._loaded || !data.hasSource) return false;
+      if (data.requestId && data.requestId !== this._requestId) return false;
+      const stamp = Number(data.snapshotAtMs);
+      if (Number.isFinite(stamp) && stamp >= 0) {
+        if (stamp < this._lastSnapshotAt) return false;
+        this._lastSnapshotAt = stamp;
+      }
       const oldState = this._state;
       const wasPlaying = this._playing;
       const state = String(data.state || 'idle');

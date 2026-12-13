@@ -17,7 +17,7 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
-    private int statusInset;
+    private int statusInset = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,6 +48,7 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void onPageCommitVisible(WebView view, String url) {
                 publishStatusInset(view);
+                view.postDelayed(() -> publishStatusInset(view), 350L);
             }
         });
         ViewCompat.requestApplyInsets(content);
@@ -55,6 +56,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void publishStatusInset(WebView view) {
+        if (view == null || statusInset < 0) return;
         view.evaluateJavascript("if(document.documentElement)document.documentElement.style.setProperty(" +
             "'--dag-status-inset-top','" + statusInset + "px');", null);
     }
@@ -63,12 +65,27 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         applySystemBars();
+        refreshStatusInset();
+    }
+
+    private void refreshStatusInset() {
+        View content = findViewById(android.R.id.content);
+        if (content != null) ViewCompat.requestApplyInsets(content);
+        if (getBridge() == null) return;
+        WebView web = getBridge().getWebView();
+        if (web != null) {
+            publishStatusInset(web);
+            web.postDelayed(() -> publishStatusInset(web), 350L);
+        }
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) applySystemBars();
+        if (hasFocus) {
+            applySystemBars();
+            refreshStatusInset();
+        }
     }
 
     @SuppressWarnings("deprecation")

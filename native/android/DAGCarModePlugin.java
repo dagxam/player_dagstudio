@@ -78,7 +78,7 @@ public class DAGCarModePlugin extends Plugin {
 
     static void notifyAudioStatus(JSObject state) {
         DAGCarModePlugin plugin = current.get();
-        if (plugin != null) plugin.notifyListeners("audioStatus", state, true);
+        if (plugin != null) plugin.notifyListeners("audioStatus", state, false);
     }
 
     private void audioCommand(PluginCall call, String action, boolean foreground) {
