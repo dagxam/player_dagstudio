@@ -49,7 +49,7 @@ public class DAGCarModePlugin extends Plugin {
             return;
         }
         activity.runOnUiThread(() -> {
-            ((MainActivity) activity).applySystemBars();
+            ((MainActivity) activity).setStatusBarTheme(color);
             call.resolve();
         });
     }

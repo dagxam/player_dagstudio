@@ -1,6 +1,7 @@
 package ru.dagstudio.player;
 
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -18,6 +19,8 @@ import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
     private int statusInset = -1;
+    // Match the native reserved strip to the active player header, including before the WebView loads.
+    private int statusBarBackground = Color.rgb(16, 15, 20);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -99,13 +102,29 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    void setStatusBarTheme(String color) {
+        statusBarBackground = Color.parseColor(color);
+        applySystemBars();
+    }
+
     @SuppressWarnings("deprecation")
     void applySystemBars() {
         Window window = getWindow();
         window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN |
             WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(Color.TRANSPARENT);
+        // Native top padding exposes the Activity background, not the WebView.
+        // Paint both native layers so a transparent bar never reveals the light default theme.
+        window.setBackgroundDrawable(new ColorDrawable(statusBarBackground));
+        View content = findViewById(android.R.id.content);
+        if (content != null) content.setBackgroundColor(statusBarBackground);
+        // Older head units may draw their own light scrim for a transparent status bar.
+        // Use the identical player header color there; Android 15+ uses edge-to-edge.
+        if (Build.VERSION.SDK_INT < 35) {
+            window.setStatusBarColor(statusBarBackground);
+        } else {
+            window.setStatusBarColor(Color.TRANSPARENT);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.setStatusBarContrastEnforced(false);
         }

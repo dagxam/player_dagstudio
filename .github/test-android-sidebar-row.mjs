@@ -51,3 +51,13 @@ assert.match(index,/--dag-legacy-top: max\(32px, var\(--dag-status-inset-top, 0p
 assert.match(index,/html\.dag-android-shell:not\(\[data-dag-native-top-reserved\]\) \.main-container\.studio-showcase\.vision-ui>\.showcase-sidebar\{/);
 assert.match(index,/#menu-modal\.showcase-settings-page\.show>\.menu-modal-box\{\s*padding-top:var\(--dag-legacy-top\)!important/);
 console.log('ANDROID_NATIVE_TOP_RESERVE_AND_LEGACY_SETTINGS_SAFE_AREA_OK');
+
+// A transparent bar with native padding must reveal the player theme, not a white Activity.
+const barPlugin=read('native/android/DAGCarModePlugin.java');
+assert.match(activity,/statusBarBackground = Color\.parseColor\(color\)/);
+assert.match(activity,/window\.setBackgroundDrawable\(new ColorDrawable\(statusBarBackground\)\)/);
+assert.match(activity,/content\.setBackgroundColor\(statusBarBackground\)/);
+assert.match(activity,/if \(Build\.VERSION\.SDK_INT < 35\) \{\s*window\.setStatusBarColor\(statusBarBackground\)/);
+assert.match(barPlugin,/\(\(MainActivity\) activity\)\.setStatusBarTheme\(color\)/);
+assert.match(js,/barPlugin\.setStatusBarTheme\(\{color\}\)/);
+console.log('ANDROID_STATUS_BAR_THEME_BACKGROUND_AND_SAFE_AREA_OK');
