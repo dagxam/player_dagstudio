@@ -61,3 +61,8 @@ assert.match(activity,/if \(Build\.VERSION\.SDK_INT < 35\) \{\s*window\.setStatu
 assert.match(barPlugin,/\(\(MainActivity\) activity\)\.setStatusBarTheme\(color\)/);
 assert.match(js,/barPlugin\.setStatusBarTheme\(\{color\}\)/);
 console.log('ANDROID_STATUS_BAR_THEME_BACKGROUND_AND_SAFE_AREA_OK');
+
+assert.match(js,/const statusBarColor = blendThemeColors\('#15111d', main, \.48\)/);
+assert.match(js,/meta\.setAttribute\('content', statusBarColor\)/);
+assert.match(js,/const color = statusBarColor;/);
+console.log('ANDROID_AND_WEB_VISIBLE_THEME_TINT_OK');

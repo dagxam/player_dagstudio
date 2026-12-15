@@ -184,7 +184,7 @@ assert.match(engine,/new CacheWriter\(/);
 assert.match(engine,/\.setKey\(cacheKey\)/);
 assert.match(engine,/nextHeadSource\.createDataSource\(\)/);
 assert.match(engine,/cache\.isCached\(cacheKey, 0, NEXT_HEAD_BYTES\)/);
-assert.match(engine,/getBufferedPosition\(\) - player\.getCurrentPosition\(\) < 18000L/);
+assert.match(engine,/getBufferedPosition\(\) - player\.getCurrentPosition\(\) < 45000L/);
 assert.match(engine,/cancelNextHead\(\);[\s\S]*?player\.setMediaItem/);
 assert.match(engine,/nextHeadWorker\.shutdownNow\(\)/);
 assert.match(service,/ACTION_AUDIO_PRELOAD/);
@@ -210,3 +210,8 @@ assert.equal(ordered.currentTime,4,'new track resets snapshot ordering');
 assert.ok(source.includes('now - this._lastPollAt < 4000'),'periodic status check cannot be starved by push messages');
 assert.ok(javaEngine.includes('state.put("snapshotAtMs"'),'Android snapshots must carry a monotonic timestamp');
 console.log('MEDIA3_OUT_OF_ORDER_PROGRESS_AND_INDEPENDENT_POLL_OK');
+
+assert.match(engine,/!complete && ahead < 30000L/);
+assert.match(engine,/hasSource && networkSource && player\.getPlayWhenReady\(\)/);
+assert.match(engine,/!complete &&\s*\(player\.getPlaybackState\(\) != Player\.STATE_READY \|\| ahead < 90000L\)/);
+console.log('MEDIA3_PREFETCH_YIELDS_TO_CURRENT_TRACK_OK');

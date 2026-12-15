@@ -9,8 +9,8 @@ const slice=(a,b)=>{
   return js.slice(start,end);
 };
 assert.match(engine,/state\.put\("suppressed", player\.getPlaybackSuppressionReason\(\)/);
-assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 1200, 4000\)/,
-  'Media3 must start and recover with a short buffer while retaining 60–180 s capacity');
+assert.match(engine,/setBufferDurationsMsForStreaming\(60000, 180000, 5000, 12000\)/,
+  'Media3 must build a 5s initial and 12s recovery reserve while retaining 60–180 s capacity');
 assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*prioritizePlaybackNetwork\(\);\s*mainAudio\.src = retryUrl/,
   'A late Android pause may not silence a new media item');
 assert.match(js,/if \(!NATIVE_MEDIA3_ACTIVE\) mainAudio\.pause\(\);\s*mainAudio\.src = NATIVE_MEDIA3_ACTIVE/,
@@ -120,3 +120,15 @@ stale.ctx.currentPlaybackToken=5;stale.resolveCache({inCache:false,url:'https://
 await work;
 assert.deepEqual(stale.events,['lookup'],'Manual Next must cancel late recovery');
 console.log('MEDIA3_WEAK_2G_STALL_RECOVERY_HTML5_SAFE_RETRY_POSITION_PRESERVED_OK');
+
+// Growing buffers must not be discarded by the playhead watchdog.
+const growth={mainAudio:{ended:false,_state:'buffering',_playing:false,currentTime:0,src:'track-a',buffered:{length:1,start:()=>0,end:()=>growthEnd}},
+  NATIVE_MEDIA3_ACTIVE:true,playbackWanted:true,currentIndex:0,
+  document:{hidden:false},getNetworkProfile:()=>({weak:false,veryWeak:false}),Date:date};
+let growthEnd=1;
+runInNewContext('let lastMediaAdvanceAt=100000;\n'+slice('function playbackIsFrozen() {','\nlet pendingResumeTime =')+'\nglobalThis.frozen=playbackIsFrozen;',growth);
+clock=120000;assert.equal(growth.frozen(),false);
+growthEnd=3;clock=125000;assert.equal(growth.frozen(),false,'New bytes are arriving: keep the current stream');
+clock=144000;assert.equal(growth.frozen(),true,'No new bytes for 19s: permit recovery');
+growthEnd=4;clock=221000;assert.equal(growth.frozen(),true,'A slow-drip stream cannot block recovery forever');
+console.log('BUFFER_PROGRESS_PRESERVES_STREAM_WITH_BOUNDED_RECOVERY_OK');

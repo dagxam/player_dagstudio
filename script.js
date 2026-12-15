@@ -1136,6 +1136,11 @@ function armPlaybackWatchdog(token, reason) {
         if (mainAudio.readyState < 3 || mainAudio.currentTime <= 0) {
             // Если playbackWanted=true, пользователь не нажимал паузу.
             // Зависший WebView иногда выставляет paused=true самостоятельно.
+            // A slowly growing buffer is useful data, not a dead stream.
+            if (!playbackIsFrozen()) {
+                armPlaybackWatchdog(token, reason);
+                return;
+            }
             recoverCurrentStream(reason || 'startup-timeout');
         }
     }, timeout);
@@ -1910,7 +1915,7 @@ function maybePrecacheNextTrack() {
         if (Date.now()-lastNativeHeadCheckAt < 2500) return;
         lastNativeHeadCheckAt=Date.now();
         const position=Number(mainAudio.currentTime);
-        const safe = isCurrentTrackFullyReady() || bufferedSecondsAhead() >= 30;
+        const safe = isCurrentTrackFullyReady() || bufferedSecondsAhead() >= 45;
         if (!safe || !Number.isFinite(position) || position < 4) return;
         const url=shouldProxyMedia(nextTrack)
             ? buildProxyUrl(nextTrack,{weak:net.weak})
@@ -4136,6 +4141,36 @@ function playbackIsFrozen() {
     // frozen stream from throttled foreground callbacks.
     if (document.hidden) return false;
     const net = getNetworkProfile();
+    // Distinguish a stalled connection from a decoder that is still receiving
+    // audio. Preserve bytes during startup/rebuffering instead of reopening the
+    // same URL every time the playhead has not moved yet.
+    const bufferingNow = NATIVE_MEDIA3_ACTIVE
+        ? mainAudio._state === 'buffering' : mainAudio.readyState < 3;
+    if (bufferingNow) {
+        const now = Date.now();
+        const source = String(mainAudio.currentSrc || mainAudio.src || '');
+        let end = 0;
+        try {
+            const ranges = mainAudio.buffered;
+            const position = Number(mainAudio.currentTime) || 0;
+            for (let i = 0; i < ranges.length; i++) {
+                if (ranges.start(i) <= position + .25 && ranges.end(i) >= position)
+                    end = Math.max(end, ranges.end(i));
+            }
+        } catch (_) {}
+        let watch = mainAudio._dagBufferWatch;
+        if (!watch || watch.source !== source || watch.playheadAt !== lastMediaAdvanceAt || end < watch.end - .5) {
+            watch = mainAudio._dagBufferWatch = {source, playheadAt:lastMediaAdvanceAt, end, grewAt:0};
+        } else if (end > watch.end + .5) {
+            watch.end = end;
+            watch.grewAt = now;
+        }
+        // Never allow an endless slow-drip stream to prevent failover.
+        if (watch.grewAt > 0 && now - watch.grewAt < 18000 &&
+            now - lastMediaAdvanceAt < 120000) return false;
+    } else {
+        mainAudio._dagBufferWatch = null;
+    }
     if (NATIVE_MEDIA3_ACTIVE) {
         // Media3 can remain in BUFFERING/IDLE after mobile data returns,
         // without reporting an error or emitting a further waiting event.
@@ -9269,11 +9304,15 @@ function applyThemePalette(themeName) {
     if(typeof window!=='undefined'&&typeof Event!=='undefined')
         window.dispatchEvent?.(new Event('dag-theme-applied'));
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', shades['--theme-page']);
-    // Match the native system bar to the actual themed player header.
+    // Use a visible, contrast-safe tint instead of the almost black 12% header.
+    // The same color follows the browser toolbar and native Android status bar.
+    const statusBarColor = blendThemeColors('#15111d', main, .48);
+    if (meta) meta.setAttribute('content', statusBarColor);
+    root.style.setProperty('--dag-status-bar-color', statusBarColor);
+    // Match the native system bar to the active player palette.
     const barPlugin = window.Capacitor?.Plugins?.DAGCarMode;
     if (typeof barPlugin?.setStatusBarTheme === 'function') {
-        const color = header;
+        const color = statusBarColor;
         if (window.dagLastStatusBarColor !== color) {
             window.dagLastStatusBarColor = color;
             Promise.resolve().then(() => barPlugin.setStatusBarTheme({color})).catch(() => {

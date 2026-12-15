@@ -64,6 +64,7 @@ public final class DAGAudioEngine {
     private JSONArray eqGains = new JSONArray();
     private boolean eqEnabled;
     private boolean hasSource;
+    private boolean networkSource;
     private String lastError = "";
     private String playbackRequestId = "";
     private final Runnable statusListener;
@@ -107,8 +108,9 @@ public final class DAGAudioEngine {
         // Prefer a deep streaming reservoir and refill it before it runs dry.
         // Local cache files should still start immediately.
         DefaultLoadControl control = new DefaultLoadControl.Builder()
-            // Resume as soon as a short buffer is available, then keep filling it in the background.
-            .setBufferDurationsMsForStreaming(60000, 180000, 1200, 4000)
+            // A 1.2s initial buffer causes repeated stalls on variable car links.
+            // Wait for a useful reserve; cached/local playback remains fast.
+            .setBufferDurationsMsForStreaming(60000, 180000, 5000, 12000)
             .setBufferDurationsMsForLocalPlayback(1000, 50000, 500, 1000)
             .setPrioritizeTimeOverSizeThresholds(true)
             .setBackBuffer(15000, true)
@@ -194,7 +196,8 @@ public final class DAGAudioEngine {
         heardMs = 0;
         lastHeardPositionMs = -1;
         fullListenVerified = false;
-        streamNeedsBandwidth = url.startsWith("https://") || url.startsWith("http://");
+        networkSource = url.startsWith("https://") || url.startsWith("http://");
+        streamNeedsBandwidth = networkSource;
         if (streamNeedsBandwidth) DAGCarModePlugin.cancelBackgroundAudioTransfer();
         lastError = "";
         playbackRequestId = requestId == null ? "" : requestId;
@@ -213,10 +216,16 @@ public final class DAGAudioEngine {
     // Called on the media service main thread; never starts a second player.
     // Media3 downloads the short head on a single background worker and
     // immediately reuses those bytes when setMediaItem() receives the song.
+    private boolean hasCompleteBuffer() {
+        long duration = player.getDuration();
+        return duration != C.TIME_UNSET && duration > 0 &&
+            player.getBufferedPosition() >= duration - 1000L;
+    }
+
     public void preloadNextHead(String url, String cacheKey) {
         if (released || !hasSource || !player.getPlayWhenReady() ||
             player.getPlaybackState() != Player.STATE_READY ||
-            player.getBufferedPosition() - player.getCurrentPosition() < 18000L ||
+            (!hasCompleteBuffer() && player.getBufferedPosition() - player.getCurrentPosition() < 45000L) ||
             url == null || !url.startsWith("https://pl.khaib.ru/") ||
             cacheKey == null || cacheKey.isEmpty() ||
             cacheKey.equals(playingCacheKey)) return;
@@ -279,6 +288,7 @@ public final class DAGAudioEngine {
         player.stop();
         player.clearMediaItems();
         hasSource = false;
+        networkSource = false;
         heardMs = 0;
         fullListenVerified = false;
         lastHeardPositionMs = -1;
@@ -372,11 +382,17 @@ public final class DAGAudioEngine {
             position >= knownDuration - 3000 &&
             heardMs >= knownDuration * .90) fullListenVerified = true;
         JSObject status = status();
-        long duration = player.getDuration();
-        streamNeedsBandwidth = hasSource && player.getPlayWhenReady() &&
-            player.getPlaybackState() != Player.STATE_ENDED &&
-            (duration == C.TIME_UNSET || duration <= 0 ||
-             player.getBufferedPosition() - player.getCurrentPosition() < 90000L);
+        long ahead = player.getBufferedPosition() - player.getCurrentPosition();
+        boolean complete = hasCompleteBuffer();
+        // Cancel even an already-running prefetch when reception deteriorates.
+        // Do not compete with the foreground decoder during a rebuffer.
+        if (!nextHeadKey.isEmpty() && (!player.getPlayWhenReady() ||
+            player.getPlaybackState() != Player.STATE_READY || (!complete && ahead < 30000L))) {
+            cancelNextHead();
+        }
+        streamNeedsBandwidth = hasSource && networkSource && player.getPlayWhenReady() &&
+            player.getPlaybackState() != Player.STATE_ENDED && !complete &&
+            (player.getPlaybackState() != Player.STATE_READY || ahead < 90000L);
         if (streamNeedsBandwidth) DAGCarModePlugin.cancelBackgroundAudioTransfer();
         synchronized (DAGAudioEngine.class) { lastStatus = status; }
         DAGCarModePlugin.notifyAudioStatus(status);
