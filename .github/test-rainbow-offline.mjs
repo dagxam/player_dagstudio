@@ -88,3 +88,20 @@ const keys={canonicalTrackUrl:t=>t.url,isDagServerMedia:()=>false,buildProxyUrl:
 runInNewContext(js.slice(js.indexOf('function offlineWebKeys('),js.indexOf('async function webTrackAlreadyCached(')),keys);
 assert.equal(keys.offlineWebKeys(track)[0],keys.offlineWebKeys({...track,source:'[MUZPACE]'})[0]);
 console.log('PLAYLIST_SAVE_FIRST_PLAY_RESTART_ACCOUNT_AND_NETWORK_KEYS_OK');
+
+const uploads={DAG_SERVER_ORIGIN:'https://pl.khaib.ru',IS_NATIVE_APP:false};
+runInNewContext(js.slice(js.indexOf('function resolveMediaUrl('),js.indexOf('function shouldProxyMedia(')),uploads);
+for(const value of ['uploads/track_a.mp3','/uploads/track_a.mp3']){
+ assert.equal(uploads.isRemoteMediaUrl(value),true);
+ assert.equal(uploads.isDagServerMedia(value),true);
+}
+assert.equal(uploads.resolveMediaUrl('blob:test'),'blob:test');
+const queue={offlineBatch:{pending:new Set(['x'])},offlineBuildSerial:1,
+ nativeCacheQueue:[{}],webCacheQueue:[{}],nativeCacheQueuedUrls:new Set(['n']),
+ webCacheQueuedUrls:new Set(['w']),nativeCacheRetryTimer:0,webCacheRetryTimer:0,
+ webCacheAbortController:null,clearTimeout};
+runInNewContext(js.slice(js.indexOf('function resetDeviceDownloadQueue('),js.indexOf('async function handleLogout(')),queue);
+queue.resetDeviceDownloadQueue();
+assert.equal(queue.offlineBatch,null);
+assert.equal(queue.nativeCacheQueuedUrls.size+queue.webCacheQueuedUrls.size,0);
+assert.equal(queue.nativeCacheQueue.length+queue.webCacheQueue.length,0);

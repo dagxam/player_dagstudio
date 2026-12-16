@@ -3710,7 +3710,7 @@
 .device-library-empty{font-size:.95rem;color:#c5bbcb;line-height:1.55;text-align:center;padding:24px;max-width:440px;margin:auto}
 @media(min-width:769px){
  .main-container.studio-showcase.vision-ui.showcase-wave-only:not([data-active-mix]):not(.showcase-nav-collapsed){
-  grid-template-columns:clamp(192px,16vw,238px) minmax(0,1fr) clamp(208px,23vw,300px)!important;
+  grid-template-columns:clamp(204px,16vw,238px) minmax(0,1fr) clamp(208px,23vw,300px)!important;
  }
  .main-container.studio-showcase.vision-ui.showcase-wave-only:not([data-active-mix])>.vision-wave-genre-panel{
   padding:clamp(13px,3vh,28px) 12px!important;gap:14px!important;
@@ -3760,17 +3760,11 @@
 .main-container.vision-ui.showcase-wave-only:not([data-active-mix]) .vision-wave-genre-option[hidden]{display:none!important}
 .vision-ui #showcase-center-toolbar:not([hidden])~* #active-tab-name,
 .vision-ui #showcase-center-toolbar:not([hidden])~#active-tab-name{display:none!important}
-@media(min-width:769px) and (max-width:1060px){
- .main-container.studio-showcase.vision-ui.showcase-wave-only:not([data-active-mix]):not(.showcase-nav-collapsed){
+@media(min-width:769px){
+ .main-container.studio-showcase.vision-ui.showcase-wave-only.showcase-nav-collapsed:not([data-active-mix]){
   grid-template-columns:82px minmax(0,1fr) clamp(208px,23vw,300px)!important;
  }
- .vision-ui.showcase-wave-only #studio-navigation .showcase-nav-btn>span,
- .vision-ui.showcase-wave-only #studio-navigation .showcase-brand-text,
- .vision-ui.showcase-wave-only #studio-navigation .showcase-rail-toggle{display:none!important}
- .vision-ui.showcase-wave-only #studio-navigation :is(.showcase-nav-btn,.showcase-brand){justify-content:center!important;padding:0!important}
-}
-@media(min-width:769px) and (max-width:1060px){
- .vision-ui.showcase-wave-only #studio-navigation .showcase-menu::before{display:none!important}
+ .vision-ui.showcase-wave-only.showcase-nav-collapsed #studio-navigation .showcase-menu::before{display:none!important}
 }
 @media(max-width:768px){
  .main-container.studio-showcase.vision-ui.showcase-wave-only:not([data-active-mix])>.left-col{

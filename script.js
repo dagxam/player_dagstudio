@@ -21,6 +21,9 @@ function resolveMediaUrl(url) {
     const value = String(url || '').trim();
     if (!value) return '';
     if (/^(https?:|blob:|data:)/i.test(value)) return value;
+    // Uploaded playlist entries arrive as "uploads/track_…". Treat them
+    // as server media until this device actually has a complete copy.
+    if (/^\/?uploads\/[^/]+$/i.test(value)) return DAG_SERVER_ORIGIN + '/' + value.replace(/^\//,'');
     if (IS_NATIVE_APP) return DAG_SERVER_ORIGIN + '/' + value.replace(/^\/+/, '');
     return value;
 }
@@ -1816,9 +1819,10 @@ async function storeNativeTrackNow(trackOrUrl, reason = 'played') {
     const resolved = canonicalTrackUrl(track);
     if (!bridge || !resolved || !/^https?:\/\//i.test(resolved)) return false;
 
-    const existing = await getNativeCachedAudio(track);
-    const index = readNativeAudioIndex();
     const owner = currentCacheOwner();
+    const existing = await getNativeCachedAudio(track);
+    if(owner!==currentCacheOwner())return false;
+    const index = readNativeAudioIndex();
 
     if (existing) {
         // Another search result may refer to the same saved recording using
@@ -2061,12 +2065,14 @@ async function processNativeCacheQueue() {
             }
             try {
                 if (!await storeNativeTrackNow(job.track, job.reason)) throw new Error('Файл не сохранён');
-                if(job.owner===currentCacheOwner() && (['manual','completed','playlist'].includes(job.reason)||offlinePending().has(job.resolved)))
+                if(job.owner!==currentCacheOwner())continue;
+                if(['manual','completed','playlist'].includes(job.reason)||offlinePending().has(job.resolved))
                     rememberOfflineStoredTrack(job.track);
                 nativeCacheQueuedUrls.delete(job.resolved);
                 offlineBatchProgress(job.resolved);
                 if (job.reason === 'paused-current') notifyPausedCacheReady(job.track);
             } catch (error) {
+                if(job.owner!==currentCacheOwner())continue;
                 if (offlineDownloadDeferred(error)) {
                     nativeCacheQueue.unshift(job);
                     scheduleNativeCacheWorker(15000);
@@ -2230,7 +2236,8 @@ async function processWebCacheQueue() {
                     }));
                 }
 
-                if(job.owner===currentCacheOwner() && (['manual','completed','playlist'].includes(job.reason)||offlinePending().has(job.resolved)))
+                if(job.owner!==currentCacheOwner())continue;
+                if(['manual','completed','playlist'].includes(job.reason)||offlinePending().has(job.resolved))
                     rememberOfflineStoredTrack(job.track);
                 webCacheQueuedUrls.delete(job.resolved);
                 offlineBatchProgress(job.resolved);
@@ -2242,6 +2249,7 @@ async function processWebCacheQueue() {
                     break;
                 }
             } catch (error) {
+                if(job.owner!==currentCacheOwner())continue;
                 if (offlineDownloadDeferred(error)) {
                     webCacheQueue.unshift(job);
                     scheduleWebCacheWorker(12000);
@@ -3249,10 +3257,7 @@ async function checkAuth() {
 
     currentUser = null;
     window.DAG_PROFILE_SYNC?.signOut();
-    offlineBatch=null;
-    nativeCacheQueue.length=0;nativeCacheQueuedUrls.clear();
-    webCacheQueue.length=0;webCacheQueuedUrls.clear();
-    webCacheAbortController?.abort();
+    resetDeviceDownloadQueue();
     localStorage.removeItem(LAST_DEVICE_USER_KEY);
     if (IS_NATIVE_APP) {
         localStorage.removeItem(NATIVE_SESSION_KEY);
@@ -5072,7 +5077,10 @@ async function offlineTrackList(){
     }
     for(const track of candidates){
         if(serial!==offlineBuildSerial)return [];
-        if(!isRemoteMediaUrl(track.url)){ready.push(track);continue;}
+        if(!isRemoteMediaUrl(track.url)){
+            if(/^(?:blob:|data:audio\/|file:|content:|capacitor:)/i.test(track.url))ready.push(track);
+            continue;
+        }
         if(webKeys){
             if(offlineWebKeys(track).some(key=>webKeys.has(new URL(key,location.href).href)))ready.push(track);
             continue;
@@ -9415,8 +9423,20 @@ async function handleAuth() {
     }
 }
 
+// An unfinished bulk selection belongs only to the signed-in account.
+function resetDeviceDownloadQueue(){
+    offlineBuildSerial++;
+    clearTimeout(nativeCacheRetryTimer);
+    clearTimeout(webCacheRetryTimer);
+    offlineBatch=null;
+    nativeCacheQueue.length=0;nativeCacheQueuedUrls.clear();
+    webCacheQueue.length=0;webCacheQueuedUrls.clear();
+    webCacheAbortController?.abort();
+}
+
 async function handleLogout() {
     await api('logout');
+    resetDeviceDownloadQueue();
     window.DAG_PROFILE_SYNC?.signOut();
     currentUser = null;
     localStorage.removeItem(LAST_DEVICE_USER_KEY);
