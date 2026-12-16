@@ -158,6 +158,7 @@ try {
   await page.waitForFunction(()=>document.getElementById('studio-navigation').getBoundingClientRect().right<=1,{timeout:3000});
   const iphoneToolbar=await page.evaluate(()=>{
     const root=document.querySelector('.main-container');
+    root.style.setProperty('--dag-status-inset-top','47px');
     const dock=root.querySelector('.vision-topbar');
     const hero=root.querySelector('#vision-home-hero');
     const listen=hero?.querySelector('.vision-primary');
@@ -179,14 +180,14 @@ try {
       cleanWaveHero:!!hero&&!!hero.querySelector('#vision-home-title'),
       centeredWavePlay:!!heroRect&&heroRect.width>=44&&heroRect.height>=42,
       allActions:buttons.length>=2,
-      belowStatusBar:buttons.every(b=>b.getBoundingClientRect().top>=0),
+      belowStatusBar:buttons.every(b=>b.getBoundingClientRect().top>=47),
       touchSized:buttons.every(b=>b.getBoundingClientRect().width>=38&&
         b.getBoundingClientRect().height>=38),
       clickable:hits.every(hit=>hit.matched),
       hits,
       noHorizontalScroll:document.documentElement.scrollWidth<=innerWidth+2
     };
-    root.style.removeProperty('--dag-safe-top');
+    root.style.removeProperty('--dag-status-inset-top');
     return result;
   });
   console.log('IPHONE_14_SAFE_AREA_ACTIONS',JSON.stringify(iphoneToolbar));
@@ -1700,6 +1701,49 @@ try {
   console.log('IPHONE_SAFARI_INSTALL',JSON.stringify({...iphone,guideShown}));
   if(!iphone.bannerVisible||!iphone.menuVisible||!iphone.androidHidden||!iphone.viewportOk||!guideShown)
     throw new Error('iPhone Safari install guide not usable');
+  // A standalone iPhone can start with env(safe-area-inset-top) == 0.
+  // Simulate that first frame, then rotate without reloading the player.
+  await iphonePage.evaluateOnNewDocument(()=>{
+    Object.defineProperty(navigator,'standalone',{value:true});
+  });
+  await iphonePage.reload({waitUntil:'domcontentloaded',timeout:45000});
+  await iphonePage.waitForFunction(()=>typeof studioExpandPlayer==='function'&&
+    typeof studioWaveScreen==='function'&&!!document.querySelector('.vision-player-back'));
+  await iphonePage.evaluate(()=>{
+    document.getElementById('showcase-search').click();
+    document.getElementById('search-input').focus();
+    studioExpandPlayer();
+  });
+  const iphoneBack=async(minTop,wave=false)=>{
+    const state=await iphonePage.evaluate(()=>{
+      const back=document.querySelector('.vision-player-back');
+      const r=back.getBoundingClientRect();
+      const groups=document.querySelector('.wave-groups').getBoundingClientRect();
+      return {y:r.top,height:r.height,groups:groups.top,
+        focused:document.activeElement?.id==='search-input',
+        hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===back};
+    });
+    if(!state.hit||state.focused||state.y<minTop||state.height<44||
+        (wave&&Math.abs(state.groups-state.y)>5))
+      throw new Error('iPhone Back below status bar '+JSON.stringify(state));
+  };
+  await iphoneBack(59);
+  await iphonePage.click('.vision-player-back');
+  await iphonePage.evaluate(()=>{studioWaveScreen();studioExpandPlayer();});
+  await iphoneBack(59,true);
+  await iphonePage.setViewport({width:844,height:390,deviceScaleFactor:3,isMobile:true,hasTouch:true});
+  await iphonePage.waitForFunction(()=>document.querySelector('.vision-player-back').getBoundingClientRect().top<30);
+  await iphoneBack(0);
+  await iphonePage.setViewport({width:390,height:844,deviceScaleFactor:3,isMobile:true,hasTouch:true});
+  await iphonePage.waitForFunction(()=>document.querySelector('.vision-player-back').getBoundingClientRect().top>=59);
+  await iphoneBack(59,true);
+  await iphonePage.click('.vision-player-back');
+  await iphonePage.evaluate(()=>{
+    const editor=document.getElementById('track-manager-modal');
+    editor.hidden=false;editor.classList.add('show');
+  });
+  await iphonePage.waitForFunction(()=>document.querySelector('.playlist-editor-back').getBoundingClientRect().top>=59);
+  console.log('IPHONE_STANDALONE_BACK_WAVE_ROTATE_EDITOR_OK');
   await iphonePage.close();
 
   console.log('SMOKE_OK');

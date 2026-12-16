@@ -52,6 +52,9 @@
   const brand = document.querySelector('.showcase-sidebar .showcase-brand');
   const playingPanel = document.querySelector('.main-container.studio-showcase > .left-col');
   const expandPlayer = () => {
+    // Let iOS dismiss the search keyboard before it hides the search pane.
+    if(document.documentElement.classList.contains('dag-iphone') &&
+       document.activeElement?.id==='search-input')document.activeElement.blur();
     root.classList.add('vision-player-expanded');
     updateNav();
     refreshVisualizer();

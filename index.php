@@ -24,6 +24,14 @@
         if(!logos[name])name='khaib';
         var root=document.documentElement;
         root.dataset.dagTheme=name;
+        // Set the iPhone layout before first paint, including Home Screen launches.
+        if (/iPhone|iPod/i.test(navigator.userAgent)) {
+            root.classList.add('dag-iphone');
+            if (navigator.standalone || root.classList.contains('native-app') ||
+                window.matchMedia('(display-mode: standalone)').matches) {
+                root.classList.add('dag-iphone-app');
+            }
+        }
         // Older APKs still use a CSS inset; a new APK reserves it natively.
         if (/Android/i.test(navigator.userAgent) && (root.classList.contains('native-app') || /DAGSTUDIO-NATIVE/i.test(navigator.userAgent))) {
             root.classList.add('dag-android-shell');
@@ -65,6 +73,38 @@
     <link rel="stylesheet" href="search-polish.css?v=1">
     <link rel="stylesheet" href="khaib-theme.css?v=6">
     <style>
+        /* A translucent iPhone status bar can initially report a zero inset.
+           Use a minimum only in portrait app mode. Safari's own toolbar
+           already reserves space. All player controls share this one inset. */
+        html.dag-iphone{
+            --dag-status-inset-top:max(env(safe-area-inset-top,0px),
+                env(safe-area-max-inset-top,0px),var(--dag-iphone-min-top,0px));
+        }
+        @media (orientation:portrait){
+            html.dag-iphone-app{--dag-iphone-min-top:20px}
+        }
+        @media (orientation:portrait) and (max-aspect-ratio:1/2){
+            html.dag-iphone-app{--dag-iphone-min-top:59px}
+        }
+        html.dag-iphone .main-container.vision-ui>.vision-player-back{
+            position:fixed!important;
+            top:calc(12px + var(--dag-status-inset-top))!important;
+        }
+        html.dag-iphone .playlist-editor-page .playlist-editor-shell{
+            padding-top:calc(10px + var(--dag-status-inset-top))!important;
+            padding-left:calc(12px + env(safe-area-inset-left,0px))!important;
+            padding-right:calc(12px + env(safe-area-inset-right,0px))!important;
+        }
+        @media (max-width:768px){
+            html.dag-iphone #menu-modal.showcase-settings-page.show{
+                padding-top:var(--dag-status-inset-top)!important;
+                box-sizing:border-box!important;
+            }
+            html.dag-iphone .main-container.vision-ui.showcase-wave-only>.vision-wave-genre-panel{
+                left:calc(8px + env(safe-area-inset-left,0px))!important;
+                right:calc(8px + env(safe-area-inset-right,0px))!important;
+            }
+        }
         /* OTA compatibility for installed Android APKs without native top padding.
            The independent floor cannot be overwritten by a zero inset from old firmware. */
         html.dag-android-shell:not([data-dag-native-top-reserved]){

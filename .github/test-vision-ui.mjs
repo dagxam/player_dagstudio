@@ -100,10 +100,15 @@ const classes = new Set();
 const currentQueue = [{title:'Playing',url:'https://example.org/audio.mp3'}];
 const audioState = {paused:false,currentTime:42};
 const beforePlayback = JSON.stringify({queue:currentQueue,index:0,time:audioState.currentTime,paused:audioState.paused});
-const modeCtx = {window:{},root:{classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}},updateNav:()=>{},refreshVisualizer:()=>{}};
+let dismissedSearch=false;
+const modeCtx = {window:{},document:{
+ documentElement:{classList:{contains:name=>name==='dag-iphone'}},
+ activeElement:{id:'search-input',blur:()=>{dismissedSearch=true;}}
+},root:{classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}},updateNav:()=>{},refreshVisualizer:()=>{}};
 runInNewContext(vision.slice(openStart,openEnd) +
  '\nglobalThis.openCurrent=expandPlayer;globalThis.closeCurrent=collapsePlayer;',modeCtx);
 modeCtx.openCurrent();
+assert.ok(dismissedSearch,'Opening the iPhone player dismisses the search keyboard');
 assert.ok(classes.has('vision-player-expanded'),'Existing player expander opens playback view');
 assert.equal(JSON.stringify({queue:currentQueue,index:0,time:audioState.currentTime,paused:audioState.paused}),
  beforePlayback,'Opening player must not modify audio or queue');
