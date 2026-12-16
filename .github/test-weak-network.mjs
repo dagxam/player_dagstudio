@@ -105,7 +105,8 @@ assert.match(js,/maybePrecacheNextTrack\(\);/);
 // stream merely because audio focus has temporarily paused playback.
 assert.doesNotMatch(js,/if \(mainAudio\.paused \|\| mainAudio\.error \|\| playbackIsFrozen\(\)\)/);
 assert.match(js,/if \(mainAudio\.error \|\| playbackIsFrozen\(\)\)/);
-assert.match(js,/if \(net\.weak \|\| trafficSaverEnabled\(\)\) return/);
+assert.match(js,/if \(net\.saveData \|\| trafficSaverEnabled\(\)\) return/);
+assert.match(js,/if \(net\.weak && !isCurrentTrackFullyReady\(\)\) return/);
 assert.match(js,/bufferedSecondsAhead\(\) >= 45/);
 assert.match(js,/function offlineProfileTracks\(\)/);
 assert.match(js,/window\.downloadOfflineProfileSelection=downloadOfflineProfileSelection/);

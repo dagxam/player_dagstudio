@@ -40,6 +40,9 @@ runInNewContext(extract('async function getStartupCachedAudio(', '\nfunction isU
 const resumed=await slowCache.startup(testSong,12);
 assert.equal(resumed.inCache,false,'Slow native cache probe must time out and stream immediately');
 assert.equal(resumed.url,'/proxy.php?test=1');
+slowCache.NATIVE_MEDIA3_ACTIVE=false;
+assert.equal((await slowCache.startup(testSong,12)).inCache,false,
+  'Old Android WebViews also need an online cache deadline');
 
 // A broken primary provider must fall back to verified playable songs
 // in full discovery, without slowing the fast search pass.
@@ -148,8 +151,16 @@ runInNewContext(extract('let nextTrackPrefetchKey =', '\n// Playback owns the ne
 ctx.primeNext();
 assert.equal(warmed.length,0,'Only ten seconds in buffer must not start background download');
 ahead=70;headClock+=3000;ctx.primeNext();
-assert.equal(warmed.length,0,'Weak Android connections do not preload another audio file');
-weak=false;ctx.primeNext();
+assert.equal(warmed.length,0,'Weak links must first finish buffering the current song');
+ctx.mainAudio.buffered={length:1,start:()=>0,end:()=>200};
+ctx.trafficSaverEnabled=()=>true;
+ctx.primeNext();
+assert.equal(warmed.length,0,'The data-saver setting still prevents preload');
+ctx.trafficSaverEnabled=()=>false;
+ctx.primeNext();
+assert.equal(warmed.length,1,'A fully buffered first song can safely prepare the next head on a weak link');
+weak=false;delete ctx.mainAudio.buffered;
+ctx.primeNext();
 assert.equal(warmed.length,1);
 assert.equal(warmed[0].cacheKey,songs[1].url,'First song prepares second song');
 ctx.primeNext();
@@ -161,3 +172,41 @@ assert.equal(warmed[1].cacheKey,songs[2].url,'Second song prepares third song');
 assert.equal(headEvents.length,0);
 assert.match(src,/options.reason !== 'completed' && options.reason !== 'next'/);
 console.log('MEDIA3_ROLLING_FIRST_SECOND_THIRD_TRACK_BUFFERED_HEAD_AND_WEB_COMPLETE_NEXT_OK');
+
+const deadlineEvents=[];
+const handoff={
+  playbackWanted:true,currentPlaybackToken:21,currentIndex:1,
+  playbackPlaylist:[{}, {url:songs[1].url,_awaitingNextStart:true}],
+  pendingResumeTime:0,NATIVE_MEDIA3_ACTIVE:true,navigator:{onLine:true},
+  document:{hidden:false},isRemoteMediaUrl:()=>true,
+  mainAudio:{_state:'buffering',readyState:2,currentTime:0,buffered:{length:0}},
+  getNetworkProfile:()=>({weak:true}),clearPlaybackWatchdog:()=>{},
+  setTimeout:(fn,delay)=>({fn,delay}),
+  recoverCurrentStream:reason=>deadlineEvents.push(reason)
+};
+runInNewContext('let playWatchdog;'+extract('function armPlaybackWatchdog(', '\nconst connectionInfo =')+
+  '\nglobalThis.arm=()=>{armPlaybackWatchdog(currentPlaybackToken,"startup-timeout");return playWatchdog;}',handoff);
+const timer=handoff.arm();
+assert.equal(timer.delay,14000);
+handoff.mainAudio.buffered.length=1;
+timer.fn();
+handoff.mainAudio.buffered.length=0;
+handoff.mainAudio._suppressed=true;
+handoff.arm().fn();
+handoff.mainAudio._suppressed=false;
+handoff.document.hidden=true;
+handoff.arm().fn();
+handoff.document.hidden=false;
+handoff.currentPlaybackToken++;
+timer.fn();
+handoff.playbackWanted=false;
+timer.fn();
+assert.equal(deadlineEvents.length,0,'Preserve buffering, focus, background playback and later commands');
+handoff.playbackWanted=true;
+handoff.arm().fn();
+assert.deepEqual(deadlineEvents,['empty-next-start']);
+handoff.NATIVE_MEDIA3_ACTIVE=false;
+handoff.mainAudio.readyState=0;
+handoff.arm().fn();
+assert.equal(deadlineEvents.length,2,'A silent WebView response must also recover');
+console.log('EMPTY_NEXT_AUDIO_HANDOFF_GUARDS_OK');

@@ -1117,10 +1117,27 @@ function clearPlaybackWatchdog() {
 
 function armPlaybackWatchdog(token, reason) {
     clearPlaybackWatchdog();
-    // ExoPlayer controls retry and buffering itself. Never tear down its stream
-    // because JavaScript timers were throttled while TEYES ran navigation.
-    if (NATIVE_MEDIA3_ACTIVE || !playbackWanted) return;
+    // Leave ongoing Media3 buffering to the decoder and progress supervisor.
+    if (!playbackWanted) return;
     const net = getNetworkProfile();
+    const track = playbackPlaylist[currentIndex];
+    if (track?._awaitingNextStart && !track._playingFromCache &&
+        isRemoteMediaUrl(track.url) && !pendingResumeTime) {
+        // Only a completely empty handoff gets a short deadline. A decoder
+        // building its initial reserve stays under the normal stall policy.
+        playWatchdog = setTimeout(() => {
+            if (token !== currentPlaybackToken || !playbackWanted || mainAudio.ended ||
+                playbackPlaylist[currentIndex] !== track || !track._awaitingNextStart) return;
+            if (!document.hidden && navigator.onLine !== false &&
+                !mainAudio._suppressed && mainAudio.currentTime === 0 &&
+                mainAudio.readyState < 3 && !mainAudio.buffered.length &&
+                (!NATIVE_MEDIA3_ACTIVE || mainAudio._state === 'buffering')) {
+                recoverCurrentStream('empty-next-start');
+            }
+        }, net.veryWeak ? 20000 : (net.weak ? 14000 : 10000));
+        return;
+    }
+    if (NATIVE_MEDIA3_ACTIVE) return;
     // Do not wait 25 seconds to detect a dead first-byte response on a
     // healthy link; weak networks keep a generous, non-destructive budget.
     let timeout = net.veryWeak ? 55000 : (net.weak ? 39000 : 18000);
@@ -1903,10 +1920,13 @@ function maybePrecacheNextTrack() {
         ? playbackPlaylist[(currentIndex+1)%playbackPlaylist.length] : null);
     if (!nextTrack || nextTrack === playbackPlaylist[currentIndex] ||
         !isRemoteMediaUrl(nextTrack.url)) return;
-    const net=getNetworkProfile();
-    if (net.weak || trafficSaverEnabled()) return;
     const key=String(currentPlaybackToken)+':'+canonicalTrackUrl(nextTrack);
     if (key===nextTrackPrefetchKey) return;
+    const net=getNetworkProfile();
+    // Never compete with a weak stream. Once all audio is local, the
+    // connection can safely prime the next item, even on a metered radio.
+    if (net.saveData || trafficSaverEnabled()) return;
+    if (net.weak && !isCurrentTrackFullyReady()) return;
 
     if (NATIVE_MEDIA3_ACTIVE) {
         // Source metadata is selected first; only 256 KiB of its beginning is
@@ -2326,7 +2346,6 @@ async function getStartupCachedAudio(track, timeoutMs = 280) {
     const nativeIndexed = IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE &&
         !!findNativeOfflineEntry(track)?.entry?.path;
     if (navigator.onLine === false ||
-        (IS_NATIVE_APP && !NATIVE_MEDIA3_ACTIVE) ||
         (!IS_NATIVE_APP && !('caches' in window))) {
         return getDeviceCachedAudio(track);
     }
@@ -2341,7 +2360,7 @@ async function getStartupCachedAudio(track, timeoutMs = 280) {
     }
     let expired = false;
     let timeoutId;
-    const pending = getDeviceCachedAudio(track).then(result => {
+    const pending = getDeviceCachedAudio(track).catch(() => null).then(result => {
         if (expired && result?.isBlob && result.url) URL.revokeObjectURL(result.url);
         return result;
     });
@@ -4193,7 +4212,6 @@ function playbackIsFrozen() {
 let pendingResumeTime = 0;
 let currentPlaybackToken = 0;
 let networkRetryPending = false;
-const MAX_STREAM_RETRIES = 4;
 // A single dead provider must not silence an entire Wave/collection/playlist.
 // Bound consecutive skips so an offline or broken catalogue cannot spin forever.
 let consecutiveUnplayableTracks = 0;
@@ -4507,8 +4525,8 @@ async function recoverCurrentStream(reason) {
 
 async function recoverCurrentStreamInternal(reason, track) {
     clearStreamRecoveryTimer();
-    const token = currentPlaybackToken;
     if (!playbackWanted || playbackPlaylist[currentIndex] !== track) return;
+    let token = currentPlaybackToken;
     resetMediaAdvanceClock(mainAudio.currentTime);
 
     // Respect the actual playhead after a user seeks backwards. The last
@@ -4533,6 +4551,7 @@ async function recoverCurrentStreamInternal(reason, track) {
             track._playingFromCache = true;
 
             showLoader(true);
+            token = ++currentPlaybackToken;
             // Native bridge.pause() can execute AFTER the next bridge.load()
             // on a slow Android IPC queue and silence the newly loaded song.
             // Replacing the MediaItem is sufficient; only HTML5 needs pause().
@@ -4569,6 +4588,10 @@ async function recoverCurrentStreamInternal(reason, track) {
     track._playingFromCache = false;
     track._streamRetries = (track._streamRetries || 0) + 1;
 
+    // One reconnect for a next item which yielded no audio at all.
+    // Interrupted songs retain their full retry budget and exact position.
+    const MAX_STREAM_RETRIES = track._awaitingNextStart && !resumeAt &&
+        !bufferedSecondsAhead() ? 1 : 4;
     if (track._streamRetries > MAX_STREAM_RETRIES) {
         // Для сохранённого трека сначала восстанавливаем устаревшую ссылку.
         // Только если найти новый источник не удалось, оставляем трек остановленным.
@@ -4580,7 +4603,7 @@ async function recoverCurrentStreamInternal(reason, track) {
             track._streamRetries = 0;
             pendingResumeTime = 0;
             setTimeout(function() {
-                if (playbackWanted && playbackPlaylist[currentIndex] === track)
+                if (token === currentPlaybackToken && playbackWanted && playbackPlaylist[currentIndex] === track)
                     playTrack(currentIndex, {fromPlayback:true,recovery:true,resumeAt:resumeAt});
             }, 150);
             return;
@@ -4618,6 +4641,9 @@ async function recoverCurrentStreamInternal(reason, track) {
         });
     }
 
+    // Only invalidate the old play promise when actually replacing the source.
+    // A user action during the asynchronous cache lookup must always win.
+    token = ++currentPlaybackToken;
     showLoader(true);
     if (!NATIVE_MEDIA3_ACTIVE) mainAudio.pause();
     prioritizePlaybackNetwork();
@@ -4625,16 +4651,17 @@ async function recoverCurrentStreamInternal(reason, track) {
     mainAudio.load();
     prepareNativeResumePosition();
 
-    try {
-        armPlaybackWatchdog(currentPlaybackToken, 'retry-timeout');
-        await requestAudioPlay();
+    // Do not keep streamRecoveryInFlight locked until play() resolves:
+    // a silent HTTP response can leave the browser promise pending forever.
+    armPlaybackWatchdog(token, 'retry-timeout');
+    requestAudioPlay().then(() => {
         if (!playbackWanted || token !== currentPlaybackToken) return;
         // Состояние "играет" ставит только реальное событие playing.
         // Это важно для старых WebView, где play() возвращает undefined.
         restorePendingPosition();
-    } catch (error) {
-        clearPlaybackWatchdog();
+    }).catch(error => {
         if (!playbackWanted || token !== currentPlaybackToken) return;
+        clearPlaybackWatchdog();
         if (error && error.name === 'NotAllowedError') {
             playbackWanted = false;
             showLoader(false);
@@ -4643,13 +4670,14 @@ async function recoverCurrentStreamInternal(reason, track) {
             return;
         }
         scheduleStreamRecovery('retry-failed', getNetworkProfile().weak ? 5000 : 2500);
-    }
+    });
 }
 
 mainAudio.addEventListener('playing', function() {
     if (!playbackWanted) { mainAudio.pause(); showLoader(false); return; }
     clearUnexpectedPauseTimer();
     resetMediaAdvanceClock(mainAudio.currentTime);
+    if (playbackPlaylist[currentIndex]) playbackPlaylist[currentIndex]._awaitingNextStart = false;
     clearStreamRecoveryTimer();
     clearPlaybackWatchdog();
     showLoader(false);
@@ -5091,6 +5119,7 @@ async function playTrack(index, options = {}) {
     nextTrackPrefetchKey = '';
     streamRecoveryInFlight = false;
     const track = playbackPlaylist[currentIndex];
+    track._awaitingNextStart = !!options.fromPlayback && !(Number(options.resumeAt) > 0);
     offlineCatalogRemember(track);
     if(playbackTab==='mix:wave'&&track?._waveRadio)radioRememberPlayed('wave',track);
     if(playbackTab==='mix:charts')radioRememberPlayed('charts',track);
@@ -5248,8 +5277,8 @@ async function playTrack(index, options = {}) {
         // Не рисуем ложное состояние воспроизведения. Событие playing
         // само выключит loader и включит анимацию только когда пошёл звук.
     } catch (error) {
-        clearPlaybackWatchdog();
         if (token !== currentPlaybackToken) return;
+        clearPlaybackWatchdog();
 
         console.warn('Audio startup failed', { reason: String(error?.message || error || ''), url: finalUrl?.split('?')[0] });
         if (error && error.name === 'NotAllowedError') {

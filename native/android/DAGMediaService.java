@@ -39,6 +39,7 @@ public final class DAGMediaService extends Service {
     private DAGAudioEngine audioEngine;
     private PowerManager.WakeLock wakeLock;
     private boolean playing = false;
+    private boolean handoffPending = false;
     private String title = "Khaib Player";
     private String artist = "";
     private final Handler positionHandler = new Handler(Looper.getMainLooper());
@@ -91,8 +92,27 @@ public final class DAGMediaService extends Service {
         positionHandler.postDelayed(positionTicker, 850L);
     }
 
+    // JS selects the next playlist item after Media3 publishes ENDED.
+    // Keep the existing foreground session and CPU lock across this short
+    // handoff, even with the screen off. A real pause or stop releases both.
+    private final Runnable finishHandoff = () -> {
+        if (audioEngine != null && audioEngine.awaitingNextTrack()) {
+            playing = false;
+            refreshEngineState();
+        }
+    };
+
     private void refreshEngineState() {
         if (audioEngine == null || session == null) return;
+        if (playing && audioEngine.awaitingNextTrack()) {
+            if (!handoffPending) {
+                handoffPending = true;
+                positionHandler.postDelayed(finishHandoff, 12000L);
+            }
+            return;
+        }
+        handoffPending = false;
+        positionHandler.removeCallbacks(finishHandoff);
         playing = audioEngine.isPlayingOrLoading();
         long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE |
             PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT |
@@ -266,6 +286,7 @@ public final class DAGMediaService extends Service {
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override public void onDestroy() {
         positionHandler.removeCallbacks(positionTicker);
+        positionHandler.removeCallbacks(finishHandoff);
         setCpuWakeLock(false);
         if (audioEngine != null) { audioEngine.release(); audioEngine = null; }
         if (session != null) { session.setActive(false); session.release(); session = null; }

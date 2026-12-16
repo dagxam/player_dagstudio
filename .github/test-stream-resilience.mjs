@@ -132,3 +132,17 @@ growthEnd=3;clock=125000;assert.equal(growth.frozen(),false,'New bytes are arriv
 clock=144000;assert.equal(growth.frozen(),true,'No new bytes for 19s: permit recovery');
 growthEnd=4;clock=221000;assert.equal(growth.frozen(),true,'A slow-drip stream cannot block recovery forever');
 console.log('BUFFER_PROGRESS_PRESERVES_STREAM_WITH_BOUNDED_RECOVERY_OK');
+
+const emptyStart=mockRecovery(false);
+emptyStart.audio.currentTime=0;
+emptyStart.track._resumeTime=0;
+emptyStart.track._awaitingNextStart=true;
+emptyStart.ctx.bufferedSecondsAhead=()=>0;
+emptyStart.ctx.requestAudioPlay=()=>new Promise(()=>{});
+await emptyStart.ctx.recoverInternal('empty-next-start',emptyStart.track);
+assert.equal(emptyStart.track._streamRetries,1,'Reconnect once without waiting on a pending play()');
+let alternates=0;
+emptyStart.ctx.refreshSavedTrackSource=async()=>{alternates++;return true;};
+await emptyStart.ctx.recoverInternal('empty-next-start',emptyStart.track);
+assert.equal(alternates,1,'Retrying a silent second track should reach exact-source lookup');
+console.log('COLD_NEXT_RETRY_UNLOCKS_AND_REACHES_ALTERNATE_OK');

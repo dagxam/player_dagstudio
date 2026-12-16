@@ -303,6 +303,11 @@ public final class DAGAudioEngine {
         publish();
     }
 
+    public boolean awaitingNextTrack() {
+        return hasSource && player.getPlayWhenReady() &&
+            player.getPlaybackState() == Player.STATE_ENDED;
+    }
+
     public boolean isPlayingOrLoading() {
         return hasSource && player.getPlayWhenReady() &&
             player.getPlaybackState() != Player.STATE_ENDED;
