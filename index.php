@@ -323,6 +323,7 @@
         </div>
                 <div class="menu-playback-group" aria-label="Музыкальные предпочтения">
                     <div class="menu-column-label">Музыкальные предпочтения</div>
+                    <button type="button" class="menu-list-btn" id="showcase-equalizer" onclick="openEqualizer()"><i class="fas fa-sliders" aria-hidden="true"></i> Эквалайзер</button>
                     <button type="button" class="menu-list-btn" onclick="dislikeCurrentTrack()"><i class="fas fa-thumbs-down"></i> Не нравится текущая песня</button>
                     <button type="button" class="menu-list-btn" onclick="tasteReset()"><i class="fas fa-eraser"></i> Сбросить музыкальные предпочтения</button>
                     <button type="button" class="menu-list-btn smart-radio-toggle" id="smart-radio-menu-btn"

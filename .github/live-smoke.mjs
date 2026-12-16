@@ -278,6 +278,10 @@ try {
   await page.setViewport({width:1200,height:800});
   // The now-playing artwork belongs to the Wave screen, not the library home.
   await page.evaluate(()=>window.studioWaveScreen?.());
+  await page.waitForFunction(()=>{
+    const art=document.querySelector('.showcase-sunset-art');
+    return art?.complete && art.naturalWidth>0;
+  },{timeout:10000});
   const showcaseArtwork=await page.evaluate(async()=>{
     const root=document.querySelector('.main-container'),title=document.getElementById('track-title'),
       artist=document.getElementById('track-artist'),vinyl=document.getElementById('vinyl-view'),
@@ -439,7 +443,7 @@ try {
       closeModal('track-manager-modal');
       // The four collections open directly in the player.
       const calls=[];
-      startQuickMix=key=>{calls.push(key);currentTab='mix:'+key;
+      startQuickMix=async key=>{calls.push(key);currentTab='mix:'+key;
         playlist=[t];renderPlaylist();};
       const keys=['caucasus','russian','foreign','charts'];
       const collections=keys.every((key,index)=>{
@@ -663,8 +667,8 @@ try {
         colors:!!theme&&theme.parentElement.classList.contains('menu-action-column')&&
           theme.querySelectorAll('.theme-dot').length===6,
         balancedSettings:playback.parentElement.classList.contains('menu-account-column')&&
-          leftActions.length===3&&appActions.length===6&&
-          Math.abs((leftActions.length+3)-appActions.length)===0,
+          leftActions.length===4&&appActions.length===6&&
+          leftActions.some(button=>button.id==='showcase-equalizer'&&button.offsetHeight>0),
         themeTilesFit:getComputedStyle(theme.querySelector('.theme-options')).display==='grid'&&
           themeTileBounds.length===6&&themeTileBounds.every(box=>box.width>=35&&
             box.left>=themeBounds.left-1&&box.right<=themeBounds.right+1),
@@ -695,7 +699,7 @@ try {
     const calls=[];
     try{
       currentUser='test';playlists=[{id:788,name:'Тестовый плейлист',tracks:[]}];
-      startQuickMix=key=>{calls.push(key);};
+      startQuickMix=async key=>{calls.push(key);};
       document.getElementById('showcase-playlists').click();
       const onePl=document.querySelectorAll('#studio-curations .showcase-playlist-card').length===1;
       const library=document.querySelector('#studio-curations .showcase-playlist-grid');
@@ -1306,8 +1310,8 @@ try {
     throw new Error('Menu cleanup/download button state failed: ' + JSON.stringify(menuState));
   }
 
-  await page.evaluate(() => window.closeModal('menu-modal'));
   await page.click('#showcase-equalizer');
+  await page.waitForSelector('#menu-modal.show', {hidden:true, timeout:5000});
   await page.waitForSelector('#equalizer-modal.show', { timeout: 5000 });
   const eqState = await page.evaluate(() => ({
     bands: document.querySelectorAll('#eq-bands .eq-band').length,
@@ -1340,13 +1344,13 @@ try {
         getComputedStyle(input).visibility!=='hidden' &&
         getComputedStyle(input).display!=='none',
       listVisible:document.getElementById('right-col-container')?.classList.contains('showcase-list')===true,
-      standaloneSearch:document.getElementById('search-container-box')?.parentElement?.id==='right-col-container',
+      topbarSearch:!!document.querySelector('#right-col-container .vision-topbar > #search-container-box.vision-unified-search'),
       legacyHeaderHidden:getComputedStyle(document.querySelector('.right-col-header')).display==='none',
       shuffleInHeading:!!document.querySelector('#search-container-box .dag-search-heading-actions #smart-shuffle-btn'),
       shuffleFits:(()=>{
-        const b=document.getElementById('smart-shuffle-btn')?.getBoundingClientRect();
-        const r=document.getElementById('right-col-container')?.getBoundingClientRect();
-        return !!b&&!!r&&b.width>=35&&b.left>=r.left&&b.right<=r.right+1;
+        const b=document.getElementById('btn-shuffle')?.getBoundingClientRect();
+        const r=document.querySelector('.left-col')?.getBoundingClientRect();
+        return !!b&&!!r&&b.width>=35&&b.height>=35&&b.left>=r.left&&b.right<=r.right+1&&b.bottom<=innerHeight+1;
       })(),
       brandFits:!!name && !!parent && name.left>=parent.left-1 && name.right<=parent.right+1,
       name:title?.textContent||''
@@ -1354,7 +1358,7 @@ try {
   });
   console.log('SEARCH_INPUT_AND_BRAND_1024',JSON.stringify(searchLayout));
   if(!searchLayout.visible || !searchLayout.listVisible || !searchLayout.brandFits ||
-    !searchLayout.standaloneSearch || !searchLayout.legacyHeaderHidden ||
+    !searchLayout.topbarSearch || !searchLayout.legacyHeaderHidden ||
     !searchLayout.shuffleInHeading || !searchLayout.shuffleFits ||
     searchLayout.name!=='Khaib')throw new Error('Search field hidden or brand clipped');
   await page.$eval('#search-input',input=>{
@@ -1480,12 +1484,12 @@ try {
     };
   });
   console.log('SEARCH_SMOKE', JSON.stringify(searchSmoke));
-  const expectedSources = ['audius','vk_mail','hitmoz','muzo','zvooq','muzvox','muzca'];
+  const expectedSources = ['muzo','hitmoz']; // search_global uses the two primary providers.
   if (!searchSmoke.success || searchSmoke.count < 1 || !searchSmoke.first?.url) {
     throw new Error('Live search returned no playable results: ' + JSON.stringify(searchSmoke));
   }
   if (searchSmoke.networkMode !== 'weak' ||
-      expectedSources.some(name => !Object.prototype.hasOwnProperty.call(searchSmoke.sources, name))) {
+      expectedSources.some(name => typeof searchSmoke.sources[name]?.has_results !== 'boolean')) {
     throw new Error('Search source diagnostics incomplete: ' + JSON.stringify(searchSmoke));
   }
 
@@ -1613,12 +1617,12 @@ try {
   const pauseRegression = await page.evaluate(() => {
     const audio = document.getElementById('main-audio');
     const originalPlay = audio.play;
-    const previousPlaylist = playlist;
+    const previousPlaylist = playbackPlaylist;
     const previousIndex = currentIndex;
     const previousIntent = playbackWanted;
     let calls = 0;
     audio.play = function() { calls += 1; return Promise.resolve(); };
-    playlist = [{title:'Тест',artist:'Тест',url:'https://example.invalid/test.mp3'}];
+    playbackPlaylist = [{title:'Тест',artist:'Тест',url:'https://example.invalid/test.mp3'}];
     currentIndex = 0;
     playbackWanted = true;
     try {
@@ -1626,7 +1630,7 @@ try {
       return {calls,paused:!playbackWanted,button:document.getElementById('btn-play').getAttribute('aria-label')};
     } finally {
       audio.play = originalPlay;
-      playlist = previousPlaylist;
+      playbackPlaylist = previousPlaylist;
       currentIndex = previousIndex;
       playbackWanted = previousIntent;
     }
