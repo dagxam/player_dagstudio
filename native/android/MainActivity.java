@@ -18,12 +18,16 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
+    private static final String STATUS_BAR_COLOR_KEY = "player_status_bar";
     private int statusInset = -1;
     // Match the native reserved strip to the active player header, including before the WebView loads.
     private int statusBarBackground = Color.rgb(16, 15, 20);
+    private final Runnable saveStatusBarColor = () ->
+        getPreferences(MODE_PRIVATE).edit().putInt(STATUS_BAR_COLOR_KEY, statusBarBackground).apply();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        statusBarBackground = getPreferences(MODE_PRIVATE).getInt(STATUS_BAR_COLOR_KEY, statusBarBackground);
         registerPlugin(DAGCarModePlugin.class);
         super.onCreate(savedInstanceState);
 
@@ -105,6 +109,16 @@ public class MainActivity extends BridgeActivity {
     void setStatusBarTheme(String color) {
         statusBarBackground = Color.parseColor(color);
         applySystemBars();
+        // Rainbow updates continuously. Persist only after the color settles.
+        View decor = getWindow().getDecorView();
+        decor.removeCallbacks(saveStatusBarColor);
+        decor.postDelayed(saveStatusBarColor, 1000L);
+    }
+
+    @Override
+    protected void onDestroy() {
+        getWindow().getDecorView().removeCallbacks(saveStatusBarColor);
+        super.onDestroy();
     }
 
     @SuppressWarnings("deprecation")

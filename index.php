@@ -32,6 +32,11 @@
         root.style.setProperty('--kh-boot-logo','url("images/'+logos[name]+'")');
         root.style.setProperty('--kh-boot-rgb',rgb[name]);
         root.style.setProperty('--kh-boot-accent',accent[name]);
+        var statusColor='rgb('+rgb[name].split(',').map(function(channel,i){
+            return Math.round([21,17,29][i]*.52+Number(channel)*.48);
+        }).join(',')+')';
+        root.style.setProperty('--dag-status-bar-color',statusColor);
+        document.querySelector('meta[name="theme-color"]').setAttribute('content',statusColor);
     })();</script>
     <link rel="manifest" href="/manifest.json?v=2218">
     <link rel="icon" type="image/png" sizes="512x512" href="/images/faviconch.png?v=kh1">

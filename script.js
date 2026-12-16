@@ -2880,7 +2880,7 @@ async function api(action, data = {}, options = {}) {
     const payload = Object.assign({}, data, { action: action });
     // Broken-stream failover must not wait on the full search UI timeout.
     // Normal Search/Wave API requests retain their existing budgets.
-    const shortSourceRecovery = action === 'search_global' &&
+    const shortSourceRecovery = ['search_global', 'search_playable_catalog'].includes(action) &&
         options?.shortSourceRecovery === true;
     const headers = {
         'Content-Type': 'application/json',
@@ -4313,8 +4313,32 @@ async function refreshSavedTrackSource(track) {
     }
 
     const excluded = new Set([String(track.url || ''), ...(track._failedAlternateUrls || [])]);
-    const next = track._sourceCandidates.find(item =>
+    let next = track._sourceCandidates.find(item =>
         !excluded.has(String(item.candidate.url || '').trim()));
+    // The verified catalogue has independent servers. A dead saved link can
+    // exhaust normal search results even while a matching verified stream exists.
+    if (!next && !track._verifiedSourceLookupDone) {
+        try {
+            const result = await api('search_playable_catalog', {query}, {shortSourceRecovery:true});
+            if (result?.success && result.audio_verified === true && Array.isArray(result.data)) {
+                track._verifiedSourceLookupDone = true;
+                const seen = new Set([...excluded, ...track._sourceCandidates.map(item => item.candidate.url)]);
+                const verified = result.data
+                    .map(candidate => ({candidate, score:scoreReplacementTrack(track, candidate)}))
+                    .filter(({candidate, score}) => {
+                        const url = String(candidate?.url || '').trim();
+                        if (score < 0 || !/^https:\/\//i.test(url) || seen.has(url)) return false;
+                        seen.add(url);
+                        return true;
+                    })
+                    .sort((a,b) => b.score - a.score);
+                track._sourceCandidates.push(...verified);
+                next = verified[0];
+            }
+        } catch (error) {
+            console.warn('Verified source lookup unavailable:', error);
+        }
+    }
     if (!next) return false;
     const replacement = next.candidate;
     const newUrl = String(replacement.url || '').trim();
@@ -5084,6 +5108,7 @@ async function playTrack(index, options = {}) {
         track._cachedRecoveryAttempts = 0;
         track._refreshAttempted = false; // legacy saved playback metadata
         track._sourceLookupDone = false;
+        track._verifiedSourceLookupDone = false;
         track._sourceCandidates = null;
     }
     track._serverRecordedForUrl='';

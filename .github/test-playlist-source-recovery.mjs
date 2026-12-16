@@ -94,4 +94,17 @@ assert.equal(await context.refresh(oldOnly),true,
   'A query returning ONLY the expired URL must fall back to searching by title');
 assert.equal(oldOnly.url,matches[1].url);
 assert.equal(requestCount,2);
+const verifiedTrack={id:73,title:'Лезгинка',artist:'Исполнитель',url:original};
+context.api=async(action)=>{
+  if(action==='search_global')return {data:[]};
+  assert.equal(action,'search_playable_catalog');
+  return {success:true,audio_verified:true,data:[
+    {...matches[0],title:'Другая песня'},
+    {...matches[0],url:original},
+    {...matches[1],source:'[MUZRECORD]'}
+  ]};
+};
+assert.equal(await context.refresh(verifiedTrack),true,'Use a verified alternate after normal search is exhausted');
+assert.equal(verifiedTrack.url,matches[1].url);
+assert.equal(context.playlists[0].tracks[0].url,original);
 console.log('SAVED_PLAYLIST_EXPIRED_LINK_MULTIPLE_PROVIDERS_EXACT_MATCH_AND_OFFLINE_GUARDS_OK');
