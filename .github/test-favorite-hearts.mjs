@@ -20,9 +20,9 @@ assert.match(api,/\$pdo->rollBack\(\)/);
 assert.match(db,/idx_playlists_one_favorites_per_user/);
 assert.match(native,/"set_favorite"/);
 assert.match(bridge,/'set_favorite'/);
-assert.match(src,/onclick="event.stopPropagation\(\); toggleFavoriteTrack\(\$\{i\}\)"/);
+assert.doesNotMatch(src,/onclick="[^"]*toggleFavoriteTrack/);
+assert.match(src,/onclick="event.stopPropagation\(\); window\.downloadTrack\(\$\{i\}\)"/);
 assert.match(src,/onclick="event.stopPropagation\(\); openSaveModal\(\$\{i\}\)"/);
-assert.match(src,/aria-pressed="\$\{isLiked\?'true':'false'\}"/);
 assert.match(studio,/отмечено сердечком/);
 
 const track={title:'Мама',artist:'Исполнитель',url:'https://example.org/song.mp3',thumb:''};
@@ -35,6 +35,7 @@ const button={
 const calls=[];
 let rendered=0;
 const ctx={
+  canSaveTrackOffline:()=>true,offlineKeptUrls:()=>[],
   playlists:[regular],playlist:[track],searchPlaylistCache:[track],
   playbackPlaylist:[track],currentIndex:0,currentTab:'search',
   currentUser:'smoke-user',favoriteToggleInFlight:new Set(),
@@ -42,7 +43,7 @@ const ctx={
   tasteTrackId:t=>String(t?.artist||'').toLowerCase()+'|'+String(t?.title||'').toLowerCase(),
   canonicalTrackUrl:t=>String(t?.url||''),
   document:{
-    getElementById:id=>id==='now-playing-heart'?button:null,
+    getElementById:id=>id==='wave-download-btn'?button:null,
     querySelector:()=>null
   },
   window:{dispatchEvent:()=>{}},
@@ -68,12 +69,12 @@ assert.equal(ctx.isFavoriteTrack(track),true,'First heart tap likes');
 assert.equal(ctx.likedPlaylistTracks().length,1);
 assert.equal(ctx.playlists[0].type,'favorites');
 assert.equal(ctx.playlists.find(p=>p.id===11).tracks.length,1,'Original playlist stays intact');
-assert.equal(button.attributes['aria-pressed'],'true');
+assert.equal(button.attributes['aria-label'],'Скачать для офлайна');
 await ctx.window.toggleFavoriteTrack(0);
 assert.equal(ctx.isFavoriteTrack(track),false,'Second heart tap unlikes');
 assert.equal(ctx.likedPlaylistTracks().length,0);
 assert.equal(ctx.playlists.find(p=>p.id===11).tracks.length,1,'Unheart never deletes a normal playlist entry');
-assert.equal(button.attributes['aria-pressed'],'false');
+assert.equal(button.attributes['aria-label'],'Скачать для офлайна');
 assert.deepEqual(calls.filter(row=>row[0]==='api').map(row=>row[1]),[true,false]);
 assert.ok(rendered>0);
 ctx.currentTab='mix:wave';

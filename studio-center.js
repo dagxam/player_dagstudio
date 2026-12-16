@@ -176,7 +176,7 @@ function openPlaylist(pl){
   const selected=typeof playlists!=='undefined'?
     playlists.find(item=>String(item.id)===String(pl.id)):null;
   if(!selected){render('playlists');return;}
-  showTracks('playlists',selected.name,'playlists');
+  showTracks('playlists',selected.type==='favorites'?'Избранное':selected.name,'playlists');
   if(typeof switchTab==='function')switchTab(selected.id);
 }
 window.studioCenterOpenPlaylist=function(id){
@@ -221,7 +221,9 @@ function render(mode='home'){
  const grid=make('div',mode==='playlists'?'showcase-curation-list showcase-playlist-grid':'showcase-curation-list');
  if(mode==='playlists'){
   selectNav('playlists');
-  const data=(typeof playlists!=='undefined'&&Array.isArray(playlists))?playlists:[];
+  const data=(typeof playlists!=='undefined'&&Array.isArray(playlists))?
+    playlists.filter(pl=>pl.type!=='favorites'||pl.tracks?.length).map(pl=>
+      pl.type==='favorites'?{...pl,name:'Избранное',icon:'star'}:pl):[];
   const songCount=data.reduce((n,pl)=>n+(Array.isArray(pl?.tracks)?pl.tracks.length:0),0);
   const stats=make('div','showcase-playlist-stats');
   stats.appendChild(make('p','',
@@ -318,7 +320,7 @@ document.querySelectorAll('#studio-navigation .showcase-nav-btn').forEach(button
  });
 });
 document.addEventListener('click',event=>{
- if(event.target.closest?.('#showcase-search,#showcase-likes,#showcase-offline')){
+ if(event.target.closest?.('#showcase-search,#showcase-downloads,#showcase-offline')){
    root.classList.remove('showcase-wave-only','playlist-library-active');view='tracks';bar.hidden=true;
  }
 },false);

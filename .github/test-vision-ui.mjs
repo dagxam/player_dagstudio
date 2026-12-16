@@ -6,7 +6,7 @@ const vision=read('studio-vision.js'),css=read('studio-vision.css');
 const railCss=read('studio-sidebar-modern.css'),navScript=read('studio-next.js');
 const native=read('scripts/build-native-web.mjs');
 const controller=read('script.js');
-const expected=['Поиск','Моя волна','Плейлисты','Мне нравится','Подборки','Настройки'];
+const expected=['Поиск','Моя волна','Плейлисты','Скачано','Подборки','Настройки'];
 const themeCss=read('khaib-theme.css');
 assert.match(vision,/item\.setAttribute\('aria-pressed', String\(on\)\)/);
 assert.match(vision,/const menuOpen = root\.querySelector\('\.showcase-sidebar'\)/);
@@ -139,7 +139,7 @@ assert.match(shell,/function showCurated\(\)\{\s*[\s\S]*?root\.classList\.remove
 assert.match(shell,/function showList\(key\)\{\s*root\.classList\.remove\('vision-player-expanded'\)/);
 assert.match(shell,/nav\.addEventListener\('click',event=>\{/);
 assert.match(vision,/collapsePlayer\(\); invokeNav\('playlists'\)/);
-assert.match(vision,/collapsePlayer\(\); invokeNav\('likes'\)/);
+assert.match(vision,/collapsePlayer\(\); invokeNav\('downloads'\)/);
 assert.match(vision,/const expand = el\('div', 'vision-mini-expand'\)/);
 assert.doesNotMatch(vision,/const expand = button\('vision-mini-expand'/);
 assert.match(css,/\.vision-ui\.vision-player-expanded>\.left-col \.showcase-sunset-art/);
@@ -165,7 +165,7 @@ const navContext={
 };
 runInNewContext(shell.slice(shellStart,shellEnd)+
  '\nglobalThis.sectionList=showList;globalThis.sectionHome=showCurated;',navContext);
-navContext.sectionList('likes');
+navContext.sectionList('downloads');
 assert.ok(!shellRootClasses.has('vision-player-expanded'),'Likes closes full player');
 assert.ok(!shellRootClasses.has('showcase-wave-only'),'Likes reveals its real list');
 assert.ok(paneClasses.has('showcase-list'),'Likes shows song list');
@@ -173,7 +173,7 @@ shellRootClasses.add('vision-player-expanded');
 navContext.sectionHome();
 assert.ok(!shellRootClasses.has('vision-player-expanded'),'Playlist library closes full player');
 assert.ok(paneClasses.has('showcase-curated'),'Library restores card pane');
-assert.deepEqual(selectedPages,['likes','wave']);
+assert.deepEqual(selectedPages,['downloads','wave']);
 
 // Visualizer preferences are sanitized and do not inject another audio pipeline.
 const currentHTML = html;

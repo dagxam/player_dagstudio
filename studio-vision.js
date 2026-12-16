@@ -611,7 +611,7 @@
   quick.appendChild(quickHead);
   const shortcuts = el('div', 'vision-quick-grid');
   const options = [
-    ['Для тебя', 'Твоя музыка', 'heart', () => window.studioCenterRender?.('playlists'), 'personal'],
+    ['Для тебя', 'Твоя музыка', 'headphones', () => window.studioCenterRender?.('playlists'), 'personal'],
     ['Популярное', 'Любимые хиты', 'fire', () => window.studioCenterMix?.('hits'), 'hits'],
     ['Новинки', 'Новые открытия', 'star', () => window.studioCenterMix?.('charts'), 'latest'],
     ['В дорогу', 'Для путешествий', 'route', () => window.studioCenterMix?.('road'), 'road']
@@ -708,7 +708,7 @@
     ['home', 'Главная', 'house', openHome],
     ['wave', 'Моя волна', 'wave-square', openWave],
     ['playlists', 'Плейлисты', 'music', () => { collapsePlayer(); invokeNav('playlists'); }],
-    ['likes', 'Нравится', 'heart', () => { collapsePlayer(); invokeNav('likes'); }],
+    ['downloads', 'Скачано', 'circle-down', () => { collapsePlayer(); invokeNav('downloads'); }],
     ['menu', 'Ещё', 'bars', () => {
       // Return to the library layout before opening the existing drawer;
       // the sidebar is intentionally hidden behind the fullscreen player.
@@ -761,33 +761,55 @@
   const genreHeading=el('div','vision-wave-genre-heading');
   genreHeading.append(el('span','vision-wave-genre-eyebrow','KHAIB RADIO'));
   genreHeading.append(el('h2','', 'Моя волна'));
-  genreHeading.append(el('p','', 'Хиты 2026, Кавказ, зарубежная музыка и нашиды'));
   waveGenrePanel.appendChild(genreHeading);
-  const genreYear=el('div','vision-wave-genre-year');
-  genreYear.append(icon('fire'),el('span','','Хиты и новинки 2026'));
-  waveGenrePanel.appendChild(genreYear);
+  const groups=el('div','wave-groups');
+  groups.setAttribute('role','group');
+  groups.setAttribute('aria-label','Разделы Моей волны');
+  waveGenrePanel.appendChild(groups);
   const genreChoices=el('div','vision-wave-genre-options');
   genreChoices.setAttribute('role','group');
   genreChoices.setAttribute('aria-label','Выбрать жанр радиостанции');
   const waveModes=[
-    ['all','Всё','Четыре направления','shuffle'],
+    ['all','Всё','Микс направлений','shuffle'],
     ['caucasus','Кавказские','Кавказские хиты','mountain'],
     ['russian','Русские','Русские хиты','music'],
     ['foreign','Зарубежные','Мировые хиты','globe'],
     ['nasheeds','Нашиды','Нашиды и новые релизы','microphone']
   ];
-  const genreButtons=new Map();
+  const categories=[
+    ['Жанры',waveModes],
+    ['Кавказ',(window.waveStationGroups?.regions||[]).map(([key,label])=>[key,label,'','mountain'])],
+    ['Годы',(window.waveStationGroups?.years||[]).map(([key,label])=>[key,label,key==='fresh'?'Этот год':'Хиты десятилетия',key==='fresh'?'fire':'compact-disc'])]
+  ];
+  const genreButtons=new Map(),tabs=[];
+  const showSection=index=>{
+    tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===index)));
+    for(const entry of genreButtons.values())entry.hidden=Number(entry.dataset.group)!==index;
+    genreChoices.scrollTop=0;genreChoices.scrollLeft=0;
+  };
+  categories.forEach(([label],index)=>{
+    const tab=button('wave-group',label,null,()=>showSection(index));
+    tab.textContent=label;groups.append(tab);tabs.push(tab);
+  });
   const syncWaveGenre=()=>{
     const chosen=window.getWaveGenre?.()||'all';
+    const activeGroup=Number(genreButtons.get(chosen)?.dataset.group||0);
+    showSection(activeGroup);
     for(const [genre,item] of genreButtons){
       const active=genre===chosen;
       item.classList.toggle('active',active);
       item.setAttribute('aria-pressed',String(active));
+      if(active)requestAnimationFrame(()=>{
+        if(!item.offsetWidth)return;
+        const bounds=genreChoices.getBoundingClientRect(),rect=item.getBoundingClientRect();
+        genreChoices.scrollLeft+=Math.min(0,rect.left-bounds.left)+Math.max(0,rect.right-bounds.right);
+        genreChoices.scrollTop+=Math.min(0,rect.top-bounds.top)+Math.max(0,rect.bottom-bounds.bottom);
+      });
     }
   };
-  for(const [key,label,hint,glyph] of waveModes){
+  for(const [index,[,stations]] of categories.entries())for(const [key,label,hint,glyph] of stations){
     const item=button('vision-wave-genre-option','Включить: '+label,glyph,()=>{
-      if(!window.setWaveGenre?.(key))return;
+      if(!window.setWaveGenre?.(key)&&window.getWaveGenre?.()!==key)return;
       syncWaveGenre();
       if(root.classList.contains('showcase-wave-only')&&!root.dataset.activeMix){
         // An explicit category selection is a playback gesture, like
@@ -797,16 +819,18 @@
       }
     });
     item.dataset.waveGenre=key;
+    item.dataset.group=String(index);
+    item.style.setProperty('--station-hue',String((genreButtons.size*49+205)%360));
     const copy=el('span','vision-wave-genre-copy');
     copy.append(el('strong','',label),el('small','',hint));
-    item.append(copy,icon('chevron-right'));
+    item.append(copy,icon('signal'));
     genreChoices.appendChild(item);
     genreButtons.set(key,item);
   }
   waveGenrePanel.appendChild(genreChoices);
-  const genreFoot=el('div','vision-wave-genre-foot');
-  genreFoot.append(icon('sparkles'),el('span','','В приоритете релизы 2026, если источник подтверждает их дату и даёт аудио'));
-  waveGenrePanel.appendChild(genreFoot);
+  const feedback=el('div','vision-wave-genre-foot');
+  feedback.id='wave-station-status';feedback.setAttribute('role','status');
+  waveGenrePanel.appendChild(feedback);
   root.appendChild(waveGenrePanel);
   window.addEventListener('dag-wave-genre-changed',syncWaveGenre);
   syncWaveGenre();

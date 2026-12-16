@@ -88,19 +88,19 @@ try{
    return page.evaluate(()=>{
      const title=document.getElementById('track-title'),
        artist=document.getElementById('track-artist'),
-       heart=document.getElementById('now-playing-heart'),
+       download=document.getElementById('wave-download-btn'),
        plus=document.getElementById('wave-add-playlist-btn'),
        area=document.querySelector('.left-col .track-info-display'),
-       txt=heart.querySelector('.np-like-label'),root=document.querySelector('.main-container');
+       root=document.querySelector('.main-container');
      const pos=el=>{const r=el.getBoundingClientRect();return {
        x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
      const width=innerWidth;
-     const t=pos(title),h=pos(heart),p=pos(plus),a=pos(area);
+     const t=pos(title),h=pos(download),p=pos(plus),a=pos(area);
      return {width,display:getComputedStyle(area).display,
        font:getComputedStyle(title).fontFamily,titleSize:parseFloat(getComputedStyle(title).fontSize),
-       title:t,artist:pos(artist),heart:h,plus:p,area:a,
-       label:txt?.textContent,labelVisible:!!txt&&getComputedStyle(txt).display!=='none',
-       likeAccessible:heart.getAttribute('aria-label'),
+       title:t,artist:pos(artist),download:h,plus:p,area:a,
+       iconOnly:!download.textContent.trim()&&!!download.querySelector('i')&&h.w>=40&&h.w<=56&&!!download.getAttribute('aria-label'),
+       downloadAccessible:download.getAttribute('aria-label'),
        plusAccessible:plus.getAttribute('aria-label'),
        plusVisible:getComputedStyle(plus).display!=='none',
        fullscreen:root.classList.contains('showcase-wave-only'),
@@ -114,19 +114,19 @@ try{
  console.log('WAVE_PREMIUM_DESKTOP',JSON.stringify(wide));
  if(wide.display!=='grid'||!wide.fullscreen||!wide.noOverflow||
     wide.titleSize<23||!wide.font.includes('Manrope')||
-    !wide.labelVisible||wide.label!=='Нравится трек'||
+    !wide.iconOnly||
     !wide.plusVisible||!wide.actionsBesideTitle||!wide.buttonsInBounds)
    throw new Error('Premium desktop now-playing layout regression');
  const mobile=await layout({width:390,height:844});
  console.log('WAVE_PREMIUM_MOBILE',JSON.stringify(mobile));
  if(mobile.display!=='grid'||!mobile.noOverflow||
-    mobile.titleSize<17||!mobile.labelVisible||!mobile.mobileActionsBelow||
+    mobile.titleSize<17||!mobile.iconOnly||!mobile.mobileActionsBelow||
     !mobile.buttonsInBounds||!mobile.plusVisible)
    throw new Error('Premium mobile now-playing layout regression');
  const car=await layout({width:800,height:480});
  console.log('WAVE_PREMIUM_CAR',JSON.stringify(car));
  if(car.display!=='grid'||!car.noOverflow||car.titleSize<17||
-    !car.labelVisible||!car.actionsBesideTitle||!car.buttonsInBounds)
+    !car.iconOnly||!car.actionsBesideTitle||!car.buttonsInBounds)
    throw new Error('Car now-playing layout regression');
  await page.setViewport({width:1250,height:760});
 

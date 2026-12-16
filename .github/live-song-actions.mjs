@@ -146,7 +146,8 @@ try{
         dl.click();
         if(downloads.length!==beforeDownload+1||downloads.at(-1).track!==t||downloads.at(-1).reason!=='manual')
            throw new Error('Wave download did not queue currently playing track');
-        if(r.width<60||r.right>window.innerWidth+1)throw new Error('Fullscreen tools not in viewport');
+        const d=dl.getBoundingClientRect();
+        if(r.width<40||d.width<40||r.left<0||r.right>d.left||d.right>window.innerWidth+1)throw new Error('Fullscreen tools not in viewport');
         // This click must not bubble to the touch drawer's backdrop handler.
         // Previously the picker opened and immediately closed on TEYES/tablet.
         plus.click();

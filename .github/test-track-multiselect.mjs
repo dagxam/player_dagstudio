@@ -49,6 +49,8 @@ const ctx={
  offlineKeepKey:()=> 'keep',offlineKeptUrls:()=>storage.keep,
  offlineCatalogKey:()=> 'catalog',offlineCatalogRead:()=>storage.catalog,
  offlineTrackList:async ()=>[b],playlist:[a,b],
+ markOfflinePending:(url,value)=>operations.push(['pending',url,value]),
+ updatePlayingHeart:()=>operations.push(['refresh']),
  mainAudio:{pause(){},removeAttribute(){},load(){}},updateState(){},
  console
 };
@@ -62,6 +64,7 @@ const off=await ctx.multiTrackDeleteOffline([a,b]);
 assert.equal(off.removed,1);assert.equal(off.failed,1);
 assert.deepEqual(storage.keep,['https://site.test/b.mp3']);
 assert.deepEqual(storage.catalog.map(t=>t.id),[11]);
+assert.deepEqual(operations.filter(x=>x[0]==='pending'),[['pending',a.url,false]]);
 assert.equal(another.tracks.length,1,'Offline removal must leave playlists untouched');
 
 const favoriteSnippet=script.slice(script.indexOf('let multiFavoriteBusy=false;'),

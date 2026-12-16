@@ -135,7 +135,7 @@
         <div class="header-right">
             <button class="icon-btn header-eq-btn" onclick="openEqualizer()" type="button" aria-label="Эквалайзер" title="Эквалайзер"><i class="fas fa-sliders"></i></button>
             <button id="studio-header-wave" class="studio-top-btn studio-wave-btn" type="button" onclick="openStudioWave()" title="Слушать Мою волну" aria-label="Моя волна"><i class="fas fa-wave-square" aria-hidden="true"></i><span>МОЯ ВОЛНА</span></button>
-            <button id="studio-header-likes" class="studio-top-btn" type="button" onclick="openStudioLikes()" title="Мне нравится" aria-label="Мне нравится" aria-pressed="false"><i class="fas fa-heart" aria-hidden="true"></i><span>МНЕ НРАВИТСЯ</span></button>
+            <button id="studio-header-likes" hidden type="button" onclick="openStudioLikes()" aria-label="Архив избранного" aria-pressed="false">Архив</button>
             <button class="pl-select-btn header-playlists-btn" id="btn-pl-select" onclick="openPlaylistSelect()" type="button" aria-label="Плейлисты" title="Плейлисты">
                 <i class="fas fa-folder-open" aria-hidden="true"></i><span class="header-playlists-label">ПЛЕЙЛИСТЫ</span>
             </button>
@@ -157,15 +157,12 @@
         <div class="track-info-display">
             <div class="np-title" id="track-title">ВЫБЕРИТЕ ТРЕК</div>
             <div class="np-artist" id="track-artist">Khaib Player</div>
-            <button type="button" id="now-playing-heart" class="now-playing-heart" onclick="savePlayingTrack()" disabled
-                title="Добавить в «Мне нравится»" aria-label="Добавить текущую песню в «Мне нравится»" aria-pressed="false"><i class="far fa-heart" aria-hidden="true"></i><span class="np-like-label">Нравится трек</span></button>
+            <button type="button" id="wave-download-btn" class="now-playing-heart" onclick="event.stopPropagation(); downloadPlayingTrackOffline()" disabled
+                title="Скачать для офлайна" aria-label="Скачать текущую песню для офлайна"><i class="fas fa-download" aria-hidden="true"></i></button>
             <div class="wave-track-tools" role="group" aria-label="Действия с текущей песней">
                 <button type="button" id="wave-add-playlist-btn" class="wave-add-playlist-btn"
                     onclick="event.stopPropagation(); saveWavePlayingTrack()" aria-label="Добавить текущую песню в плейлист"
                     title="Добавить в плейлист" hidden disabled><i class="fas fa-plus" aria-hidden="true"></i></button>
-                <button type="button" id="wave-download-btn" class="wave-download-btn"
-                    onclick="event.stopPropagation(); downloadPlayingTrackOffline()" aria-label="Скачать текущую песню для офлайна"
-                    title="Скачать для офлайна" hidden disabled><i class="fas fa-download" aria-hidden="true"></i></button>
             </div>
         </div>
         

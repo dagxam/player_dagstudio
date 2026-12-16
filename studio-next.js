@@ -7,7 +7,7 @@ if(!root||!right||!originalHeader||!player||document.getElementById('studio-navi
 root.classList.add('studio-showcase');
 const node=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e};
 const createButton=(text,icon,fn,id,cls='')=>{
- const e=node('button','showcase-nav-btn '+cls);e.type='button';if(id)e.id=id;
+ const e=node('button','showcase-nav-btn '+cls);e.type='button';if(id)e.id=id;e.setAttribute('aria-label',text);e.title=text;
  const i=node('i','fas fa-'+icon);i.setAttribute('aria-hidden','true');e.appendChild(i);e.appendChild(node('span','',text));
  e.addEventListener('click',()=>{
    fn();
@@ -95,10 +95,9 @@ add('wave','Моя волна','wave-square',()=>{
  activate('wave');
 });
 add('playlists','Плейлисты','music',()=>window.studioCenterRender?.('playlists'));
-add('likes','Мне нравится','heart',()=>{
- showList('likes');
- const b=document.getElementById('studio-header-likes');
- if(b&&!b.classList.contains('active'))window.openStudioLikes?.();
+add('downloads','Скачано','circle-down',()=>{
+ showList('downloads');
+ window.openDownloadedTracks?.();
 });
 add('collections','Подборки','layer-group',()=>window.studioCenterRender?.('collections'));
 add('settings','Настройки','gear',()=>{if(typeof openMenu==='function')openMenu();window.studioSettingsPage?.();});

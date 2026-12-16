@@ -1475,7 +1475,7 @@ function buildProxyUrl(trackOrUrl, options = {}) {
         const normalizedSource = String(track.source).replace(/[^A-Za-z0-9_]/g, '');
         if (normalizedSource) params.set('source', normalizedSource);
     }
-    if (options.weak || isWeakConnection()) params.set('weak', '1');
+    if (options.weak ?? isWeakConnection()) params.set('weak', '1');
     if (options.norange) params.set('norange', '1');
     if (options.retry) params.set('retry', String(options.retry));
     return appServerUrl('/proxy.php?' + params.toString());
@@ -1856,7 +1856,7 @@ async function storeNativeTrackNow(trackOrUrl, reason = 'played') {
         extension: guessAudioExtension(resolved),
         forceRedownload: true,
         cacheIdentity: resolved,
-        preferMedia3Cache: reason === 'completed',
+        preferMedia3Cache: reason === 'completed' || reason === 'playlist',
         deferNetwork: deferPlaylistCache(reason) || (reason === 'completed' && playbackWanted) || playbackNeedsNetworkPriority(),
         // Native FileTransfer receives no browser Network Information API on
         // many head units. Use the inferred weak-network state as well.
@@ -1963,7 +1963,7 @@ function playbackNeedsNetworkPriority() {
         getNetworkProfile().weak || bufferedSecondsAhead() < 90;
 }
 function deferPlaylistCache(reason) {
-    return reason === 'playlist' && playbackWanted;
+    return reason === 'playlist' && playbackWanted && !isCurrentTrackFullyReady();
 }
 function prioritizePlaybackNetwork() {
     if (webCacheAbortController) webCacheAbortController.abort();
@@ -1992,11 +1992,11 @@ function enqueueNativeTrackCache(trackOrUrl, reason = 'played', priority = false
     const resolved = canonicalTrackUrl(track);
     if (!resolved) return;
     if (nativeCacheQueuedUrls.has(resolved)) {
-        if (reason === 'next' || reason === 'paused-current' || reason === 'completed') {
+        if (['next','paused-current','completed','manual','playlist'].includes(reason)) {
             const index = nativeCacheQueue.findIndex(job => job.resolved === resolved);
             if (index >= 0) {
                 const job = nativeCacheQueue.splice(index, 1)[0];
-                job.reason = reason === 'completed' ? offlineCacheReason(job.reason, reason) : reason;
+                job.reason = offlineCacheReason(job.reason, reason);
                 nativeCacheQueue.unshift(job);
                 scheduleNativeCacheWorker(0);
             }
@@ -2061,7 +2061,8 @@ async function processNativeCacheQueue() {
             }
             try {
                 if (!await storeNativeTrackNow(job.track, job.reason)) throw new Error('Файл не сохранён');
-                if(['manual','completed','playlist'].includes(job.reason))rememberOfflineStoredTrack(job.track);
+                if(job.owner===currentCacheOwner() && (['manual','completed','playlist'].includes(job.reason)||offlinePending().has(job.resolved)))
+                    rememberOfflineStoredTrack(job.track);
                 nativeCacheQueuedUrls.delete(job.resolved);
                 offlineBatchProgress(job.resolved);
                 if (job.reason === 'paused-current') notifyPausedCacheReady(job.track);
@@ -2101,11 +2102,11 @@ function enqueueWebTrackCache(trackOrUrl, reason = 'playlist', priority = false)
     const resolved = canonicalTrackUrl(track);
     if (!resolved || !/^https?:\/\//i.test(resolved)) return;
     if (webCacheQueuedUrls.has(resolved)) {
-        if (reason === 'next' || reason === 'paused-current' || reason === 'completed') {
+        if (['next','paused-current','completed','manual','playlist'].includes(reason)) {
             const index = webCacheQueue.findIndex(job => job.resolved === resolved);
             if (index >= 0) {
                 const job = webCacheQueue.splice(index, 1)[0];
-                job.reason = reason === 'completed' ? offlineCacheReason(job.reason, reason) : reason;
+                job.reason = offlineCacheReason(job.reason, reason);
                 webCacheQueue.unshift(job);
                 scheduleWebCacheWorker(0);
             }
@@ -2120,6 +2121,19 @@ function enqueueWebTrackCache(trackOrUrl, reason = 'playlist', priority = false)
     scheduleWebCacheWorker(priority ? 0 : 400);
 }
 
+// A network change must not change the identity of a saved recording.
+function offlineWebKeys(track){
+    const url=canonicalTrackUrl(track);
+    if(isDagServerMedia(url))return [url];
+    // get_data only returns the media URL. The source tag and network
+    // profile belong to the transport and can differ after the next login.
+    const keys=new Set([buildProxyUrl(url,{norange:true,weak:false})]);
+    for(const weak of [false,true]){
+        keys.add(buildProxyUrl(track,{norange:true,weak}));
+        keys.add(buildProxyUrl(track,{weak}));
+    }
+    return [...keys];
+}
 async function webTrackAlreadyCached(trackOrUrl) {
     if (!('caches' in window)) return false;
     const track = normalizeCacheTrack(trackOrUrl);
@@ -2128,14 +2142,7 @@ async function webTrackAlreadyCached(trackOrUrl) {
 
     try {
         const cache = await caches.open('dag-audio-cache');
-        const candidates = [];
-        if (isDagServerMedia(resolved)) candidates.push(resolved);
-        if (shouldProxyMedia(track)) {
-            candidates.push(buildProxyUrl(track, { norange: true }));
-            candidates.push(buildProxyUrl(track));
-            candidates.push(buildProxyUrl(track, { weak: true }));
-        }
-
+        const candidates = offlineWebKeys(track);
         for (const key of candidates) {
             if (!key) continue;
             const entry = await cache.match(key);
@@ -2190,13 +2197,14 @@ async function processWebCacheQueue() {
             try {
                 if (!await webTrackAlreadyCached(job.track)) {
                     const resolved = canonicalTrackUrl(job.track);
-                    const cacheUrl = isDagServerMedia(resolved)
+                    const cacheUrl = offlineWebKeys(job.track)[0];
+                    const downloadUrl = isDagServerMedia(resolved)
                         ? resolved
                         : buildProxyUrl(job.track, { norange: true });
 
                     if (playbackNeedsNetworkPriority()) throw new Error('DAG_PLAYBACK_PRIORITY');
                     webCacheAbortController = new AbortController();
-                    const response = await fetch(cacheUrl, {
+                    const response = await fetch(downloadUrl, {
                         cache: 'no-store',
                         credentials: 'same-origin',
                         signal: webCacheAbortController.signal
@@ -2222,7 +2230,8 @@ async function processWebCacheQueue() {
                     }));
                 }
 
-                if(['manual','completed','playlist'].includes(job.reason))rememberOfflineStoredTrack(job.track);
+                if(job.owner===currentCacheOwner() && (['manual','completed','playlist'].includes(job.reason)||offlinePending().has(job.resolved)))
+                    rememberOfflineStoredTrack(job.track);
                 webCacheQueuedUrls.delete(job.resolved);
                 offlineBatchProgress(job.resolved);
                 if (job.reason === 'paused-current') notifyPausedCacheReady(job.track);
@@ -2307,14 +2316,11 @@ async function getDeviceCachedAudio(trackOrUrl) {
     if ('caches' in window) {
         try {
             const cache = await caches.open('dag-audio-cache');
-            const direct = isDagServerMedia(resolvedUrl) ? resolvedUrl : '';
-            const noRangeProxy = buildProxyUrl(track, { norange: true });
-            const normalProxy = buildProxyUrl(track);
-            const weakProxy = buildProxyUrl(track, { weak: true });
-            const res = (direct ? await cache.match(direct) : null) ||
-                (noRangeProxy ? await cache.match(noRangeProxy) : null) ||
-                (await cache.match(normalProxy)) ||
-                (await cache.match(weakProxy));
+            let res;
+            for(const key of offlineWebKeys(track)){
+                res=await cache.match(key);
+                if(res)break;
+            }
             if (res) {
                 const blob = await res.blob();
                 const expected = Number(res.headers.get('content-length') || 0);
@@ -2433,10 +2439,7 @@ async function deleteDeviceCachedTrack(trackOrUrl, force = false, ownerOnly = fa
     if ('caches' in window) {
         try {
             const cache = await caches.open('dag-audio-cache');
-            await cache.delete(resolved);
-            await cache.delete(buildProxyUrl(track));
-            await cache.delete(buildProxyUrl(track, { weak: true }));
-            await cache.delete(buildProxyUrl(track, { norange: true }));
+            for(const key of new Set([resolved,...offlineWebKeys(track)]))await cache.delete(key);
         } catch (error) {}
     }
     return true;
@@ -2454,6 +2457,7 @@ function offlineKeptUrls(){
 function offlineCacheReason(oldReason, newReason){
     if(newReason==='manual'||oldReason==='manual')return 'manual';
     if(newReason==='completed'||oldReason==='completed')return 'completed';
+    if(newReason==='playlist'||oldReason==='playlist')return 'playlist';
     return oldReason||newReason;
 }
 // Account-synced OFFLINE SELECTIONS, not remote copies of audio files.
@@ -2516,11 +2520,13 @@ function rememberOfflineStoredTrack(track){
     if(!track?.url)return;
     const url=canonicalTrackUrl(track);
     if(!url)return;
+    markOfflinePending(url,false);
     const previous=offlineKeptUrls().filter(item=>item!==url);
     previous.unshift(url);
-    try{localStorage.setItem(offlineKeepKey(),JSON.stringify(previous.slice(0,700)));}
+    try{localStorage.setItem(offlineKeepKey(),JSON.stringify(previous));}
     catch(e){}
     offlineCatalogRemember(track);
+    notifyOfflineReady(track);
 }
 
 function queuePlaylistTrackOnDevice(track) {
@@ -2528,8 +2534,80 @@ function queuePlaylistTrackOnDevice(track) {
     if (IS_NATIVE_APP) enqueueNativeTrackCache(track, 'playlist');
     else enqueueWebTrackCache(track, 'playlist');
 }
-function syncPlaylistOfflineCache() {
-    // Sync only updates playlist metadata. Local user actions queue the audio.
+// Each device owns its downloads. Resume only playlist items added or
+// started here, never a bulk download of another device's entire account.
+function playlistPendingKey(){return 'dag_playlist_pending_v1:'+String(currentUser||'guest').toLowerCase();}
+function offlinePending(){
+    try{return new Set(JSON.parse(localStorage.getItem(playlistPendingKey())||'[]'));}
+    catch(_){return new Set();}
+}
+function markOfflinePending(url,pending){
+    if(!currentUser||!url)return;
+    const items=offlinePending();
+    if(items.has(url)===pending)return;
+    if(pending)items.add(url);else items.delete(url);
+    try{localStorage.setItem(playlistPendingKey(),JSON.stringify([...items]));}catch(_){}
+}
+function syncPlaylistOfflineCache(started=null){
+    if(!currentUser)return;
+    if(started){
+        if(!canSaveTrackOffline(started)||started._playingFromCache)return;
+        const url=canonicalTrackUrl(started);
+        if(!isUrlStillInAnyPlaylist(started)&&!started._pendingSaveSource)return;
+        markOfflinePending(url,true);
+        queuePlaylistTrackOnDevice(started);
+        return;
+    }
+    const pending=offlinePending();
+    if(!pending.size)return;
+    for(const pl of playlists)for(const track of pl.tracks||[]){
+        if(pending.has(canonicalTrackUrl(track)))queuePlaylistTrackOnDevice(track);
+    }
+}
+function notifyOfflineReady(track){
+    if(canonicalTrackUrl(playbackPlaylist[currentIndex])===canonicalTrackUrl(track))
+        updatePlayingHeart();
+    if(currentTab==='offline' && !multiTracks.active &&
+       !playlist.some(t=>canonicalTrackUrl(t)===canonicalTrackUrl(track))){
+        playlist.push(track);
+        renderPlaylist();
+    }
+}
+let downloadsLoading=false;
+window.openDownloadedTracks=async function(){
+    quickMixRequestId++;
+    const owner=currentCacheOwner();
+    currentTab='offline';playlist=[];downloadsLoading=true;
+    const label=document.getElementById('active-tab-name');
+    if(label)label.style.display='none';
+    renderPlaylist();
+    try{
+        const ready=await offlineTrackList();
+        if(currentTab!=='offline'||currentCacheOwner()!==owner)return;
+        const tracks=new Map([...ready,...playlist].map(t=>[canonicalTrackUrl(t),t]));
+        playlist=[...tracks.values()];
+    }catch(_){showNotification('Не удалось проверить сохранённые треки.');}
+    finally{
+        downloadsLoading=false;
+        if(currentTab==='offline'&&currentCacheOwner()===owner)renderPlaylist();
+    }
+};
+function renderDownloadsHeader(){
+    const head=document.createElement('section');head.className='device-library-head';
+    head.innerHTML='<i class="fas fa-circle-down" aria-hidden="true"></i><div><h2>Скачано</h2><p role="status"></p></div>';
+    head.querySelector('p').textContent=downloadsLoading?'Проверяем файлы…':
+        'На этом устройстве · '+playlist.length;
+    const items=playlists.flatMap(pl=>pl.tracks||[]).filter(canSaveTrackOffline);
+    if(currentUser&&items.length&&navigator.onLine!==false){
+        const download=document.createElement('button');download.type='button';
+        download.innerHTML='<i class="fas fa-download" aria-hidden="true"></i> Все плейлисты';
+        download.onclick=()=>showConfirm('Скачать все доступные песни из плейлистов на это устройство? Будет использован интернет-трафик.',()=>startOfflineBatch(items));
+        head.appendChild(download);
+    }
+    const status=document.createElement('small');status.id='showcase-download-progress';
+    status.setAttribute('role','status');head.appendChild(status);
+    listEl.appendChild(head);
+    if(offlineBatch?.pending.size)renderOfflineBatchProgress();
 }
 
 function getOfflineCachedTracks() {
@@ -2577,6 +2655,8 @@ window.removeOfflineSavedTrack=function(index){
             localStorage.setItem(offlineCatalogKey(),JSON.stringify(
                 offlineCatalogRead().filter(item=>canonicalTrackUrl(item)!==url)));
         }catch(e){}
+        markOfflinePending(url,false);
+        if(playing&&canonicalTrackUrl(playing)===url)playing._playingFromCache=false;
         if(playbackTab==='offline'){
             const previous=playbackPlaylist[currentIndex];
             playbackPlaylist=playbackPlaylist.filter(item=>canonicalTrackUrl(item)!==url);
@@ -2592,6 +2672,7 @@ window.removeOfflineSavedTrack=function(index){
             playlist=await offlineTrackList();
             renderPlaylist();
         }
+        updatePlayingHeart();
         showNotification('Песня удалена из офлайна.');
     });
 };
@@ -2688,9 +2769,6 @@ window.downloadTrack = function(index) {
     return saveTrackOffline(playlist[index]);
 };
 function downloadPlayingTrackOffline() {
-    const root=document.querySelector('.main-container');
-    if(!root?.classList.contains('showcase-wave-only') &&
-       !root?.classList.contains('vision-player-expanded'))return false;
     return saveTrackOffline(playbackPlaylist[currentIndex]);
 }
 
@@ -3171,6 +3249,10 @@ async function checkAuth() {
 
     currentUser = null;
     window.DAG_PROFILE_SYNC?.signOut();
+    offlineBatch=null;
+    nativeCacheQueue.length=0;nativeCacheQueuedUrls.clear();
+    webCacheQueue.length=0;webCacheQueuedUrls.clear();
+    webCacheAbortController?.abort();
     localStorage.removeItem(LAST_DEVICE_USER_KEY);
     if (IS_NATIVE_APP) {
         localStorage.removeItem(NATIVE_SESSION_KEY);
@@ -3633,7 +3715,7 @@ function startOfflineBatch(tracks){
         const url=canonicalTrackUrl(track);
         if(!url||seen.has(url))continue;
         seen.add(url);unique.push(track);
-        if(unique.length>=120)break;
+        // The worker limits concurrent jobs, not the size of the library.
     }
     if(!unique.length)return showNotification('В списке нет доступных для загрузки записей.');
     offlineBatch={total:unique.length,finished:0,failed:0,pending:seen,
@@ -3645,6 +3727,7 @@ function startOfflineBatch(tracks){
     const cache=document.getElementById('cache-progress-info');
     if(cache)cache.textContent=label?.textContent||'';
     fillOfflineBatchQueue();
+    renderOfflineBatchProgress();
 }
 function downloadCurrentPlaylistOffline() {
     if(!playlist.length)return showNotification('В этом списке нет треков.');
@@ -3723,6 +3806,10 @@ function clearOfflineAudioCache() {
             try{localStorage.removeItem(offlineKeepKey());}catch(e){}
         }
         offlineBatch=null;
+        try{localStorage.removeItem(playlistPendingKey());localStorage.removeItem(offlineCatalogKey());}catch(_){}
+        if(playbackPlaylist[currentIndex])playbackPlaylist[currentIndex]._playingFromCache=false;
+        updatePlayingHeart();
+        if(currentTab==='offline')await window.openDownloadedTracks();
         await openCacheDashboard();
         const info=document.getElementById('cache-verify-info');
         if(info)info.textContent='Кэш очищен. Плейлисты сохранены.';
@@ -3810,12 +3897,16 @@ function openManagePlaylists() {
     const list = document.getElementById('manage-pl-list'); 
     list.innerHTML = ''; 
     playlists.forEach(pl => {
-        const div = document.createElement('div'); 
+        if(pl.type==='favorites'){
+            if(!pl.tracks?.length)return;
+            pl={...pl,name:'Избранное',icon:'star'};
+        }
+        const div = document.createElement('div');
         div.className = 'pl-manage-item'; 
         const nameWrap = document.createElement('span');
         nameWrap.className = 'pl-manage-name';
         nameWrap.textContent = pl.name || '';
-        if(playlistExcludedFromLikes(pl.id))nameWrap.title='Исключён из «Мне нравится»';
+        if(playlistExcludedFromLikes(pl.id))nameWrap.title='Не участвует в Моей волне';
         const icon=document.createElement('span');
         icon.className='pl-manage-icon';
         const iconImg=document.createElement('i');
@@ -4691,6 +4782,7 @@ mainAudio.addEventListener('playing', function() {
 
     const token = currentPlaybackToken;
     const track = playbackPlaylist[currentIndex];
+    if(track && playbackTab!=='offline')syncPlaylistOfflineCache(track);
     const playingStartedAt = Number(mainAudio.currentTime) || 0;
     setTimeout(function() {
         // Событие playing без продвижения позиции не должно сбрасывать
@@ -4701,8 +4793,7 @@ mainAudio.addEventListener('playing', function() {
         }
     }, 12000);
 
-    // Streaming is allowed immediately. Automatic offline publication
-    // happens only after a verified full-length listen.
+    // Songs outside playlists still require a full listen before auto-saving.
 });
 
 mainAudio.addEventListener('pause', function() {
@@ -4869,6 +4960,11 @@ setInterval(function() {
 }, 5000);
 mainAudio.addEventListener('progress', maybePrecacheNextTrack);
 mainAudio.addEventListener('canplaythrough', maybePrecacheNextTrack);
+mainAudio.addEventListener('progress', function(){
+    if(!isCurrentTrackFullyReady())return;
+    if(IS_NATIVE_APP && nativeCacheQueue.length && !nativeCacheWorkerRunning)scheduleNativeCacheWorker(0);
+    if(!IS_NATIVE_APP && webCacheQueue.length && !webCacheWorkerRunning)scheduleWebCacheWorker(0);
+});
 
 mainAudio.addEventListener('timeupdate', function() {
     recordMediaAdvance();
@@ -4941,7 +5037,7 @@ function offlineCatalogRemember(track){
     const normalized=normalizeCacheTrack(track);
     const previous=offlineCatalogRead().filter(t=>canonicalTrackUrl(t)!==canonicalTrackUrl(normalized));
     previous.unshift({...normalized,lastUsed:Date.now()});
-    try{localStorage.setItem(offlineCatalogKey(),JSON.stringify(previous.slice(0,320)));}catch(e){}
+    try{localStorage.setItem(offlineCatalogKey(),JSON.stringify(previous));}catch(e){}
 }
 function offlineCandidateTracks(){
     const seen=new Set(),results=[];
@@ -4961,16 +5057,26 @@ function offlineCandidateTracks(){
     for(const pl of playlists)for(const t of pl.tracks||[])add(t);
     const state=tasteLoad();
     for(const item of Object.values(state.tracks||{}))if(item?.track)add(item.track);
-    const playing=playbackPlaylist[currentIndex];
-    if(playing)add(playing);
-    return results.slice(0,700);
+    return results;
 }
 let offlineBuildSerial=0;
 async function offlineTrackList(){
     const serial=++offlineBuildSerial,candidates=offlineCandidateTracks(),ready=[];
+    // Listing a large web library should not load every audio file into memory.
+    let webKeys;
+    if(!IS_NATIVE_APP && 'caches' in window){
+        try{
+            const cache=await caches.open('dag-audio-cache');
+            webKeys=new Set((await cache.keys()).map(request=>request.url));
+        }catch(_){}
+    }
     for(const track of candidates){
         if(serial!==offlineBuildSerial)return [];
         if(!isRemoteMediaUrl(track.url)){ready.push(track);continue;}
+        if(webKeys){
+            if(offlineWebKeys(track).some(key=>webKeys.has(new URL(key,location.href).href)))ready.push(track);
+            continue;
+        }
         const cached=await getDeviceCachedAudio(track);
         if(serial!==offlineBuildSerial){
             if(cached?.isBlob)URL.revokeObjectURL(cached.url);
@@ -4980,7 +5086,6 @@ async function offlineTrackList(){
         // getDeviceCachedAudio creates a temporary blob URL for web checks;
         // playTrack obtains a new one only for the actually chosen song.
         if(cached?.isBlob)URL.revokeObjectURL(cached.url);
-        if(ready.length>=400)break;
     }
     return ready;
 }
@@ -5044,7 +5149,7 @@ window.addEventListener('offline', function() {
         if (cached?.inCache) {
             recoverCurrentStream('network-offline');
         } else {
-            // No explicit Offline tab: switch only if a complete file exists.
+            // Switch only if a complete local file exists.
             await startOfflineListening({auto:true,autoplay:true});
         }
     })().catch(error => console.warn('Local failover unavailable:',error));
@@ -5121,6 +5226,8 @@ async function playTrack(index, options = {}) {
     const track = playbackPlaylist[currentIndex];
     track._awaitingNextStart = !!options.fromPlayback && !(Number(options.resumeAt) > 0);
     offlineCatalogRemember(track);
+    const feedback=document.getElementById('wave-station-status');
+    if(feedback)feedback.textContent='';
     if(playbackTab==='mix:wave'&&track?._waveRadio)radioRememberPlayed('wave',track);
     if(playbackTab==='mix:charts')radioRememberPlayed('charts',track);
     if(Object.prototype.hasOwnProperty.call(INSTANT_MIX_ARTISTS,String(playbackTab).replace(/^mix:/,'')))
@@ -5264,6 +5371,7 @@ async function playTrack(index, options = {}) {
             window.DAG_ACTIVE_MEDIA_ARTIST = track.artist;
         }
         mainAudio.src = finalUrl;
+        updatePlayingHeart();
         mainAudio.loop = false;
         mainAudio.preload = 'auto';
         mainAudio.load();
@@ -5544,7 +5652,25 @@ function radioRememberPlayed(kind,track){
 }
 // Wave station is a local preference. It does not alter saved playlists.
 const WAVE_GENRE_STORAGE_KEY='dag_wave_genre_v1';
-const WAVE_GENRES=['all','caucasus','russian','foreign','nasheeds'];
+const WAVE_LOCAL_STATIONS={
+    avar:['Аварские','аварск','аварские песни','на аварском'],
+    dargin:['Даргинские','даргинск','даргинские песни','на даргинском'],
+    kumyk:['Кумыкские','кумыкск','кумыкские песни','на кумыкском'],
+    lezgin:['Лезгинские','лезгинск','лезгинские песни','на лезгинском'],
+    chechen:['Чеченские','чеченск','чеченские песни','на чеченском'],
+    lak:['Лакские','лакск','лакские песни','на лакском']
+};
+const waveYear=new Date().getUTCFullYear();
+const WAVE_ERAS={
+    fresh:['Новинки',waveYear,'новинки '+waveYear,'хиты '+waveYear,'новые песни '+waveYear],
+    era2020:['2020-е',2020,'хиты 2024','хиты 2025','хиты 2020','хиты 2022'],
+    era2010:['2010-е',2010,'хиты 2015','хиты 2010','хиты 2018','хиты 2019'],
+    era2000:['2000-е',2000,'хиты 2000-х','дискотека 2000','хиты 2000х'],
+    era1990:['90-е',1990,'хиты 90-х','дискотека 90-х','хиты 90х'],
+    era1980:['80-е',1980,'хиты 80-х','дискотека 80-х','хиты 80х']
+};
+const WAVE_GENRES=['all','caucasus','russian','foreign','nasheeds',
+    ...Object.keys(WAVE_LOCAL_STATIONS),...Object.keys(WAVE_ERAS)];
 function getWaveGenre(){
     try {
         const saved=localStorage.getItem(WAVE_GENRE_STORAGE_KEY);
@@ -5563,6 +5689,10 @@ function setWaveGenre(genre){
 if(typeof window!=='undefined'){
     window.getWaveGenre=getWaveGenre;
     window.setWaveGenre=setWaveGenre;
+    window.waveStationGroups={
+        regions:Object.entries(WAVE_LOCAL_STATIONS).map(([key,[label]])=>[key,label]),
+        years:Object.entries(WAVE_ERAS).map(([key,[label]])=>[key,label])
+    };
 }
 const WAVE_CURSOR_PREFIX='dag_wave_cursor_v4_four_priority:';
 let waveSearchCursor=0,waveSearchOwner='';
@@ -5618,6 +5748,8 @@ const WAVE_THEME_RULES=[
         queries:['лезгинские песни','лезгинская музыка','лезгинские новинки']},
     {id:'dargin',match:/даргин|dargin/i,
         queries:['даргинские песни','даргинская музыка','даргинские новинки']},
+    {id:'lak',match:/лакск|lak songs/i,
+        queries:['лакские песни','лакская музыка','лакские новинки']},
     {id:'kumyk',match:/кумык|kumyk/i,
         queries:['кумыкские песни','кумыкская музыка','кумыкские новинки']},
     {id:'chechen',match:/чечен|chechen/i,
@@ -5655,6 +5787,13 @@ function waveThemeDirections(library=waveLibrarySeeds()){
     return [...chosen.values()].filter(Boolean);
 }
 function waveSearchDirections(library=waveLibrarySeeds()){
+    const station=getWaveGenre();
+    const local=WAVE_LOCAL_STATIONS[station],era=WAVE_ERAS[station];
+    if(local||era){
+        const terms=(local||era).slice(2);
+        if(local)terms.push(local[0].toLowerCase()+' хиты',local[0].toLowerCase()+' новинки');
+        return terms.map(query=>({query,fallback:query,kind:'theme',theme:station,page:1}));
+    }
     // Моя волна: Russian, Caucasus, international hits and vocal nasheeds.
     // The year in a search query is a discovery hint, NOT a verified
     // release date. Never fabricate a date for an undated provider track.
@@ -5799,6 +5938,22 @@ function waveIsNasheedTrack(track){
 // Genres from provider metadata and known performers are checked when a user
 // explicitly locks Wave to one category. Search queries alone are not proof.
 function waveGenreMatchesTrack(track,selected,direction){
+    const local=WAVE_LOCAL_STATIONS[selected],era=WAVE_ERAS[selected];
+    if(local||era){
+        const text=[track?.title,track?.artist,track?.genre].filter(Boolean).join(' ').toLowerCase();
+        if(local)return text.includes(local[1]);
+        // A release date wins over a title or a compilation tag. Never
+        // write a guessed year into the track's metadata.
+        const released=quickMixReleaseTimestamp(track);
+        const first=era[1],last=selected==='fresh'?first:Math.min(waveYear,first+9);
+        if(released){
+            const year=new Date(released).getUTCFullYear();
+            return year>=first&&year<=last;
+        }
+        const years=text.match(/(?:19|20)[0-9]{2}/g)||[];
+        if(years.some(y=>Number(y)>=first&&Number(y)<=last))return true;
+        return first<2000 && new RegExp('(?:^|[^0-9])'+String(first).slice(-2)+'[- ]?[хxеe]').test(text);
+    }
     if(selected==='nasheeds'||direction?.theme==='nasheeds')
         return waveIsNasheedTrack(track);
     if(selected==='all')return true;
@@ -5899,7 +6054,8 @@ async function findWaveNextTrack(){
             }
             // Preserve older tracks as a fallback after verified current-year
             // releases. Search words never prove a release year.
-            return items.filter(t=>waveGenreMatchesTrack(t,selectedGenre,direction))
+            return items.filter(t=>waveGenreMatchesTrack(t,selectedGenre,direction) &&
+                !/для загрузки воспользуйтесь|для скачивания перейдите/i.test(t.title||''))
                 .map(t=>({...t,_waveQueryKind:direction.kind,
                     _waveQueryTheme:direction.theme}));
         }catch(error){
@@ -5987,6 +6143,13 @@ async function findWaveNextTrack(){
     const picked=shortlist[0]?.track;
     if(!picked)return null;
     const {_waveQueryKind,_waveQueryTheme,...song}=picked;
+    // Some search providers include the artist twice and wrap the
+    // separator in HTML layout whitespace. Keep the actual song title.
+    song.artist=String(song.artist||'').replace(/\s+/g,' ').trim();
+    song.title=String(song.title||'').replace(/\s+/g,' ').trim();
+    const prefix=song.artist+' — ';
+    if(song.artist&&song.title.startsWith(prefix)&&song.title.length>prefix.length)
+        song.title=song.title.slice(prefix.length);
     return {...song,_smartRadio:true,_waveRadio:true,_waveGenre:selectedGenre};
 }
 
@@ -7936,6 +8099,8 @@ function quickMixSourcesCaption(state) {
     return checked?(' · серверов ответили: '+found+'/'+checked):'';
 }
 function setQuickMixStatus(message) {
+    const feedback=document.getElementById('wave-station-status');
+    if(feedback&&currentTab==='mix:wave')feedback.textContent=message||'';
     const el=document.getElementById('quick-mix-status');
     if(el){el.textContent=message;el.hidden=!message;}
     const list=document.getElementById('playlist-container');
@@ -8115,7 +8280,8 @@ async function startQuickMix(key) {
         const stationLabel={all:'Русские · Кавказские · Зарубежные · Нашиды',
             caucasus:'Кавказские',russian:'Русские',foreign:'Зарубежные',
             nasheeds:'Нашиды'}[selected];
-        setQuickMixStatus(stationLabel+' · хиты 2026 первыми · подключаем звук…');
+        const label=stationLabel||WAVE_LOCAL_STATIONS[selected]?.[0]||WAVE_ERAS[selected]?.[0]||'Моя волна';
+        setQuickMixStatus(label+' · подключаем звук…');
         const warm=waveWarmState?.owner===tasteOwnerKey()+'|'+getWaveGenre()?waveWarmState:null;
         let first=warm?.candidate||null;
         if(!first&&warm?.promise)first=await Promise.race([
@@ -8439,7 +8605,7 @@ function switchTab(id) {
     } else {
         const pl = playlists.find(p => String(p.id) === String(id)); 
         if(pl) { 
-            if(label) { label.innerText = pl.name.toUpperCase(); label.style.display = 'block'; } 
+            if(label) { label.innerText = (pl.type==='favorites'?'Избранное':pl.name).toUpperCase(); label.style.display = 'block'; }
             if(searchContainer) searchContainer.style.display =
                 searchContainer.parentElement?.classList.contains('right-col-header')?'block':'none'; 
             if(plSelectBtn) plSelectBtn.classList.add('active'); 
@@ -8504,7 +8670,7 @@ let multiFavoriteBusy=false;
 // retain their own entries and the currently playing song is uninterrupted.
 window.removeFavoriteTracksBulk=function(tracks,completed){
     if(multiFavoriteBusy)return showNotification('Дождитесь завершения удаления.');
-    if(!currentUser)return showNotification('Войдите в аккаунт для изменения «Мне нравится».');
+    if(!currentUser)return showNotification('Войдите в аккаунт для изменения «Избранное».');
     const selected=[],seen=new Set();
     for(const track of tracks||[]){
         if(!track?.url||!track.title||!track.artist||!isFavoriteTrack(track))continue;
@@ -8513,7 +8679,7 @@ window.removeFavoriteTracksBulk=function(tracks,completed){
         seen.add(identity);selected.push(track);
     }
     if(!selected.length)return showNotification('Нет выбранных любимых песен.');
-    showConfirm('Убрать из «Мне нравится» '+selected.length+
+    showConfirm('Убрать из «Избранное» '+selected.length+
         ' песен? В остальных плейлистах они сохранятся.',()=>{
         if(multiFavoriteBusy)return;
         multiFavoriteBusy=true;
@@ -8544,7 +8710,7 @@ window.removeFavoriteTracksBulk=function(tracks,completed){
             }finally{
                 multiFavoriteBusy=false;
                 if(typeof completed==='function')completed({removed,failed});
-                showNotification('Убрано из «Мне нравится»: '+removed+
+                showNotification('Убрано из «Избранное»: '+removed+
                     (failed?' · ошибок: '+failed:''));
             }
         })();
@@ -8609,6 +8775,10 @@ async function multiTrackDeleteOffline(tracks){
                 updateState(false);
             }
         }
+        for(const url of deleted)markOfflinePending(url,false);
+        const playing=playbackPlaylist[currentIndex];
+        if(playing&&deleted.has(canonicalTrackUrl(playing)))playing._playingFromCache=false;
+        updatePlayingHeart();
         if(currentTab==='offline')playlist=await offlineTrackList();
     }
     return {removed,failed};
@@ -8721,6 +8891,7 @@ function renderPlaylistOfflineFooter(){
 }
 function renderPlaylist() { 
     listEl.innerHTML = '';
+    if(currentTab==='offline')renderDownloadsHeader();
     const multiCtx=multiTrackContext();
     if(!multiCtx||multiTracks.tab!==multiCtx.tab){
         multiTracks.tab=multiCtx?.tab||'';
@@ -8740,6 +8911,11 @@ function renderPlaylist() {
     let activeThemeImg = colorThemes[currentThemeName] ? colorThemes[currentThemeName].img : 'images/cover.png';
 
     if (playlist.length === 0) {
+        if(currentTab==='offline'){
+            const empty=document.createElement('p');empty.className='device-library-empty';
+            empty.textContent=downloadsLoading?'':'Здесь появятся скачанные песни. Нажмите «Скачать» или включите трек из плейлиста с интернетом.';
+            listEl.appendChild(empty);return;
+        }
         let msg = "Нет треков";
         if (currentTab === 'search') msg = "Используйте поиск";
         
@@ -8779,22 +8955,12 @@ function renderPlaylist() {
                 onclick="event.stopPropagation(); window.downloadTrack(${i})"><i class="fas fa-download" aria-hidden="true"></i></button>`
             : '';
 
-        // Heart is a reversible "Мне нравится" toggle, not a save modal.
-        const isLiked = isFavoriteTrack(t);
-        const busy = favoriteToggleInFlight.has(tasteTrackId(t)||canonicalTrackUrl(t));
-        const heartBtn = `<button type="button" class="btn-list-action favorite-heart ${isLiked?'fas fa-heart liked':'far fa-heart'}"
-            title="${isLiked?'Убрать из «Мне нравится»':'Добавить в «Мне нравится»'}"
-            aria-label="${isLiked?'Убрать из «Мне нравится»':'Добавить в «Мне нравится»'}"
-            aria-pressed="${isLiked?'true':'false'}" ${busy?'disabled':''}
-            onclick="event.stopPropagation(); toggleFavoriteTrack(${i})"></button>`;
         const isSavedPlaylist = playlists.some(pl=>String(pl.id)===String(currentTab));
         const activeSavedPlaylist = isSavedPlaylist
             ? playlists.find(pl=>String(pl.id)===String(currentTab)) : null;
         const addBtn = `<button type="button" class="btn-list-action track-action-save"
             title="Добавить в плейлист" aria-label="Добавить трек в плейлист"
             onclick="event.stopPropagation(); openSaveModal(${i})"><i class="fas fa-plus" aria-hidden="true"></i></button>`;
-        // Favorites are managed by the heart, not a second destructive trash
-        // action; in regular playlists leave the existing delete control.
         const removeBtn = activeSavedPlaylist && activeSavedPlaylist.type!=='favorites' && t.id
             ? `<button type="button" class="btn-list-action track-action-remove del"
                 title="Удалить из этого плейлиста" aria-label="Удалить трек из плейлиста"
@@ -8805,7 +8971,7 @@ function renderPlaylist() {
                 title="Удалить из офлайна" aria-label="Удалить скачанную песню"
                 onclick="event.stopPropagation(); window.removeOfflineSavedTrack(${i})"><i class="fas fa-trash" aria-hidden="true"></i></button>`
             : '';
-        const actionBtn = `${heartBtn}${addBtn}${downloadBtn}${removeBtn}${offlineRemoveBtn}`;
+        const actionBtn = `${downloadBtn}${addBtn}${removeBtn}${offlineRemoveBtn}`;
 
         div.innerHTML = '';
 
@@ -8952,14 +9118,15 @@ function openPlaylistSelect(isSaving = false){
         empty.textContent='Плейлистов пока нет. Создайте первый ниже.';
         list.appendChild(empty);
     }
-    playlists.filter(pl=>pl?.id).forEach(pl=>{
+    playlists.filter(pl=>pl?.id&&(pl.type!=='favorites'||pl.tracks?.length)).forEach(pl=>{
+        if(pl.type==='favorites')pl={...pl,name:'Избранное'};
         const btn=document.createElement('button');btn.type='button';
         btn.className='playlist-select-btn';
         const already=!!(isSaving&&(pl.tracks||[]).some(t=>favoriteTrackMatches(t,track)));
         btn.setAttribute('aria-label',(isSaving?'Добавить песню в ':'Открыть ')+(pl.name||'плейлист'));
         if(String(pl.id)===String(currentTab)){btn.classList.add('is-selected');btn.setAttribute('aria-current','true');}
         const glyph=document.createElement('span');glyph.className='playlist-select-glyph';
-        const icon=document.createElement('i');icon.className='fas fa-'+(pl.type==='favorites'?'heart':'music');
+        const icon=document.createElement('i');icon.className='fas fa-'+(pl.type==='favorites'?'star':'music');
         glyph.appendChild(icon);
         const copy=document.createElement('span');copy.className='playlist-select-copy';
         const name=document.createElement('strong');name.textContent=pl.name||'Плейлист';
@@ -8991,21 +9158,28 @@ function openPlaylistSelect(isSaving = false){
 }
 
 function updatePlayingHeart() {
-    const button=document.getElementById('now-playing-heart');
-    if(!button)return;
+    const button=document.getElementById('wave-download-btn');
     const track=playbackPlaylist[currentIndex];
-    const identity=track ? (tasteTrackId(track)||canonicalTrackUrl(track)) : '';
-    const liked=isFavoriteTrack(track);
-    button.disabled=!track?.url || favoriteToggleInFlight.has(identity);
-    button.classList.toggle('is-liked',liked);
-    // Keep the premium fullscreen label after favorite toggles; previously
-    // innerHTML replaced the entire button and erased the caption.
-    button.innerHTML=(liked?'<i class="fas fa-heart" aria-hidden="true"></i>':
-        '<i class="far fa-heart" aria-hidden="true"></i>')+
-        '<span class="np-like-label">'+(liked?'В избранном':'Нравится трек')+'</span>';
-    button.setAttribute('aria-pressed',liked?'true':'false');
-    button.setAttribute('aria-label',liked?'Убрать текущую песню из «Мне нравится»':'Добавить текущую песню в «Мне нравится»');
-    button.title=liked?'Убрать из «Мне нравится»':'Добавить в «Мне нравится»';
+    if(button){
+        const allowed=!!track && canSaveTrackOffline(track);
+        const render=saved=>{
+            button.disabled=!allowed || saved;
+            button.classList.toggle('stored',saved);
+            button.innerHTML='<i class="fas fa-'+(saved?'circle-check':'download')+'" aria-hidden="true"></i>';
+            button.title=saved?'Сохранено на устройстве':'Скачать для офлайна';
+            button.setAttribute('aria-label',button.title);
+        };
+        const check={};
+        button.offlineCheck=check;
+        const cached=!!(allowed&&track._playingFromCache);
+        render(cached);
+        if(allowed&&!cached&&offlineKeptUrls().includes(canonicalTrackUrl(track))){
+            const verify=IS_NATIVE_APP?getNativeCachedAudio(track):webTrackAlreadyCached(track);
+            verify.then(found=>{
+                if(button.offlineCheck===check&&playbackPlaylist[currentIndex]===track)render(!!found);
+            }).catch(()=>{});
+        }
+    }
     const waveSave=document.getElementById('wave-add-playlist-btn');
     if(waveSave){
         const root=document.querySelector('.main-container');
@@ -9014,12 +9188,6 @@ function updatePlayingHeart() {
              root?.classList.contains('vision-player-expanded')));
         waveSave.hidden=!enabled;
         waveSave.disabled=!enabled;
-        const waveDownload=document.getElementById('wave-download-btn');
-        if(waveDownload){
-            const downloadable=enabled && canSaveTrackOffline(track);
-            waveDownload.hidden=!downloadable;
-            waveDownload.disabled=!downloadable;
-        }
     }
 }
 
@@ -9092,7 +9260,7 @@ async function setTrackFavorite(track,forceLiked){
         saveOfflinePlaylistsSnapshot(playlists);
         refreshFavoriteControls();
         window.dispatchEvent(new CustomEvent('dag-library-changed'));
-        showNotification(liked?'Добавлено в «Мне нравится»':'Убрано из «Мне нравится»');
+        showNotification(liked?'Добавлено в «Избранное»':'Убрано из «Избранное»');
         // Refresh with authoritative server IDs without delaying the heart.
         loadUserData(true).catch(err=>console.warn('Favorites sync deferred:',err));
     } catch(error) {
@@ -9143,6 +9311,7 @@ async function addToPlaylist(plId){
         }
         const response=await api('add_track',{playlist_id:plId,track:saveTrackPayload(track)});
         if(!response?.success)throw new Error(response?.error||'Не удалось добавить трек.');
+        markOfflinePending(canonicalTrackUrl(track),true);
         queuePlaylistTrackOnDevice(track);
         closeModal('save-modal');
         const synced=await loadUserData(true);
@@ -9166,6 +9335,7 @@ async function createPlaylistWithTrack(rawName){
             throw new Error(added?.error||'Плейлист создан, но песня не добавлена.');
         }
         closeModal('save-modal');
+        markOfflinePending(canonicalTrackUrl(track),true);
         queuePlaylistTrackOnDevice(track);
         const synced=await loadUserData(true);
         showNotification(synced?'Новый плейлист создан, песня добавлена':

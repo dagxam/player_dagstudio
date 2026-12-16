@@ -128,7 +128,7 @@ try {
               getComputedStyle(home).display!=='none';})(),
         cover:list&&getComputedStyle(list).display!=='none'&&list.querySelectorAll('.showcase-curation-card').length>=4,
         brand:!!nav.querySelector('.showcase-brand'),
-        allActions:['search','wave','playlists','likes','collections','settings'].every(k=>
+        allActions:['search','wave','playlists','downloads','collections','settings'].every(k=>
              !!document.getElementById('showcase-'+k)),
         activeWave:!!nav.querySelector('[data-showcase="wave"].active'),
         playButton:wide?(play.width>=54&&play.height>=54):
@@ -286,7 +286,7 @@ try {
     const root=document.querySelector('.main-container'),title=document.getElementById('track-title'),
       artist=document.getElementById('track-artist'),vinyl=document.getElementById('vinyl-view'),
       landscape=document.querySelector('.showcase-sunset-art'),intro=document.querySelector('.showcase-hero-copy'),
-      wave=document.getElementById('vinyl-wave-play'),heart=document.getElementById('now-playing-heart');
+      wave=document.getElementById('vinyl-wave-play'),heart=document.getElementById('wave-download-btn');
     const saved={tracks:playbackPlaylist,index:currentIndex,title:title.textContent,
       artist:artist.textContent,theme:localStorage.getItem('dag_theme')||'brown'};
     const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -618,7 +618,7 @@ try {
         centerAligned:Math.abs(v.left+v.width/2-desiredCenter)<Math.max(22,innerWidth*.055),
         noScroll:document.documentElement.scrollWidth<=innerWidth+2&&
           document.documentElement.scrollHeight<=innerHeight+2,
-        noOfflineTab:!sidebar.querySelector('#showcase-offline')};
+        downloads:!!sidebar.querySelector('#showcase-downloads')};
       root.classList.remove('showcase-wave-only');
       return result;
     });
@@ -734,33 +734,30 @@ try {
   if(Object.values(waveChartsNav).some(x=>!x))
     throw new Error('Wave/Charts/one-column UX regression '+JSON.stringify(waveChartsNav));
 
-  const likes=await page.evaluate(()=>{
-    const existing=playlists.slice(),audio=document.getElementById('main-audio');
+  const downloads=await page.evaluate(async()=>{
+    const audio=document.getElementById('main-audio'),list=offlineTrackList;
     const play=audio.play;let started=0;
     try{
-      playlists=[{id:'ui-test',type:'favorites',name:'Мне нравится',tracks:[
-        {title:'Моя песня',artist:'DAGSTUDIO',url:'https://example.invalid/fav.mp3'}]}];
+      offlineTrackList=async()=>[{title:'Моя песня',artist:'DAGSTUDIO',url:'https://example.invalid/saved.mp3'}];
       audio.play=()=>{started++;return Promise.resolve();};
-      document.getElementById('studio-header-likes').click();
-      const active=document.getElementById('studio-library').classList.contains('active');
-      const rowCount=document.querySelectorAll('.studio-like-row').length;
-      const pressed=document.getElementById('studio-header-likes').getAttribute('aria-pressed');
+      document.getElementById('showcase-downloads').click();
+      await new Promise(resolve=>setTimeout(resolve,30));
+      const active=currentTab==='offline'&&!!document.querySelector('.device-library-head');
+      const rowCount=document.querySelectorAll('#playlist-container .track-row').length;
+      const noHeart=!document.querySelector('.favorite-heart,#now-playing-heart,#showcase-likes');
       const queueDialog=document.getElementById('queue-modal');
       const smart=!queueDialog.querySelector('.smart-playback-dialog') &&
         !queueDialog.querySelector('#smart-radio-queue-btn') &&
         !!queueDialog.querySelector('#queue-list') &&
         !!document.getElementById('queue-menu-btn') &&
         document.getElementById('smart-shuffle-btn')?.getAttribute('onclick')==='toggleShuffle()';
-      document.querySelector('.studio-library-close').click();
-      return {active,rowCount,pressed,started,smart,
-        closed:!document.getElementById('studio-library').classList.contains('active'),
-        waveAction:typeof window.openStudioWave==='function'};
-    }finally{playlists=existing;audio.play=play;}
+      return {active,rowCount,noHeart,started,smart,waveAction:typeof window.openStudioWave==='function'};
+    }finally{offlineTrackList=list;audio.play=play;document.getElementById('showcase-search').click();}
   });
-  console.log('STUDIO_LIKES_SIMPLE_QUEUE',JSON.stringify(likes));
-  if(!likes.active||likes.rowCount!==1||likes.pressed!=='true'||likes.started!==0||
-      !likes.smart||!likes.closed||!likes.waveAction)
-    throw new Error('Studio likes or simple queue regression '+JSON.stringify(likes));
+  console.log('STUDIO_DOWNLOADS_SIMPLE_QUEUE',JSON.stringify(downloads));
+  if(!downloads.active||downloads.rowCount!==1||!downloads.noHeart||downloads.started!==0||
+      !downloads.smart||!downloads.waveAction)
+    throw new Error('Studio downloads or simple queue regression '+JSON.stringify(downloads));
 
   const tasteAndLibrary=await page.evaluate(()=>{
     const original=playlists.slice(),who=currentUser;
@@ -806,7 +803,7 @@ try {
         headerHidden:getComputedStyle(document.querySelector('.header-overlay')).display==='none',
         originalControlsRetained:!!document.querySelector('#btn-pl-select')&&
            !!document.querySelector('#studio-header-wave')&&
-           !document.querySelector('[data-showcase="offline"]')&&
+           !!document.querySelector('[data-showcase="downloads"]')&&
            !!document.querySelector('.header-eq-btn'),
         logoPlay:document.getElementById('vinyl-wave-play').getAttribute('onclick')==='openStudioWave()',
         noOverflow:document.documentElement.scrollWidth<=innerWidth+3};
@@ -861,7 +858,7 @@ try {
   const cachedSwitch=await page.evaluate(async()=>{
     const original={view:playlist,list:playbackPlaylist,index:currentIndex,tab:currentTab,
        playing:playbackWanted,playbackTab,isShuffle};
-    const lookup=getDeviceCachedAudio,play=playTrack;
+    const cache=await caches.open('dag-audio-cache'),play=playTrack;
     const originalPlaylists=playlists;
     const a={title:'Кэш 1',artist:'Тест',url:'https://example.invalid/cached-a.mp3'};
     const b={title:'Нет в памяти',artist:'Тест',url:'https://example.invalid/uncached.mp3'};
@@ -871,8 +868,8 @@ try {
       playlists=[{id:67890,name:'Cached test',tracks:[a,b,c]}];
       playlist=[a,b,c];playbackPlaylist=[];currentIndex=-1;
       currentTab='search';playbackTab='search';playbackWanted=false;isShuffle=false;
-      getDeviceCachedAudio=async track=>({url:track.url,isBlob:false,
-          inCache:track.url===a.url||track.url===c.url});
+      for(const track of [a,c])await cache.put(offlineWebKeys(track)[0],
+          new Response(new Uint8Array(8192),{headers:{'Content-Type':'audio/mpeg'}}));
       playTrack=async(i,options={})=>{
         actions.push({i,fromPlayback:!!options.fromPlayback});
         if(!options.fromPlayback){playbackPlaylist=[...playlist];playbackTab=currentTab;}
@@ -890,7 +887,8 @@ try {
         initialStarted:actions.length>=1&&actions[0].i===0,
         nextWorks:actions.length===2&&actions[1].i===1&&actions[1].fromPlayback};
     }finally{
-      getDeviceCachedAudio=lookup;playTrack=play;
+      for(const track of [a,c])await cache.delete(offlineWebKeys(track)[0]);
+      playTrack=play;
       playlists=originalPlaylists;playlist=original.view;playbackPlaylist=original.list;
       currentIndex=original.index;currentTab=original.tab;playbackTab=original.playbackTab;
       playbackWanted=original.playing;isShuffle=original.isShuffle;renderPlaylist();
@@ -1158,7 +1156,7 @@ try {
   console.log('OFFLINE_EQ_CONTROLS',JSON.stringify(offlineControls));
   if(Object.values(offlineControls).some(v=>!v))throw new Error('Offline controls/Car EQ missing');
   const uiChanges=await page.evaluate(()=>({
-    heart:!!document.getElementById('now-playing-heart'),
+    heart:!!document.getElementById('wave-download-btn'),
     saving:typeof savePlayingTrack==='function',
     mixes:typeof startQuickMix==='function',
     number:document.querySelectorAll('.quick-mix-btn').length,

@@ -111,3 +111,19 @@ assert.match(waveBackground,/@media\(max-width:768px\)/,
 console.log('WAVE_TRANSPARENT_FULL_WIDTH_BACKDROP_AND_RADIO_SELECTION_OK');
 
 console.log('WAVE_2026_FOUR_GENRES_NASHEED_METADATA_FILTER_AND_STATION_PERSISTENCE_OK');
+
+ctx.quickMixReleaseTimestamp=t=>t.release_date?Date.parse(t.release_date):0;
+for(const [key,label] of ctx.window.waveStationGroups.regions){
+ assert.equal(ctx.setWaveGenre(key),true);
+ assert.ok(ctx.waveSearchDirections([]).every(d=>d.theme===key));
+ assert.ok(ctx.waveGenreMatchesTrack({title:label+' песни'},key,{}));
+ assert.equal(ctx.waveGenreMatchesTrack({title:'Чужая музыка'},key,{}),false);
+}
+assert.equal(ctx.window.waveStationGroups.regions.length,6);
+for(const [key] of ctx.window.waveStationGroups.years){
+ assert.equal(ctx.setWaveGenre(key),true);
+ const year=key==='fresh'?new Date().getUTCFullYear():Number(key.slice(3));
+ assert.ok(ctx.waveGenreMatchesTrack({release_date:year+'-05-01'},key,{}));
+ assert.equal(ctx.waveGenreMatchesTrack({title:'Хиты '+year,release_date:'1974-01-01'},key,{}),false);
+}
+assert.ok(ctx.waveGenreMatchesTrack({title:'Дискотека 90-х'},'era1990',{}));

@@ -104,7 +104,7 @@ const sidebarEntries=[...shell.matchAll(/^add\('([^']+)','([^']+)'/gm)]
   .map(([,key,label])=>[key,label]);
 assert.deepEqual(sidebarEntries,[
   ['search','Поиск'],['wave','Моя волна'],['playlists','Плейлисты'],
-  ['likes','Мне нравится'],
+  ['downloads','Скачано'],
   ['collections','Подборки'],['settings','Настройки']
 ], 'Sidebar must contain exactly six sections in the requested order');
 assert.doesNotMatch(shell,/const sidebarBottom=/,
