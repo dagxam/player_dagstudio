@@ -2040,7 +2040,7 @@
 .vision-ui>.right-col .vision-topbar #search-container-box.vision-unified-search{
   max-width:720px!important;min-width:0!important;height:49px!important;min-height:49px!important;
   border:1px solid rgba(228,201,239,.24)!important;border-radius:17px!important;
-  background:linear-gradient(108deg,#242031fa,#161625fa)!important;
+  background:linear-gradient(108deg,rgba(var(--theme-rgb),.19),transparent),#161625!important;
   box-shadow:inset 0 1px #ffffff0c,0 7px 18px #0000002b!important;
   transition:border-color .2s ease,box-shadow .2s ease,background .2s ease!important
 }
@@ -2048,7 +2048,7 @@
   border-color:rgba(236,204,247,.42)!important
 }
 .vision-ui>.right-col .vision-topbar #search-container-box.vision-unified-search:focus-within{
-  background:linear-gradient(108deg,#292234,#1b192a)!important;
+  background:linear-gradient(108deg,rgba(var(--theme-rgb),.29),transparent),#1b192a!important;
   border-color:var(--theme-bright,#eeb68a)!important;
   box-shadow:0 0 0 3px rgba(var(--theme-rgb,192,108,66),.12),0 8px 25px #0004!important
 }
@@ -3385,109 +3385,143 @@
  }
 }
 
-/* 2408 — WIDE PLAYLISTS ON ALL ANDROID WEBVIEWS.
-   Previous design was hidden behind (pointer:coarse); many car head units
-   advertise a mouse/fine pointer despite having a touchscreen. This version
-   is unconditional, and never changes playback or playlist persistence. */
-.vision-ui .showcase-playlist-library .showcase-playlist-grid{
- display:grid!important;
- grid-template-columns:minmax(0,1fr)!important;
- gap:14px!important;
- padding:2px 0 32px!important;
- width:100%!important;
- max-width:none!important;
+/* Compact playlist library. Layout follows the available pane width, including
+   car WebViews which expose a mouse pointer alongside their touchscreen. */
+.vision-ui .showcase-playlist-library .showcase-section-head{
+ min-height:48px!important;padding:0!important;margin:10px 0 15px!important;
+ border:0;
 }
-.vision-ui .showcase-playlist-library .showcase-playlist-card{
- width:100%!important;min-width:0!important;min-height:0!important;
- display:flex!important;flex-direction:column!important;
- border-radius:19px!important;overflow:hidden!important;
- border:1px solid rgba(var(--theme-rgb,183,115,128),.43)!important;
- box-shadow:0 10px 25px #0004!important;
+.vision-ui .showcase-playlist-library .showcase-gallery-back{
+ width:48px;height:48px;flex-basis:48px;color:var(--playlist-accent)!important;
 }
-.vision-ui .showcase-playlist-library .showcase-playlist-open{
- display:flex!important;flex-direction:row!important;align-items:stretch!important;
- min-height:140px!important;min-width:0!important;width:100%!important;
- flex:1 1 auto!important;
- padding:0!important;text-align:left!important;
+.vision-ui .showcase-playlist-library .showcase-section-head h2{
+ font-size:clamp(1.3rem,2.2vw,1.75rem)!important;margin:0!important;letter-spacing:-.035em!important;
 }
-.vision-ui .showcase-playlist-library .showcase-playlist-cover{
- display:grid!important;place-items:center!important;
- position:relative!important;
- flex:0 0 32%!important;width:32%!important;
- min-width:114px!important;max-width:190px!important;
- min-height:140px!important;height:auto!important;
- aspect-ratio:auto!important;align-self:stretch!important;
+.vision-ui .showcase-playlist-library .showcase-playlist-stats,
+.vision-ui .showcase-playlist-library .showcase-playlist-stats p{
+ margin:0!important;padding:0!important;min-height:0!important;border:0;background:none;
+ color:var(--playlist-mist)!important;font-size:.81rem!important;font-weight:500!important;line-height:1.5;
 }
-.vision-ui .showcase-playlist-library .showcase-playlist-fallback i{
- width:62px!important;height:62px!important;
- border-radius:18px!important;
-}
-.vision-ui .showcase-playlist-library .showcase-playlist-hover{
- right:12px!important;bottom:12px!important;
- width:50px!important;height:50px!important;
-}
-.vision-ui .showcase-playlist-library .showcase-playlist-cover-label{
- top:9px!important;left:9px!important;
- font-size:.5rem!important;
- max-width:calc(100% - 18px)!important;
- letter-spacing:.02em!important;
-}
-.vision-ui .showcase-playlist-library .showcase-playlist-info{
- display:flex!important;flex-direction:column!important;
- flex:1 1 auto!important;gap:8px!important;
- justify-content:center!important;min-width:0!important;
- min-height:140px!important;padding:14px 20px!important;
-}
-.vision-ui .showcase-playlist-library .showcase-playlist-name{
- display:-webkit-box!important;-webkit-box-orient:vertical!important;
- -webkit-line-clamp:2!important;
- white-space:normal!important;
- color:var(--theme-bright-text,#fff)!important;
- font-size:1.04rem!important;font-weight:800!important;
- line-height:1.36!important;
-}
-.vision-ui .showcase-playlist-library .showcase-playlist-count{
- font-size:.83rem!important;color:var(--theme-muted,#bcb8c6)!important;
-}
-.vision-ui .showcase-playlist-library .showcase-playlist-open-hint{
- display:flex!important;align-items:center!important;
- gap:9px!important;justify-content:space-between!important;
- padding:8px 0 0!important;font-size:.84rem!important;
- color:var(--theme-bright,#e3ba92)!important;
-}
-.vision-ui .showcase-playlist-library .showcase-playlist-edit{
- position:static!important;
- display:flex!important;align-items:center!important;justify-content:center!important;
- gap:13px!important;
- width:100%!important;min-height:66px!important;height:66px!important;
- padding:12px 20px!important;margin:0!important;
- border:0!important;
- border-top:1px solid rgba(var(--theme-rgb,183,115,128),.4)!important;
- border-radius:0!important;
- color:var(--theme-bright-text,#fff)!important;
- background:rgba(var(--theme-rgb,183,115,128),.11)!important;
- font-size:.92rem!important;font-weight:800!important;
- touch-action:manipulation;
-}
-.vision-ui .showcase-playlist-library .showcase-playlist-edit i{
- color:var(--theme-bright,#e3ba92)!important;font-size:1.08rem!important;
+.vision-ui .showcase-playlist-library .showcase-playlist-toolbar{
+ display:flex!important;flex-wrap:nowrap!important;gap:10px!important;margin-bottom:12px!important;
 }
 .vision-ui .showcase-playlist-library .showcase-playlist-toolbar .showcase-center-action{
- min-height:61px!important;
- font-size:.91rem!important;
- padding:13px 21px!important;
+ flex:1 1 0!important;min-width:0!important;min-height:48px!important;justify-content:center;
+ border-radius:14px!important;padding:8px 6px!important;font-size:.87rem!important;
+ gap:8px!important;line-height:1.25!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-create{
+ background:var(--playlist-accent)!important;color:#16121c!important;box-shadow:none!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-create:only-child{
+ flex:0 1 210px!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-filter{
+ height:46px;width:100%;margin-bottom:14px;border:1px solid #ffffff20;background:#0e0e1780;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-grid{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,286px),1fr))!important;
+ gap:10px!important;padding:0 0 calc(28px + env(safe-area-inset-bottom,0px))!important;
+ width:100%!important;max-width:none!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-card{
+ display:flex!important;flex-direction:row!important;align-items:center;
+ min-width:0!important;width:100%!important;height:auto!important;min-height:0!important;
+ border:1px solid #ffffff18!important;border-radius:18px!important;
+ background:linear-gradient(112deg,rgba(var(--theme-rgb),.1),transparent 82%),#181820!important;
+ box-shadow:0 3px 8px #0002!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-card[hidden]{display:none!important}
+.vision-ui .showcase-playlist-library .showcase-playlist-card:focus-within{
+ border-color:var(--playlist-accent)!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-open{
+ display:flex!important;flex-direction:row!important;align-items:center!important;
+ flex:1 1 0!important;align-self:stretch;width:auto!important;min-width:0!important;
+ gap:14px!important;padding:10px 0 10px 10px!important;min-height:0!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-info{
+ flex:1 1 0!important;justify-content:center!important;align-items:flex-start!important;
+ min-height:0!important;min-width:0!important;padding:0!important;gap:5px!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-name{
+ min-height:0!important;max-width:100%;font-size:1rem!important;line-height:1.26!important;
+ letter-spacing:-.015em;overflow-wrap:anywhere;word-break:normal;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-count{
+ font-size:.82rem!important;line-height:1.3;font-weight:500!important;color:#c1bcc8!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-edit{
+ position:static!important;flex:0 0 48px!important;width:48px!important;height:48px!important;
+ min-height:48px!important;margin:0 8px 0 4px!important;padding:0!important;
+ border:0!important;border-radius:50%!important;background:#ffffff09!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-edit i{
+ font-size:1rem!important;color:var(--playlist-accent)!important;
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-edit:active{
+ background:rgba(var(--theme-rgb),.3)!important;
+}
+/* Square cover and a stable palette for playlists without a photo. */
+.vision-ui .showcase-playlist-library .showcase-playlist-cover,
+.vision-ui .vision-library .showcase-playlist-cover{
+ --cover-light:#ffa985;--cover-mid:#be5267;--cover-deep:#471c48;
+ width:72px!important;height:72px!important;flex:0 0 72px!important;
+ aspect-ratio:1!important;border-radius:13px!important;overflow:hidden;
+}
+.vision-ui .showcase-playlist-cover[data-tone="1"]{--cover-light:#8fe5da!important;--cover-mid:#267f90!important;--cover-deep:#132c57!important}
+.vision-ui .showcase-playlist-cover[data-tone="2"]{--cover-light:#bca2ff!important;--cover-mid:#735cc8!important;--cover-deep:#211749!important}
+.vision-ui .showcase-playlist-cover[data-tone="3"]{--cover-light:#ffcd75!important;--cover-mid:#de7045!important;--cover-deep:#79264b!important}
+.vision-ui .showcase-playlist-cover[data-tone="4"]{--cover-light:#fcaede!important;--cover-mid:#ae4787!important;--cover-deep:#421947!important}
+.vision-ui .showcase-playlist-cover[data-tone="5"]{--cover-light:#b8e4a4!important;--cover-mid:#508d70!important;--cover-deep:#0e3c4b!important}
+.vision-ui .showcase-playlist-cover .showcase-playlist-fallback{
+ background:radial-gradient(ellipse at 9% 0%,var(--cover-light),transparent 74%),
+ linear-gradient(140deg,var(--cover-mid) 41%,var(--cover-deep))!important;
+}
+.vision-ui .showcase-playlist-fallback::before{
+ content:"";position:absolute;inset:0;
+ background:repeating-radial-gradient(circle at 91% 110%,transparent 0 5px,#fff2 5.5px 6px);
+}
+.vision-ui .showcase-playlist-cover .showcase-playlist-fallback i{
+ position:relative;color:white!important;font-size:1.7rem!important;
+ width:auto;height:auto;background:none!important;border:none!important;
+ box-shadow:none!important;text-shadow:0 2px 6px #0003;
+}
+.vision-ui .showcase-playlist-cover::after{
+ background:none;box-shadow:inset 0 0 0 1px #ffffff20;border-radius:inherit;
 }
 .vision-ui .vision-library .vision-playlists{
- grid-auto-columns:minmax(225px,285px)!important;
- gap:13px!important;
- scroll-snap-type:x proximity;
- -webkit-overflow-scrolling:touch;
+ grid-auto-columns:clamp(140px,40%,180px)!important;
+ gap:12px!important;scroll-snap-type:x proximity;
 }
-.vision-ui .vision-library .vision-playlist-card{
- scroll-snap-align:start;
+.vision-ui .vision-library .vision-playlist-card{scroll-snap-align:start}
+.vision-ui .vision-library .vision-playlist-art.showcase-playlist-cover{
+ width:100%!important;height:auto!important;flex-basis:auto!important;
+ aspect-ratio:1.45/1!important;border-radius:0!important;
 }
-.vision-ui .vision-library .vision-playlist-art{
- aspect-ratio:1.5/1!important;
+.vision-ui .showcase-playlist-library .showcase-playlist-empty{
+ min-height:165px;margin:0;padding:18px 12px;border-color:rgba(var(--theme-rgb),.33);
+}
+.vision-ui .showcase-playlist-library .showcase-playlist-empty>i{
+ color:var(--playlist-accent);background:rgba(var(--theme-rgb),.14);border:none;
+}
+@media(max-width:370px), (max-height:510px){
+ .vision-ui .showcase-playlist-library .showcase-playlist-open{gap:10px!important;padding:8px 0 8px 8px!important}
+ .vision-ui .showcase-playlist-library .showcase-playlist-cover{width:60px!important;height:60px!important;flex-basis:60px!important}
+ .vision-ui .showcase-playlist-library .showcase-playlist-name{font-size:.92rem!important}
+ .vision-ui .showcase-playlist-library .showcase-playlist-edit{margin-right:5px!important}
+}
+@media(min-width:769px) and (max-width:1199px), (min-width:769px) and (max-height:740px){
+ .main-container.studio-showcase.vision-ui.playlist-library-active:not(.showcase-wave-only){
+  grid-template-columns:clamp(70px,10vw,142px) minmax(0,1fr) minmax(220px,26%)!important;
+ }
+}
+@media(max-width:768px){
+ .vision-ui .showcase-playlist-library .showcase-playlist-card{scroll-margin-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:769px){
+ #menu-modal.showcase-settings-page.show{left:var(--settings-start,0px)!important;width:auto!important;right:0!important}
 }
 /* Wider track manager with comfortable buttons on Android and desktop. */
 #manage-pl-modal .modal-box{
@@ -3501,59 +3535,6 @@
 .playlist-editor-page .tm-del{
  min-width:60px!important;width:60px!important;height:60px!important;
  flex-basis:60px!important;
-}
-/* Android car/tablet landscape: give the library more of the cockpit
-   without removing the always-visible transport/player panel. */
-@media(min-width:769px) and (max-width:1199px), (min-width:769px) and (max-height:740px){
- .main-container.studio-showcase.vision-ui.playlist-library-active:not(.showcase-wave-only){
-  grid-template-columns:clamp(70px,10vw,142px) minmax(0,1fr) minmax(220px,26%)!important;
- }
-}
-/* Desktop can use two wide rows per line; Android landscape stays single
-   column irrespective of whether it advertises a coarse or fine pointer. */
-@media(min-width:1200px) and (min-height:741px){
- .vision-ui .showcase-playlist-library .showcase-playlist-grid{
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
- }
-}
-@media(max-width:768px){
- .vision-ui .showcase-playlist-library .showcase-playlist-grid{
-  grid-template-columns:minmax(0,1fr)!important;
-  gap:12px!important;
- }
- .vision-ui .showcase-playlist-library .showcase-playlist-cover{
-  min-width:105px!important;max-width:145px!important;
-  flex-basis:34%!important;width:34%!important;
- }
- .vision-ui .showcase-playlist-library .showcase-playlist-info{
-  padding:11px 12px!important;min-height:132px!important;
- }
- .vision-ui .showcase-playlist-library .showcase-playlist-open{
-  min-height:132px!important;
- }
- .vision-ui .showcase-playlist-library .showcase-playlist-name{
-  font-size:.91rem!important;
- }
- .vision-ui .showcase-playlist-library .showcase-playlist-edit{
-  min-height:63px!important;height:63px!important;
- }
- .vision-ui .showcase-playlist-library .showcase-playlist-toolbar .showcase-center-action{
-  min-height:60px!important;
-  font-size:.79rem!important;
-  padding:10px 11px!important;
- }
-}
-@media(max-width:340px){
- .vision-ui .showcase-playlist-library .showcase-playlist-cover{
-  flex-basis:100px!important;width:100px!important;
-  min-width:100px!important;
- }
- .vision-ui .showcase-playlist-library .showcase-playlist-cover-label{
-  font-size:.42rem!important;letter-spacing:0!important;
- }
- .vision-ui .showcase-playlist-library .showcase-playlist-open-hint{
-  font-size:.72rem!important;
- }
 }
 @media(prefers-reduced-motion:reduce){
  .vision-ui .showcase-playlist-library .showcase-playlist-card,
@@ -3664,4 +3645,13 @@
  .vision-ui .track-multi-toolbar *,.vision-ui .studio-likes-multi-toolbar *{
   transition:none!important;animation:none!important;
  }
+}
+
+/* Follow the selected palette on the compact player as well as the library. */
+.main-container.studio-showcase.vision-ui:not(.showcase-wave-only):not(.vision-player-expanded)>.left-col{
+ background:radial-gradient(ellipse at 50% 12%,rgba(var(--theme-rgb),.16),transparent 58%),#110f15!important;
+}
+.main-container.studio-showcase.vision-ui .left-col #btn-play.play-btn{
+ background:linear-gradient(145deg,var(--theme-bright),var(--accent-color))!important;
+ box-shadow:0 6px 21px rgba(var(--theme-rgb),.29)!important;
 }

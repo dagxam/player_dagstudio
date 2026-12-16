@@ -78,7 +78,7 @@ function galleryHead(mode){
   row.appendChild(arrow);
  }
  const text=make('div','');
- text.appendChild(make('span','showcase-kicker',mode==='playlists'?'ВАША БИБЛИОТЕКА':
+ if(mode!=='playlists')text.appendChild(make('span','showcase-kicker',
   mode==='regions'?'НАЦИОНАЛЬНАЯ МУЗЫКА':'KHAIB • МУЗЫКА'));
  text.appendChild(make('h2','',mode==='playlists'?'Мои плейлисты':
   mode==='regions'?'Кавказские':mode==='collections'?'Подборки':'Для тебя'));
@@ -113,6 +113,29 @@ function playlistCountLabel(value,one,few,many){
 }
 // Playlist cards have their own visual layout; playback and editing still
 // call the existing playlist controller and full-screen track manager.
+function playlistArtwork(pl){
+ const art=make('span','showcase-playlist-cover');
+ const background=make('span','showcase-playlist-fallback');
+ const glyph=typeof playlistIconName==='function'?playlistIconName(pl?.icon):'music';
+ background.appendChild(make('i','fas fa-'+glyph));
+ art.appendChild(background);
+ // Keep each cover recognizable when the library gets reordered or filtered.
+ const identity=String(pl?.id ?? pl?.name ?? glyph);
+ let tone=0;
+ for(const char of identity)tone=(tone*31+char.charCodeAt(0))%6;
+ art.setAttribute('data-tone',String(tone));
+ art.setAttribute('aria-hidden','true');
+ const cover=pl?.cover&&typeof playlistCoverUrl==='function'?playlistCoverUrl(pl.cover):'';
+ if(cover){
+   const img=make('img','showcase-playlist-cover-image');
+   img.src=cover;img.alt='';img.loading='lazy';img.decoding='async';
+   img.addEventListener('load',()=>background.remove(),{once:true});
+   img.addEventListener('error',()=>img.remove(),{once:true});
+   art.appendChild(img);
+ }
+ return art;
+}
+window.studioPlaylistView={artwork:playlistArtwork,count:playlistCountLabel};
 function playlistCard(pl){
  const name=String(pl?.name||'Плейлист');
  const amount=Array.isArray(pl?.tracks)?pl.tracks.length:0;
@@ -121,39 +144,18 @@ function playlistCard(pl){
  const open=make('button','showcase-playlist-open');
  open.type='button';open.title='Открыть '+name;
  open.setAttribute('aria-label','Открыть плейлист '+name);
- const art=make('span','showcase-playlist-cover');
- const background=make('span','showcase-playlist-fallback');
- const glyph=typeof playlistIconName==='function'?playlistIconName(pl?.icon):'music';
- background.appendChild(make('i','fas fa-'+glyph));
- art.appendChild(background);
- const cover=pl?.cover&&typeof playlistCoverUrl==='function'?playlistCoverUrl(pl.cover):'';
- if(cover){
-   const img=make('img','showcase-playlist-cover-image');
-   img.src=cover;img.alt='';img.loading='lazy';img.decoding='async';
-   img.addEventListener('error',()=>img.remove(),{once:true});
-   art.appendChild(img);
- }
- const hover=make('span','showcase-playlist-hover');
- hover.appendChild(make('i','fas fa-arrow-right'));
- hover.setAttribute('aria-hidden','true');
- art.appendChild(hover);
- const coverLabel=make('span','showcase-playlist-cover-label','KHAIB · ПЛЕЙЛИСТ');
- coverLabel.setAttribute('aria-hidden','true');
- art.appendChild(coverLabel);
+ const art=playlistArtwork(pl);
  const info=make('span','showcase-playlist-info');
  info.appendChild(make('strong','showcase-playlist-name',name));
  info.appendChild(make('small','showcase-playlist-count',playlistCountLabel(amount,'трек','трека','треков')));
- const openHint=make('span','showcase-playlist-open-hint');
- openHint.appendChild(make('span','','Открыть песни'));
- openHint.appendChild(make('i','fas fa-arrow-right'));
- info.appendChild(openHint);
  open.append(art,info);
  open.addEventListener('click',()=>openPlaylist(pl));
  const edit=make('button','showcase-playlist-edit');edit.type='button';
  edit.title='Редактировать '+name;
  edit.setAttribute('aria-label',edit.title);
- edit.appendChild(make('i','fas fa-pen'));
- edit.appendChild(make('span','','Настроить плейлист'));
+ const pen=make('i','fas fa-pen');
+ pen.setAttribute('aria-hidden','true');
+ edit.appendChild(pen);
  edit.addEventListener('click',()=>{
    if(typeof openTrackManager==='function')openTrackManager(pl.id,pl.name,pl.type);
  });
@@ -225,11 +227,12 @@ function render(mode='home'){
   stats.appendChild(make('p','',
     playlistCountLabel(data.length,'плейлист','плейлиста','плейлистов')+' · '+
     playlistCountLabel(songCount,'трек','трека','треков')));
-  gallery.appendChild(stats);
+  gallery.querySelector('.showcase-gallery-header>div').appendChild(stats);
   const actions=make('div','showcase-center-actions showcase-playlist-toolbar');
   const create=make('button','showcase-center-action');
   create.type='button';create.classList.add('showcase-playlist-create');create.appendChild(make('i','fas fa-plus'));
-  create.appendChild(make('span','','Создать плейлист'));
+  create.setAttribute('aria-label','Создать плейлист');
+  create.appendChild(make('span','',data.length?'Создать':'Создать плейлист'));
   create.addEventListener('click',()=>{
    if(!currentUser)openMenu?.();
    else if(typeof openNewPlModal==='function')openNewPlModal();
@@ -242,6 +245,7 @@ function render(mode='home'){
    else if(typeof openManagePlaylists==='function')openManagePlaylists();
   });
   actions.append(create,manage);gallery.appendChild(actions);
+  if(!data.length)manage.remove();
   const cards=data.map(pl=>({pl,element:playlistCard(pl)}));
   for(const row of cards)grid.appendChild(row.element);
   // Keep the cockpit uncluttered for small libraries; show a large touch-
@@ -324,6 +328,7 @@ function openSettingsInPane(){
  root.classList.remove('showcase-wave-only','playlist-library-active');
  root.classList.add('showcase-settings-open');
  settings.classList.add('showcase-settings-page','show');
+ alignSettingsPane();
  const box=settings.querySelector('.menu-modal-box');
  if(box)box.scrollTop=0;
  view='settings';
@@ -331,7 +336,15 @@ function openSettingsInPane(){
 }
 window.studioSettingsPage=openSettingsInPane;
 const settingsModal=document.getElementById('menu-modal');
+const navigation=document.getElementById('studio-navigation');
+function alignSettingsPane(){
+ if(navigation&&settingsModal?.classList.contains('showcase-settings-page')){
+   settingsModal.style.setProperty('--settings-start',navigation.getBoundingClientRect().right+'px');
+ }
+}
 if(settingsModal){
+ if(navigation&&typeof ResizeObserver==='function')new ResizeObserver(alignSettingsPane).observe(navigation);
+ else window.addEventListener('resize',alignSettingsPane);
  const watch=new MutationObserver(()=>{
   if(!settingsModal.classList.contains('show')){
    if(settingsModal.classList.contains('showcase-settings-page'))

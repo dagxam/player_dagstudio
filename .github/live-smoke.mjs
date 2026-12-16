@@ -155,7 +155,7 @@ try {
   await page.setViewport({width:390,height:844});
   // Desktop-to-phone resize starts the sidebar's 190ms exit transition.
   // Check hit targets after it is fully offscreen, like a real phone startup.
-  await new Promise(resolve=>setTimeout(resolve,260));
+  await page.waitForFunction(()=>document.getElementById('studio-navigation').getBoundingClientRect().right<=1,{timeout:3000});
   const iphoneToolbar=await page.evaluate(()=>{
     const root=document.querySelector('.main-container');
     const dock=root.querySelector('.vision-topbar');
@@ -437,30 +437,22 @@ try {
       const saved=await savePlaylistIcon(701,'star');
       const update=!!document.querySelector('#studio-curations .showcase-playlist-card i.fa-star');
       closeModal('track-manager-modal');
-      // Collection -> republic/ethnicity -> song list all in the same center.
+      // The four collections open directly in the player.
       const calls=[];
       startQuickMix=key=>{calls.push(key);currentTab='mix:'+key;
         playlist=[t];renderPlaylist();};
-      startCaucasusRadio=id=>{calls.push('region:'+id);
-        currentTab='mix:caucasus_selected';playlist=[t];renderPlaylist();};
-      window.studioCenterRender('collections');
-      const genres=document.querySelectorAll('#studio-curations .showcase-center-card');
-      const manyGenres=genres.length>=7;
-      genres[0].querySelector('button').click();
-      const regionGrid=document.querySelectorAll('#studio-curations .showcase-center-card');
-      const regions=regionGrid.length>10&&
-        document.querySelector('.right-col').classList.contains('showcase-curated');
-      regionGrid[1].querySelector('button').click();
-      const regionList=document.querySelector('.main-container').classList.contains('showcase-wave-only')
-        &&calls.at(-1).startsWith('region:');
-      window.studioCenterRender('collections');
-      document.querySelectorAll('#studio-curations .showcase-center-card')[1].querySelector('button').click();
-      const russianList=calls.at(-1)==='russian'&&
-         document.querySelector('.main-container').classList.contains('showcase-wave-only');
-      // Charts is not the regular hits mix: it must use real provider dates.
-      window.studioCenterMix('charts');
-      const chartsMix=calls.at(-1)==='charts'&&QUICK_MIXES.charts.mode==='recent'&&
-          QUICK_MIXES.charts.autoPlayOnDiscover===false;
+      const keys=['caucasus','russian','foreign','charts'];
+      const collections=keys.every((key,index)=>{
+        window.studioCenterRender('collections');
+        const cards=document.querySelectorAll('#studio-curations .showcase-center-card');
+        if(cards.length!==keys.length)return false;
+        cards[index].querySelector('button').click();
+        const root=document.querySelector('.main-container');
+        return calls.length===index+1 && calls.at(-1)===key &&
+          root.classList.contains('showcase-wave-only') && root.dataset.activeMix===key;
+      });
+      const chartsMix=QUICK_MIXES.charts.mode==='recent' &&
+          QUICK_MIXES.charts.autoPlayOnDiscover===true;
       const today=new Date().toISOString().slice(0,10);
       const dated=quickMixRankTracks([
        {...t,release_date:today},
@@ -475,8 +467,7 @@ try {
       back?.click();
       const backWorks=document.querySelector('.right-col').classList.contains('showcase-curated');
       return {navIsCenter,icon,trackVisible,preserved,downloadAtBottom,
-        downloadWorks,iconEditor,saved,update,manyGenres,regions,regionList,
-        russianList,chartsMix,newestOnly,backWorks};
+        downloadWorks,iconEditor,saved,update,collections,chartsMix,newestOnly,backWorks};
     }finally{
       startQuickMix=oldStart;startCaucasusRadio=oldRegion;
       downloadCurrentPlaylistOffline=oldDownload;playlists=old.pl;currentTab=old.tab;
@@ -564,7 +555,7 @@ try {
     throw new Error('Wave playback selection regression '+JSON.stringify(waveDiscovery));
 
   // When the user chooses My Wave the center column disappears and the
-  // original playback controls expand across the space next to navigation.
+  // playback controls fill the space between navigation and genres.
   for(const vp of [{width:800,height:480},{width:1024,height:600},{width:1280,height:720}]){
     await page.setViewport(vp);
     const waveLayout=await page.evaluate(()=>{
@@ -572,10 +563,11 @@ try {
       const root=document.querySelector('.main-container'),nav=document.getElementById('studio-navigation').getBoundingClientRect();
       const player=document.querySelector('.left-col').getBoundingClientRect();
       const right=document.querySelector('.right-col');
+      const genres=document.querySelector('.vision-wave-genre-panel').getBoundingClientRect();
       return {active:root.classList.contains('showcase-wave-only'),
         hidden:getComputedStyle(right).display==='none',
         startsAtSidebar:Math.abs(player.left-nav.right)<=3,
-        fillsRest:Math.abs(player.right-innerWidth)<=3,
+        fillsRest:genres.width>0&&Math.abs(player.right-genres.left)<=3&&Math.abs(genres.right-innerWidth)<=3,
         noOverflow:document.documentElement.scrollWidth<=innerWidth+3,
         noScroll:document.documentElement.scrollHeight<=innerHeight+3};
     });
@@ -615,9 +607,10 @@ try {
       root.classList.add('showcase-wave-only');
       const col=document.querySelector('.left-col'),disc=document.getElementById('vinyl-view');
       const r=col.getBoundingClientRect(),v=disc.getBoundingClientRect(),n=sidebar.getBoundingClientRect();
-      const desiredCenter=(n.right+innerWidth)/2;
+      const genres=document.querySelector('.vision-wave-genre-panel').getBoundingClientRect();
+      const desiredCenter=(n.right+genres.left)/2;
       const result={noBlankColumn:getComputedStyle(document.querySelector('.right-col')).display==='none',
-        heroFills:Math.abs(r.left-n.right)<4&&Math.abs(r.right-innerWidth)<4,
+        heroFills:Math.abs(r.left-n.right)<4&&Math.abs(r.right-genres.left)<4&&genres.width>0&&Math.abs(genres.right-innerWidth)<4,
         centerAligned:Math.abs(v.left+v.width/2-desiredCenter)<Math.max(22,innerWidth*.055),
         noScroll:document.documentElement.scrollWidth<=innerWidth+2&&
           document.documentElement.scrollHeight<=innerHeight+2,
@@ -673,7 +666,7 @@ try {
           leftActions.length===3&&appActions.length===6&&
           Math.abs((leftActions.length+3)-appActions.length)===0,
         themeTilesFit:getComputedStyle(theme.querySelector('.theme-options')).display==='grid'&&
-          themeTileBounds.length===5&&themeTileBounds.every(box=>box.width>=35&&
+          themeTileBounds.length===6&&themeTileBounds.every(box=>box.width>=35&&
             box.left>=themeBounds.left-1&&box.right<=themeBounds.right+1),
         noOverflow:document.documentElement.scrollWidth<=innerWidth+2,
         headerAligned:closeButton.right<=header.right+2&&closeButton.left>=header.left&&
@@ -704,21 +697,22 @@ try {
       currentUser='test';playlists=[{id:788,name:'Тестовый плейлист',tracks:[]}];
       startQuickMix=key=>{calls.push(key);};
       document.getElementById('showcase-playlists').click();
-      const onePl=document.querySelectorAll('#studio-curations .showcase-center-card').length===1;
-      const plStyle=getComputedStyle(document.querySelector('#studio-curations .showcase-curation-list'));
-      const singlePl=plStyle.display==='flex'&&plStyle.flexDirection==='column';
+      const onePl=document.querySelectorAll('#studio-curations .showcase-playlist-card').length===1;
+      const library=document.querySelector('#studio-curations .showcase-playlist-grid');
+      const edit=library.querySelector('.showcase-playlist-edit').getBoundingClientRect();
+      const singlePl=getComputedStyle(library).display==='grid' &&
+        edit.width>=48 && edit.height>=48 && library.scrollWidth<=library.clientWidth+1;
       document.getElementById('showcase-collections').click();
       const categoryList=document.querySelector('#studio-curations .showcase-curation-list');
-      const singleCollections=getComputedStyle(categoryList).flexDirection==='column'&&
-        categoryList.querySelectorAll('.showcase-center-card').length>=8;
-      document.getElementById('showcase-charts').click();
-      const chartsStarted=calls.includes('charts')&&
-        document.querySelector('.right-col').classList.contains('showcase-list');
+      const collections=categoryList.querySelectorAll('.showcase-center-card');
+      const singleCollections=collections.length===4 && categoryList.getBoundingClientRect().width>0;
+      collections[3].querySelector('button').click();
+      const chartsStarted=calls.includes('charts') && root.dataset.activeMix==='charts' &&
+        root.classList.contains('showcase-wave-only');
       currentTab='mix:charts';
       setQuickMixStatus('Ищем подтверждённые новые релизы…');
       const status=document.querySelector('#playlist-container .showcase-search-status');
-      const chartsStatus=!!status&&getComputedStyle(status).display!=='none'&&
-        status.textContent.includes('релизы');
+      const chartsStatus=!!status&&status.textContent.includes('релизы');
       document.getElementById('showcase-wave').click();
       const waveOnly=root.classList.contains('showcase-wave-only')&&
         getComputedStyle(document.querySelector('.right-col')).display==='none'&&
@@ -962,10 +956,10 @@ try {
       hasRestore: code.includes('restoreNativePlaybackSnapshot()'),
       hasFrozenWatchdog: code.includes("scheduleStreamRecovery('frozen-playhead', 200)"),
       tracksClockAdvance: code.includes("function recordMediaAdvance()"),
-      modernAndroidRange: code.includes("const fullFileFallback = android &&"),
+      modernAndroidRange: code.includes("const fullFileFallback = !NATIVE_MEDIA3_ACTIVE && android &&"),
       recoveryCatchKeepsUrlInScope: code.includes("let finalUrl = resolveMediaUrl(track.url);\n    try {"),
       retryBudgetRequiresProgress: code.includes("(Number(mainAudio.currentTime) || 0) - playingStartedAt >= 8"),
-      weakNetworkRecovery: code.includes("inferredWeakNetworkUntil = Date.now() + 180000"),
+      weakNetworkRecovery: code.includes("inferredWeakNetworkUntil = Date.now() + 45000"),
       checksAudioProviderStreams: code.includes("async function probeSourceAudio(track)"),
       avoidsReadyStateOnlyRecovery: !String(code.split('function scheduleStreamRecovery(reason, delay) {')[1]
         ?.split('async function recoverCurrentStream(')[0] || '').includes('mainAudio.readyState >= 3')
@@ -980,8 +974,8 @@ try {
   const themePaletteChecks = await page.evaluate(async () => {
     const names = ['brown', 'red', 'green', 'blue', 'purple'];
     const selectors = [
-      '.main-container', '.header-overlay', '.left-col', '.right-col',
-      '.search-input', '.play-btn', '.header-playlists-btn',
+      '.main-container', '.vision-topbar', '.left-col', '.right-col',
+      '#search-container-box.vision-unified-search', '.play-btn', '.header-playlists-btn',
       '.modal-box', '.equalizer-modal-box', '.menu-list-btn'
     ];
     const previous = localStorage.getItem('dag_theme') || 'brown';
@@ -1135,7 +1129,7 @@ try {
       oneCenter:!!document.querySelector('.right-col.showcase-curated')};
   });
   console.log('CC3_COLLECTIONS_CENTER',JSON.stringify(centerCollections));
-  if(centerCollections.cards<8||!centerCollections.visible||
+  if(centerCollections.cards!==4||!centerCollections.visible||
      !centerCollections.noPopup||!centerCollections.oneCenter)
     throw new Error('CC3 collection grid missing');
 
@@ -1167,7 +1161,7 @@ try {
     silence:!playSmartRadioNext.toString().includes('showNotification(')
   }));
   console.log('MIXES_HEART_SILENT_RADIO',JSON.stringify(uiChanges));
-  if(!uiChanges.heart||!uiChanges.saving||!uiChanges.mixes||uiChanges.number!==8||!uiChanges.silence)
+  if(!uiChanges.heart||!uiChanges.saving||!uiChanges.mixes||uiChanges.number!==4||!uiChanges.silence)
     throw new Error('Quick mixes, heart or silent radio unavailable');
 
   const categoryOrder=await page.evaluate(()=>({
@@ -1185,13 +1179,13 @@ try {
   await page.click('#showcase-collections');
   await page.click('#studio-curations .showcase-center-card:first-child .showcase-center-card-open');
   const regionCenter=await page.evaluate(()=>({
-    regions:document.querySelectorAll('#studio-curations .showcase-center-card').length,
-    visible:document.querySelector('.right-col').classList.contains('showcase-curated'),
+    selected:document.querySelector('.main-container').dataset.activeMix==='caucasus',
+    visible:document.querySelector('.main-container').classList.contains('showcase-wave-only'),
     noPopup:!document.querySelector('#caucasus-radio-modal.show')
   }));
   console.log('CAUCASUS_CENTRAL_PICKER',JSON.stringify(regionCenter));
-  if(regionCenter.regions<17||!regionCenter.visible||!regionCenter.noPopup)
-     throw new Error('Caucasus center list missing');
+  if(!regionCenter.selected||!regionCenter.visible||!regionCenter.noPopup)
+     throw new Error('Caucasus collection did not open');
   await page.evaluate(()=>window.studioCenterRender?.('home'));
 
   const caucasusChecks=await page.evaluate(()=>{
@@ -1203,7 +1197,7 @@ try {
       ossetia:regions.includes('ossetia'),kabardino:regions.includes('kabardino'),
       karachay:regions.includes('karachay'),adygea:regions.includes('adygea'),
       allProviders:typeof quickMixSpreadSources==='function',
-      languageDisclaimer:Array.from(document.querySelectorAll('.quick-mixes-footer')).some(el=>/язык (песен|исполнения)/i.test(el.textContent))
+      dateDisclaimer:Array.from(document.querySelectorAll('.quick-mixes-footer')).some(el=>/датами.*дату выпуска/i.test(el.textContent))
     };
   });
   console.log('CAUCASUS_COVERAGE',JSON.stringify(caucasusChecks));

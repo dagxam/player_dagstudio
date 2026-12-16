@@ -659,17 +659,14 @@
     for (const entry of data) {
       const action = button('vision-playlist-card', 'Открыть плейлист ' + String(entry.name || ''),
         null, () => window.studioCenterOpenPlaylist?.(entry.id));
-      const art = el('span', 'vision-playlist-art');
-      let cover = '';
-      try { cover = typeof playlistCoverUrl === 'function' ? playlistCoverUrl(entry.cover) : ''; }
-      catch (_) {}
-      if (cover) {
-        const img = el('img'); img.src = cover; img.alt = ''; img.loading = 'lazy';
-        art.appendChild(img);
-      } else art.appendChild(icon('music'));
+      const view = window.studioPlaylistView;
+      const art = view ? view.artwork(entry) : el('span', 'vision-playlist-art');
+      art.classList.add('vision-playlist-art');
+      if (!view) art.appendChild(icon('music'));
+      const count = Array.isArray(entry.tracks) ? entry.tracks.length : 0;
       const txt = el('span', 'vision-playlist-info');
       txt.appendChild(el('strong', '', String(entry.name || 'Плейлист')));
-      txt.appendChild(el('small', '', (Array.isArray(entry.tracks) ? entry.tracks.length : 0) + ' треков'));
+      txt.appendChild(el('small', '', view ? view.count(count, 'трек', 'трека', 'треков') : String(count)));
       action.append(art, txt, icon('play'));
       shelfList.appendChild(action);
     }

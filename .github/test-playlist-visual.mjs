@@ -18,7 +18,7 @@ const make=(tag,cls='',value)=>({
  remove(){this.removed=true;}
 });
 const ctx={
- make,
+ window:{},make,
  playlistIconName:x=>x||'music',
  playlistCoverUrl:x=>x&&x.startsWith('images/playlist-covers/')?x:'',
  openPlaylist:pl=>actions.push(['open',pl.id]),
@@ -47,9 +47,9 @@ assert.equal(open.children[0].children[1].tag,'img','Cover uses existing verifie
 assert.equal(open.children[0].children[1].src,playlist.cover);
 assert.equal(open.children[1].children[0].textContent,playlist.name);
 assert.equal(open.children[1].children[1].textContent,'1 трек');
-assert.equal(open.children[1].children[2].cls,'showcase-playlist-open-hint');
-assert.equal(edit.children[1].textContent,'Настроить плейлист');
-assert.equal(open.children[0].children.at(-1).textContent,'KHAIB · ПЛЕЙЛИСТ');
+assert.equal(open.children[1].children.length,2,'Only title and track count appear in the row');
+assert.equal(edit.children[0].cls,'fas fa-pen');
+assert.equal(open.children[0].attributes['data-tone'],ctx.window.studioPlaylistView.artwork(playlist).attributes['data-tone']);
 open.listeners.click();
 edit.listeners.click();
 assert.deepEqual(actions,[['open',57],['edit',57,'В дорогу','standard']]);
@@ -69,7 +69,7 @@ assert.match(stage,/openTrackManager\(pl\.id,pl\.name,pl\.type\)/);
 for(const selector of [
  '.showcase-playlist-library','.showcase-playlist-grid','.showcase-playlist-card',
  '.showcase-playlist-cover-image','.showcase-playlist-edit','.showcase-playlist-toolbar',
- '.showcase-playlist-empty','.showcase-playlist-open-hint','.showcase-playlist-filter',
+ '.showcase-playlist-empty','.showcase-playlist-filter',
  '.playlist-editor-page','.playlist-editor-tracks','.tm-track-copy',
  '#manage-pl-modal','#save-modal','#input-modal'
 ])assert.ok(css.includes(selector),'Missing responsive playlist style '+selector);
@@ -86,15 +86,13 @@ assert.match(bridge,/copyFile\(join\(root, 'studio-vision\.css'\)/);
 // Car Android WebViews can expose (pointer:fine). Wide cards are the default.
 assert.match(stage, /root\.classList\.toggle\('playlist-library-active',mode==='playlists'\)/);
 assert.match(stage, /root\.classList\.remove\('showcase-wave-only','playlist-library-active'\)/);
-assert.ok(css.includes('2408 — WIDE PLAYLISTS ON ALL ANDROID WEBVIEWS'));
-const wide=css.slice(css.lastIndexOf('2408 — WIDE PLAYLISTS ON ALL ANDROID WEBVIEWS'));
-assert.match(wide, /grid-template-columns:minmax\(0,1fr\)!important/);
-assert.match(wide, /\.showcase-playlist-open\{[\s\S]*?flex-direction:row!important/);
-assert.match(wide, /\.showcase-playlist-edit\{[\s\S]*?min-height:66px!important/);
-assert.match(wide, /grid-auto-columns:minmax\(225px,285px\)/);
-assert.match(wide, /\.playlist-library-active:not\(\.showcase-wave-only\)/);
-assert.ok(wide.indexOf('@media(min-width:769px)') > wide.indexOf('grid-template-columns:minmax(0,1fr)'),
- 'One-column fallback must not depend on touch detection or media queries');
+const library=css.slice(css.indexOf('/* Compact playlist library'));
+assert.ok(library.includes('repeat(auto-fill,minmax(min(100%,286px),1fr))'));
+assert.ok(library.includes('flex-direction:row!important'));
+assert.ok(library.includes('min-height:48px!important'));
+assert.ok(library.includes('.showcase-playlist-card[hidden]'));
+assert.ok(library.includes('.playlist-library-active:not(.showcase-wave-only)'));
+assert.ok(library.includes('.showcase-playlist-cover[data-tone='));
 const clean=css.replace(/\/\*[\s\S]*?\*\//g,'');
 assert.equal((clean.match(/\{/g)||[]).length,(clean.match(/\}/g)||[]).length);
 console.log('PLAYLIST_CARDS_EDIT_CREATE_RESPONSIVE_EDITOR_AND_APP_ASSETS_OK');
