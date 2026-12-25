@@ -1762,12 +1762,13 @@ function findNativeOfflineEntry(trackOrUrl) {
     const allowed = entry => entry?.path && Array.isArray(entry.owners) &&
         entry.owners.includes(owner);
     if (allowed(index[resolved])) return {key:resolved,entry:index[resolved]};
+    if (isDagServerMedia(resolved)) return null;
     // Search, playlist and radio can resolve the same recording to a different
     // URL. Match a unique exact artist/title, never only a title or another account.
     const artist = normalizeTrackIdentity(track.artist);
     const title = normalizeTrackIdentity(track.title);
     if (!artist || !title) return null;
-    const matches = Object.entries(index).filter(([key,entry])=>allowed(entry) &&
+    const matches = Object.entries(index).filter(([key,entry])=>allowed(entry) && !isDagServerMedia(entry.url||key) &&
         normalizeTrackIdentity(entry.artist) === artist &&
         normalizeTrackIdentity(entry.title) === title);
     return matches.length === 1 ? {key:matches[0][0],entry:matches[0][1]} : null;
@@ -1788,7 +1789,7 @@ async function getNativeCachedAudio(trackOrUrl) {
             // Reject files smaller than the indexed complete file size.
             const size = Number(file.size || 0);
             const expected = Number(entry.size || 0);
-            if (size < 4096 || (expected >= 4096 && size + 1024 < expected)) {
+            if (size <= 0 || (expected > 0 ? size !== expected : size < 4096)) {
                 console.warn('Incomplete native cache entry ignored');
                 throw new Error('Native audio cache size mismatch');
             }
@@ -1817,7 +1818,7 @@ async function storeNativeTrackNow(trackOrUrl, reason = 'played') {
     const bridge = nativeAudioCacheBridge();
     const track = normalizeCacheTrack(trackOrUrl);
     const resolved = canonicalTrackUrl(track);
-    if (!bridge || !resolved || !/^https?:\/\//i.test(resolved)) return false;
+    if (!bridge || !resolved || !canSaveTrackOffline(track)) return false;
 
     const owner = currentCacheOwner();
     const existing = await getNativeCachedAudio(track);
@@ -1867,7 +1868,7 @@ async function storeNativeTrackNow(trackOrUrl, reason = 'played') {
         weak: getNetworkProfile().weak
     });
 
-    if (!stored || !stored.exists || !stored.path) return false;
+    if (!stored || !stored.exists || !stored.path || owner!==currentCacheOwner()) return false;
 
     const latestIndex = readNativeAudioIndex();
     const old = latestIndex[resolved] || {};
@@ -1993,6 +1994,7 @@ function enqueueNativeTrackCache(trackOrUrl, reason = 'played', priority = false
     if (!IS_NATIVE_APP || !nativeAudioCacheBridge()) return;
 
     const track = normalizeCacheTrack(trackOrUrl);
+    if (!canSaveTrackOffline(track)) return;
     const resolved = canonicalTrackUrl(track);
     if (!resolved) return;
     if (nativeCacheQueuedUrls.has(resolved)) {
@@ -2105,6 +2107,7 @@ function enqueueWebTrackCache(trackOrUrl, reason = 'playlist', priority = false)
     if (IS_NATIVE_APP || !('caches' in window)) return;
 
     const track = normalizeCacheTrack(trackOrUrl);
+    if (!canSaveTrackOffline(track)) return;
     const resolved = canonicalTrackUrl(track);
     if (!resolved || !/^https?:\/\//i.test(resolved)) return;
     if (webCacheQueuedUrls.has(resolved)) {
@@ -2140,6 +2143,13 @@ function offlineWebKeys(track){
     }
     return [...keys];
 }
+function completeOfflineAudio(response, blob) {
+    if (!response || response.status !== 200 || response.headers.get('content-range')) return false;
+    const mime=(response.headers.get('content-type')||'').toLowerCase();
+    const expected=Number(response.headers.get('content-length')||0);
+    return blob.size > 0 && (mime.startsWith('audio/') || /^(application\/octet-stream|video\/(?:mp4|webm))(?:;|$)/.test(mime)) &&
+        (expected === 0 || (Number.isFinite(expected) && blob.size === expected));
+}
 async function webTrackAlreadyCached(trackOrUrl) {
     if (!('caches' in window)) return false;
     const track = normalizeCacheTrack(trackOrUrl);
@@ -2153,11 +2163,7 @@ async function webTrackAlreadyCached(trackOrUrl) {
             if (!key) continue;
             const entry = await cache.match(key);
             if (!entry) continue;
-            const size = (await entry.blob()).size;
-            const expected = Number(entry.headers.get('content-length') || 0);
-            const mime = (entry.headers.get('content-type') || '').toLowerCase();
-            if (size >= 4096 && (!expected || size + 1024 >= expected) &&
-                !/text\/html|application\/json|text\/plain/.test(mime)) return true;
+            if (completeOfflineAudio(entry, await entry.blob())) return true;
             // Do not count an incomplete/HTML response as an offline song.
             await cache.delete(key);
         }
@@ -2226,10 +2232,10 @@ async function processWebCacheQueue() {
                     // Read the complete body first. CacheStorage must never see
                     // a truncated response after a radio handover.
                     const blob = await response.blob();
-                    const expected = Number(response.headers.get('content-length') || 0);
-                    if (blob.size < 4096 || (expected > 0 && blob.size + 1024 < expected)) {
+                    if (!completeOfflineAudio(response, blob)) {
                         throw new Error('Незавершённая загрузка аудио');
                     }
+                    if(job.owner!==currentCacheOwner())continue;
                     const cache = await caches.open('dag-audio-cache');
                     await cache.put(cacheUrl, new Response(blob, {
                         status: 200, headers: response.headers
@@ -2282,10 +2288,16 @@ async function cacheTrackSilently(trackOrUrl, options = {}) {
     if (options.reason !== 'completed' && options.reason !== 'next') return;
     if (options.reason === 'next' &&
         (IS_NATIVE_APP || !playbackWanted || !isCurrentTrackFullyReady())) return;
-    // A fully heard search or Wave song should also be stored offline.
+    // A fully heard recording from a permitted source can be stored offline.
     const track = normalizeCacheTrack(trackOrUrl);
     const resolvedUrl = canonicalTrackUrl(track);
-    if (!resolvedUrl || !/^https?:\/\//i.test(resolvedUrl) || navigator.onLine === false) return;
+    if (!resolvedUrl || !canSaveTrackOffline(track)) return;
+    if (options.reason === 'completed') {
+        // Persist the completed job before starting the next song; a handover,
+        // app restart or temporarily missing network must not lose the save.
+        offlineCatalogRemember(track);
+        markOfflinePending(resolvedUrl,true);
+    } else if (navigator.onLine === false) return;
 
     if (IS_NATIVE_APP) {
         enqueueNativeTrackCache(track, options.reason || 'played', !!options.priority);
@@ -2324,17 +2336,15 @@ async function getDeviceCachedAudio(trackOrUrl) {
     if ('caches' in window) {
         try {
             const cache = await caches.open('dag-audio-cache');
-            let res;
             for(const key of offlineWebKeys(track)){
-                res=await cache.match(key);
-                if(res)break;
-            }
-            if (res) {
-                const blob = await res.blob();
-                const expected = Number(res.headers.get('content-length') || 0);
-                if (blob.size >= 4096 && (!expected || blob.size + 1024 >= expected)) {
+                const res=await cache.match(key);
+                if(!res)continue;
+                const blob=await res.blob();
+                if (completeOfflineAudio(res, blob)) {
                     return { url: URL.createObjectURL(blob), isBlob: true, inCache: true };
                 }
+                // A bad historical alias must not mask another valid local copy.
+                await cache.delete(key).catch(()=>{});
                 console.warn('Incomplete PWA audio cache entry ignored');
             }
         } catch(e) {}
@@ -2354,11 +2364,15 @@ async function getDeviceCachedAudio(trackOrUrl) {
  * Play gesture. Late successful blob lookups are released to avoid leaking URLs.
  * Fully offline users retain the original cache lookup (no deadline).
  */
+function hasKnownOfflineCopy(track) {
+    if (IS_NATIVE_APP) return !!findNativeOfflineEntry(track)?.entry?.path;
+    return offlineKeptUrls().includes(canonicalTrackUrl(track));
+}
 async function getStartupCachedAudio(track, timeoutMs = 280) {
     // Media3 owns its streaming cache; a slow Android filesystem/Capacitor IPC
     // query must not delay play. Offline still receives the full cache lookup.
-    const nativeIndexed = IS_NATIVE_APP && NATIVE_MEDIA3_ACTIVE &&
-        !!findNativeOfflineEntry(track)?.entry?.path;
+    const nativeIndexed = IS_NATIVE_APP && !!findNativeOfflineEntry(track)?.entry?.path;
+    if (timeoutMs >= 180 && (nativeIndexed || (!IS_NATIVE_APP && hasKnownOfflineCopy(track)))) timeoutMs=1800;
     if (navigator.onLine === false ||
         (!IS_NATIVE_APP && !('caches' in window))) {
         return getDeviceCachedAudio(track);
@@ -2568,8 +2582,10 @@ function syncPlaylistOfflineCache(started=null){
     }
     const pending=offlinePending();
     if(!pending.size)return;
-    for(const pl of playlists)for(const track of pl.tracks||[]){
-        if(pending.has(canonicalTrackUrl(track)))queuePlaylistTrackOnDevice(track);
+    const seen=new Set();
+    for(const track of [...playlists.flatMap(pl=>pl.tracks||[]), ...offlineCatalogRead()]){
+        const url=canonicalTrackUrl(track);
+        if(pending.has(url)&&!seen.has(url)){seen.add(url);queuePlaylistTrackOnDevice(track);}
     }
 }
 function notifyOfflineReady(track){
@@ -2741,11 +2757,15 @@ window.downloadTrackFile = function(index) {
 // The visible download action stores a verified local file for Offline.
 // External MP3 export remains available as downloadTrackFile.
 function canSaveTrackOffline(track) {
-    return Boolean(track?.url && isRemoteMediaUrl(track.url) &&
-        track.source !== '[JAMENDO]' && track.source !== '[OPENVERSE]' &&
-        track.source !== '[PARTNER]' && track.source !== '[COMMONS]' &&
-        track.source !== '[ARCHIVE]' &&
-        !isJamendoStreamUrl(track.url));
+    // Offline copying is distinct from streaming. A search result or direct
+    // CDN link does not establish a right to retain its audio. Current search
+    // providers expose no verified offline grant; own uploaded files do.
+    if (!track?.url) return false;
+    try {
+        const url = new URL(resolveMediaUrl(track.url));
+        return track.source !== '[JAMENDO]' && url.origin === DAG_SERVER_ORIGIN && !url.search && !url.hash &&
+            /^\/uploads\/track_[a-zA-Z0-9_.-]+\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(url.pathname);
+    } catch (_) { return false; }
 }
 // The list and fullscreen player deliberately share the same verified
 // offline queue: a "download" never silently exports/plays an unverified URL.
@@ -4368,6 +4388,9 @@ function scoreReplacementTrack(saved, candidate) {
 
 async function refreshSavedTrackSource(track) {
     if (!track || navigator.onLine === false || (track._sourceSwitches || 0) >= 3) return false;
+    const generation=track._sourceLookupGeneration;
+    const stillCurrent=()=>track._sourceLookupGeneration===generation;
+    if (isDagServerMedia(track.url)) return false; // Own uploads must never become another recording.
     const persisted=!!track.id&&playlists.some(pl=>Array.isArray(pl.tracks)&&
         pl.tracks.some(t=>String(t.id)===String(track.id)));
     const savedArtist = normalizeTrackIdentity(track.artist);
@@ -4411,6 +4434,7 @@ async function refreshSavedTrackSource(track) {
             console.warn('Saved track source search unavailable:', error);
             return false;
         }
+        if(!stillCurrent()) return false;
         const seen = new Set();
         track._sourceCandidates = candidates
             .map(candidate => ({candidate, score: scoreReplacementTrack(track,candidate) +
@@ -4434,6 +4458,7 @@ async function refreshSavedTrackSource(track) {
     if (!next && !track._verifiedSourceLookupDone) {
         try {
             const result = await api('search_playable_catalog', {query}, {shortSourceRecovery:true});
+            if(!stillCurrent()) return false;
             if (result?.success && result.audio_verified === true && Array.isArray(result.data)) {
                 track._verifiedSourceLookupDone = true;
                 const seen = new Set([...excluded, ...track._sourceCandidates.map(item => item.candidate.url)]);
@@ -4453,7 +4478,7 @@ async function refreshSavedTrackSource(track) {
             console.warn('Verified source lookup unavailable:', error);
         }
     }
-    if (!next) return false;
+    if (!next || !stillCurrent()) return false;
     const replacement = next.candidate;
     const newUrl = String(replacement.url || '').trim();
     if (!newUrl || newUrl === String(track.url || '').trim()) return false;
@@ -4600,7 +4625,8 @@ async function recoverCurrentStream(reason) {
     if (!track || !track.url || streamRecoveryInFlight || !playbackWanted) return;
     if ((reason === 'waiting' || reason === 'stalled') &&
         bufferedSecondsAhead() > 1 && !playbackIsFrozen()) return;
-    streamRecoveryInFlight = true;
+    const recoveryAttempt = {};
+    streamRecoveryInFlight = recoveryAttempt;
     // A provider can fail even on fast Wi-Fi. Previously EVERY stream retry
     // classified the connection as weak for three minutes, disabled useful
     // prefetching and forced slow relay timeouts. Only a genuine network
@@ -4615,7 +4641,7 @@ async function recoverCurrentStream(reason) {
     try {
     await recoverCurrentStreamInternal(reason, track);
     } finally {
-        streamRecoveryInFlight = false;
+        if(streamRecoveryInFlight===recoveryAttempt)streamRecoveryInFlight = false;
     }
 }
 
@@ -4841,8 +4867,13 @@ function countTrackListening(track, currentTime) {
     const previous = Number(track._listenedLastPosition);
     if (track._listenedLastPosition !== null && Number.isFinite(previous)) {
         const delta = currentTime - previous;
-        if (delta > 0 && delta <= 5 && playbackWanted && !mainAudio.paused)
-            track._listenedSeconds = (Number(track._listenedSeconds) || 0) + delta;
+        if (delta > 0 && delta <= 5 && playbackWanted && !mainAudio.paused) {
+            const intervals=[...(track._listenedIntervals||[]),[previous,currentTime]].sort((a,b)=>a[0]-b[0]);
+            const merged=[];
+            for(const pair of intervals){const last=merged[merged.length-1];if(last&&pair[0]<=last[1])last[1]=Math.max(last[1],pair[1]);else merged.push(pair.slice());}
+            track._listenedIntervals=merged;
+            track._listenedSeconds=merged.reduce((seconds,pair)=>seconds+pair[1]-pair[0],0);
+        }
     }
     track._listenedLastPosition = currentTime;
 }
@@ -4863,10 +4894,11 @@ function wasTrackFullyHeard(track) {
 function isPrematureTrackEnd(position,duration) {
     const elapsed=Number(position);
     const total=Number(duration);
-    if (!Number.isFinite(elapsed) || elapsed < 12) return true;
+    if (!Number.isFinite(elapsed) || elapsed <= 0) return true;
     // A truncated stream with an unknown duration is not a completed song.
     if (!Number.isFinite(total) || total <= 0) return true;
-    return elapsed + 4 < total;
+    if(total<12)return elapsed<Math.max(total*0.95,total-0.35);
+    return elapsed<12 || elapsed + 4 < total;
 }
 function handlePrematureTrackEnd(force=false) {
     const track=playbackPlaylist[currentIndex];
@@ -4902,6 +4934,15 @@ function handlePrematureTrackEnd(force=false) {
 mainAudio.addEventListener('prematureend',()=>handlePrematureTrackEnd(true));
 mainAudio.addEventListener('ended', function() {
     if (handlePrematureTrackEnd()) return;
+    const finishedTrack = playbackPlaylist[currentIndex];
+    if(finishedTrack)tasteRecord('finish',finishedTrack);
+    if (finishedTrack &&
+        isRemoteMediaUrl(finishedTrack.url) && wasTrackFullyHeard(finishedTrack) &&
+        canSaveTrackOffline(finishedTrack)) {
+        cacheTrackSilently(finishedTrack, { reason: 'completed', priority: true });
+    }
+
+
     if (sleepAfterCurrent || (sleepTimerAt && Date.now() >= sleepTimerAt)) {
         sleepAfterCurrent = false;sleepTimerAt = 0;
         // Останавливаем и нативный Android-сервис, иначе он держит CPU awake.
@@ -4914,14 +4955,6 @@ mainAudio.addEventListener('ended', function() {
     releaseWakeLock();
     syncCarNativeMedia(false);
     saveNativePlaybackSnapshot(true);
-
-    const finishedTrack = playbackPlaylist[currentIndex];
-    if(finishedTrack)tasteRecord('finish',finishedTrack);
-    if (finishedTrack && navigator.onLine !== false &&
-        isRemoteMediaUrl(finishedTrack.url) && wasTrackFullyHeard(finishedTrack) &&
-        canSaveTrackOffline(finishedTrack)) {
-        cacheTrackSilently(finishedTrack, { reason: 'completed', priority: true });
-    }
 
     // Wave and Charts are endless discovery; Repeat must not trap the station.
     if (isRepeat && !isContinuousRadio()) playTrack(currentIndex, {fromPlayback:true}); else playNext();
@@ -5082,7 +5115,7 @@ async function offlineTrackList(){
             continue;
         }
         if(webKeys){
-            if(offlineWebKeys(track).some(key=>webKeys.has(new URL(key,location.href).href)))ready.push(track);
+            if(offlineWebKeys(track).some(key=>webKeys.has(new URL(key,location.href).href)) && await webTrackAlreadyCached(track))ready.push(track);
             continue;
         }
         const cached=await getDeviceCachedAudio(track);
@@ -5166,6 +5199,7 @@ window.addEventListener('offline', function() {
 window.addEventListener('online', function() {
     recordPlayerEvent('network-online');
     nativeApiReachable = true;
+    syncPlaylistOfflineCache();
     if (IS_NATIVE_APP) scheduleNativeCacheWorker(500);
     else scheduleWebCacheWorker(500);
     scheduleWaveWarmup();
@@ -5244,7 +5278,12 @@ async function playTrack(index, options = {}) {
     const token = currentPlaybackToken;
 
     if (!options.recovery) {
+        track._sourceLookupGeneration=(track._sourceLookupGeneration||0)+1;
+        track._sourceSwitches=0;
+        track._failedAlternateUrls=[];
+        track._pendingSaveSource=null;
         track._listenedSeconds = 0;
+        track._listenedIntervals = [];
         track._listenedLastPosition = null;
         track._listenedWasAtStart = false;
         track._streamRetries = 0;
@@ -5312,7 +5351,7 @@ async function playTrack(index, options = {}) {
         let isCached = false;
 
         const immediateLegacyStart =
-            AUDIO_COMPAT_PROFILE.fullFileFallback &&
+            AUDIO_COMPAT_PROFILE.fullFileFallback && !hasKnownOfflineCopy(track) &&
             currentTab!=='offline' && playbackTab!=='offline' &&
             navigator.onLine !== false &&
             track.url &&
@@ -5330,7 +5369,7 @@ async function playTrack(index, options = {}) {
             // a slow CacheStorage/IndexedDB lookup. Offline and saved playlists
             // still use their full cache-first path.
             const directMixStream=String(playbackTab).startsWith('mix:') &&
-                (track._waveRadio||track._quickMix) && currentTab!=='offline';
+                (track._waveRadio||track._quickMix) && currentTab!=='offline' && !hasKnownOfflineCopy(track);
             const cachedRes = directMixStream
                 ? {url:resolveMediaUrl(track.url),isBlob:false,inCache:false}
                 : await getStartupCachedAudio(track, options.fromPlayback ? 180 : 280);
