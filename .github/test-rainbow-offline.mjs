@@ -63,7 +63,7 @@ for(const device of ['web','android']){
  const state=new Map(),jobs=[];
  const context={playlists:[{tracks:[track]}],currentUser:'listener',
   localStorage:{getItem:k=>state.get(k),setItem:(k,v)=>state.set(k,v)},
-  canonicalTrackUrl:t=>t.url,canSaveTrackOffline:t=>!t.restricted,
+  canonicalTrackUrl:t=>t.url,canSaveTrackOffline:t=>!t.restricted,offlineCatalogRead:()=>[],
   isUrlStillInAnyPlaylist:t=>t.url===track.url,queuePlaylistTrackOnDevice:t=>jobs.push(t.url)};
  runInNewContext(syncCode,context);
  context.syncPlaylistOfflineCache();

@@ -50,7 +50,7 @@ const replaceSource=segment('async function refreshSavedTrackSource(track) {',
 let returned={error_code:'timeout',error:'temporary'};
 let requestOptions=[];
 const alternate={
-  navigator:{onLine:true},playlists:[],artistEl:{textContent:''},console,
+  navigator:{onLine:true},isDagServerMedia:()=>false,playlists:[],artistEl:{textContent:''},console,
   normalizeTrackIdentity:v=>String(v||'').trim().toLowerCase(),
   scoreReplacementTrack:(a,b)=>a.title===b.title&&a.artist===b.artist?170:-1,
   sourceHealthScore:()=>0,isWeakConnection:()=>false,

@@ -15,6 +15,10 @@ const skipped={_listenedSeconds:0,_listenedLastPosition:null,_listenedWasAtStart
 for(let t=1;t<=15;t++){context.mainAudio.currentTime=t;context.listen(skipped,t);}
 context.mainAudio.currentTime=119;context.listen(skipped,119);
 assert.equal(context.complete(skipped),false);
+const repeated={_listenedSeconds:0,_listenedLastPosition:null,_listenedWasAtStart:false};
+for(let r=0;r<8;r++)for(let t=0;t<=20;t++){context.mainAudio.currentTime=t;context.listen(repeated,t);}
+context.mainAudio.currentTime=120;context.listen(repeated,120);
+assert.equal(context.complete(repeated),false,'Repeating the same fragment cannot prove a full listen');
 assert.match(js,/options\.reason !== 'completed' && options\.reason !== 'next'/);
 assert.match(js,/options\.reason === 'next' &&/);
 assert.match(js,/!isCurrentTrackFullyReady\(\)/,
@@ -47,7 +51,7 @@ const offlineMap={
 const lookupContext={
  readNativeAudioIndex:()=>offlineMap,currentCacheOwner:()=> 'owner',
  normalizeCacheTrack:track=>track,
- canonicalTrackUrl:track=>track.url,
+ canonicalTrackUrl:track=>track.url,isDagServerMedia:url=>url.startsWith('https://pl.khaib.ru/uploads/'),
  normalizeTrackIdentity:v=>String(v||'').toLowerCase().trim()
 };
 runInNewContext(js.slice(findStart,findEnd)+'\nglobalThis.lookup=findNativeOfflineEntry;',lookupContext);
@@ -83,3 +87,24 @@ device.playbackWanted=false;
 assert.equal(device.deferPlaylistCache('playlist'),false,'Paused playback releases the local queue');
 assert.equal(device.playbackNeedsNetworkPriority(),false);
 console.log('DEVICE_LOCAL_PLAYLIST_QUEUE_YIELDS_TO_AUDIO_OK');
+
+// Rights, complete data, and queue persistence use synthetic records only; no external audio requests.
+const piece=(a,b)=>js.slice(js.indexOf(a),js.indexOf(b,js.indexOf(a)+a.length));
+const allowed={URL,DAG_SERVER_ORIGIN:'https://pl.khaib.ru',resolveMediaUrl:t=>t.startsWith('uploads/')?'https://pl.khaib.ru/'+t:t};
+runInNewContext(piece('function canSaveTrackOffline(track)', '\n// The list and fullscreen')+'\nglobalThis.allowed=canSaveTrackOffline;',allowed);
+assert.equal(allowed.allowed({url:'uploads/track_demo.wav'}),true);
+assert.equal(allowed.allowed({url:'https://pl.khaib.ru/uploads/track_demo.mp3'}),true);
+for(const url of ['https://external.invalid/song.mp3','https://pl.khaib.ru/uploads/../proxy.php?url=x','https://pl.khaib.ru.attacker.invalid/uploads/track_demo.mp3','https://pl.khaib.ru/uploads/track_demo.mp3?redirect=x'])assert.equal(allowed.allowed({url}),false);
+const checks={};runInNewContext(piece('function completeOfflineAudio(', '\nasync function webTrackAlreadyCached(')+'\nglobalThis.valid=completeOfflineAudio;',checks);
+const response=(status,mime,length,range='')=>({status,headers:{get:k=>({'content-type':mime,'content-length':length,'content-range':range})[k]||null}});
+assert.equal(checks.valid(response(200,'audio/wav','8192'),{size:8192}),true);
+assert.equal(checks.valid(response(206,'audio/wav','8192','bytes 0-8191/16384'),{size:8192}),false);
+assert.equal(checks.valid(response(200,'audio/wav','8192'),{size:8191}),false);
+assert.equal(checks.valid(response(200,'text/html','8000'),{size:8000}),false);
+assert.equal(checks.valid(response(200,'audio/wav','8192','bytes 0-8191/16384'),{size:8192}),false);
+const queued=[];const offline={IS_NATIVE_APP:false,navigator:{onLine:false},window:{caches:{}},normalizeCacheTrack:t=>t,canonicalTrackUrl:t=>t.url,canSaveTrackOffline:t=>t.permitted,offlineCatalogRemember:t=>queued.push(['catalog',t.url]),markOfflinePending:(url,value)=>queued.push(['pending',url,value]),enqueueWebTrackCache:(t,reason,priority)=>queued.push(['cache',t.url,reason,priority])};
+runInNewContext(piece('async function cacheTrackSilently(', '\nasync function getDeviceCachedAudio(')+'\nglobalThis.cache=cacheTrackSilently;',offline);
+await offline.cache({url:'local-demo',permitted:true},{reason:'completed',priority:true});
+assert.deepEqual(queued,[['catalog','local-demo'],['pending','local-demo',true],['cache','local-demo','completed',true]]);
+await offline.cache({url:'external',permitted:false},{reason:'completed',priority:true});assert.equal(queued.length,3);
+console.log('AUTHORIZED_OFFLINE_PENDING_FULL_RESPONSE_AND_REPEATED_SEEK_OK');
