@@ -1901,7 +1901,8 @@ let nextTrackPrefetchKey = '';
 let lastNativeHeadCheckAt = 0;
 function isCurrentTrackFullyReady() {
     const active = playbackPlaylist[currentIndex];
-    if (!active || mainAudio.paused || mainAudio.ended) return false;
+    if (!active || mainAudio.paused || mainAudio.ended || mainAudio.readyState < 3) return false;
+    // A cached URL is not ready until the decoder can actually read it.
     if (active._playingFromCache) return true;
     const duration = Number(mainAudio.duration);
     if (!Number.isFinite(duration) || duration <= 0) return false;
@@ -4674,10 +4675,15 @@ async function recoverCurrentStreamInternal(reason, track) {
         // Bound browser CacheStorage reads during a live stall. Media3 already
         // owns its streaming cache, so skip native filesystem IPC unless an
         // actual completed offline copy is indexed for this exact song.
-        const cached = track._cachedRecoveryAttempts >= 2 && navigator.onLine !== false
+        // A stalled local copy must not be reopened repeatedly when the
+        // original server recording is reachable. Keep offline files intact.
+        const cached = (track._playingFromCache || track._cachedRecoveryAttempts >= 2) && navigator.onLine !== false
             ? null : await getStartupCachedAudio(track);
         if (!playbackWanted || token !== currentPlaybackToken ||
-            playbackPlaylist[currentIndex] !== track) return;
+            playbackPlaylist[currentIndex] !== track) {
+            if(cached?.isBlob && cached.url) URL.revokeObjectURL(cached.url);
+            return;
+        }
         if (cached && cached.inCache) {
             track._cachedRecoveryAttempts = (track._cachedRecoveryAttempts || 0) + 1;
             networkRetryPending = false;
@@ -4690,18 +4696,33 @@ async function recoverCurrentStreamInternal(reason, track) {
             // Replacing the MediaItem is sufficient; only HTML5 needs pause().
             if (!NATIVE_MEDIA3_ACTIVE) mainAudio.pause();
             mainAudio.src = NATIVE_MEDIA3_ACTIVE ? (cached.nativeUrl || cached.url) : cached.url;
+            if (currentBlobUrl && currentBlobUrl !== cached.url) URL.revokeObjectURL(currentBlobUrl);
+            currentBlobUrl = cached.isBlob ? cached.url : null;
             mainAudio.load();
             prepareNativeResumePosition();
 
-            try {
-                armPlaybackWatchdog(currentPlaybackToken, 'cache-recovery-timeout');
-                await requestAudioPlay();
+            // Even a validated local file can hang inside an old WebView or
+            // Media3. Never hold the recovery lock while play() is pending;
+            // otherwise the watchdog cannot switch back to the original file.
+            armPlaybackWatchdog(token, 'cache-recovery-timeout');
+            requestAudioPlay().then(() => {
+                if (!playbackWanted || token !== currentPlaybackToken || playbackPlaylist[currentIndex] !== track) return;
                 restorePendingPosition();
                 artistEl.textContent = track.artist || 'Офлайн';
-                return;
-            } catch (error) {
+            }).catch(error => {
+                if (!playbackWanted || token !== currentPlaybackToken || playbackPlaylist[currentIndex] !== track) return;
+                clearPlaybackWatchdog();
+                if (error?.name === 'NotAllowedError') {
+                    playbackWanted = false;
+                    showLoader(false);
+                    updateState(false);
+                    artistEl.textContent = 'Нажмите ▶ для продолжения';
+                    return;
+                }
                 console.warn('Local cached playback recovery failed:', error);
-            }
+                scheduleStreamRecovery('cache-recovery-failed', 1000);
+            });
+            return;
         }
     }
 
@@ -4781,6 +4802,10 @@ async function recoverCurrentStreamInternal(reason, track) {
     if (!NATIVE_MEDIA3_ACTIVE) mainAudio.pause();
     prioritizePlaybackNetwork();
     mainAudio.src = retryUrl;
+    if (currentBlobUrl) {
+        URL.revokeObjectURL(currentBlobUrl);
+        currentBlobUrl = null;
+    }
     mainAudio.load();
     prepareNativeResumePosition();
 
@@ -6533,7 +6558,7 @@ function maybePrefetchSmartRadio() {
     const position = Number(mainAudio.currentTime);
     // Give the current decoder time to establish a safe audio reservoir
     // before issuing the next small metadata query.
-    if (!Number.isFinite(position) || position < 8)return;
+    if (!Number.isFinite(position) || position < 8 || mainAudio.paused || mainAudio.readyState<3)return;
     const remaining=duration-position;
     if(!isContinuousRadio()&&(!Number.isFinite(duration)||duration<=0||
         remaining>95||remaining<0))return;
@@ -6548,7 +6573,7 @@ function maybePrefetchSmartRadio() {
         bufferedSecondsAhead() < (net.veryWeak ? 28 : (net.weak ? 20 : 15))) return;
     const token=currentPlaybackToken, serial=smartRadioRequestSerial;
     if (smartRadioPrefetch?.token === token && smartRadioPrefetch.serial === serial) return;
-    const state={token,serial,candidate:null,promise:null};
+    const state={token,serial,candidate:null,promise:null,pending:true};
     smartRadioPrefetch=state;
     const info=document.getElementById('smart-radio-next-info');
     if (info) info.textContent='Следующий из сети: подбираем…';
@@ -6580,7 +6605,7 @@ function maybePrefetchSmartRadio() {
         if (smartRadioPrefetch===state && info)
             info.textContent='Подбор продолжится после текущего трека.';
         return null;
-    });
+    }).finally(()=>{state.pending=false;});
 }
 let radioRetryTimer=null,radioRetryAttempts=0;
 function cancelContinuousRadioRetry(){
@@ -6654,9 +6679,18 @@ async function playSmartRadioNext() {
                 return true;
             }
         }
-        if (smartRadioPrefetch===prefetched) smartRadioPrefetch=null;
         if (serial!==smartRadioRequestSerial || token!==currentPlaybackToken ||
             (!smartRadioEnabled&&!isContinuousRadio()) || !playbackWanted) return true;
+        // A slow Wave metadata lookup must not trigger another overlapping
+        // provider search. Keep the original result available for the retry.
+        if (isContinuousRadio() && !candidate && prefetched?.pending &&
+            prefetched.token===token && prefetched.serial===serial &&
+            smartRadioPrefetch===prefetched) {
+            showLoader(false);
+            scheduleContinuousRadioRetry();
+            return true;
+        }
+        if (smartRadioPrefetch===prefetched) smartRadioPrefetch=null;
         if (!candidate || (playbackTab==='mix:wave'&&
             (!candidate._waveRadio||
              waveSameArtist(candidate.artist,playbackPlaylist[currentIndex]?.artist)))||

@@ -75,7 +75,7 @@ function mockRecovery(nativeMode,stallCache=false){
     navigator:{onLine:true},isRemoteMediaUrl:()=>true,
     getStartupCachedAudio:async()=>{events.push('lookup');return cache;},
     getDeviceCachedAudio:()=>{throw Error('Live retry tried slow full cache lookup');},
-    networkRetryPending:false,streamRecoveryInFlight:false,
+    networkRetryPending:false,streamRecoveryInFlight:false,currentBlobUrl:null,URL,
     getNetworkProfile:()=>({weak:true,veryWeak:false}),
     AUDIO_COMPAT_PROFILE:{fullFileFallback:false},
     shouldProxyMedia:()=>true,
@@ -146,3 +146,37 @@ emptyStart.ctx.refreshSavedTrackSource=async()=>{alternates++;return true;};
 await emptyStart.ctx.recoverInternal('empty-next-start',emptyStart.track);
 assert.equal(alternates,1,'Retrying a silent second track should reach exact-source lookup');
 console.log('COLD_NEXT_RETRY_UNLOCKS_AND_REACHES_ALTERNATE_OK');
+
+// A valid offline response is not proof the decoder can actually start it.
+// A pending play() must not keep the entire recovery supervisor locked.
+const cacheHang=mockRecovery(false,true);
+cacheHang.ctx.requestAudioPlay=()=>new Promise(()=>{});
+const attempt=cacheHang.ctx.recoverInternal('empty-next-start',cacheHang.track);
+cacheHang.resolveCache({inCache:true,url:'blob:fixture',isBlob:false});
+const unlocked=await Promise.race([attempt.then(()=>true),new Promise(resolve=>setTimeout(()=>resolve(false),80))]);
+assert.equal(unlocked,true,'Cached recovery must return even while media play promise is pending');
+assert.equal(cacheHang.track._playingFromCache,true);
+assert.equal(cacheHang.audio.src,'blob:fixture');
+// After the local decoder stalls, try the original server file, not the
+// identical cached bytes again; do not touch the user's offline file.
+cacheHang.events.length=0;
+cacheHang.ctx.shouldProxyMedia=()=>false;
+await cacheHang.ctx.recoverInternal('cache-recovery-timeout',cacheHang.track);
+assert.equal(cacheHang.audio.src,cacheHang.track.url);
+assert.deepEqual(cacheHang.events,['pause','priority','load'],'No repeated cache lookup during online fallback');
+assert.equal(cacheHang.track._playingFromCache,false);
+
+// A late cache-play completion must not seek or rewrite a new track's UI.
+const late=mockRecovery(false,true);
+let resumeCount=0,resolvePlay;
+late.ctx.restorePendingPosition=()=>{resumeCount++;};
+late.ctx.requestAudioPlay=()=>new Promise(resolve=>{resolvePlay=resolve;});
+const lateAttempt=late.ctx.recoverInternal('frozen-playhead',late.track);
+late.resolveCache({inCache:true,url:'blob:late',isBlob:false});
+await lateAttempt;
+late.ctx.currentPlaybackToken++;
+late.ctx.artistEl.textContent='Следующая песня';
+resolvePlay();await Promise.resolve();await Promise.resolve();
+assert.equal(resumeCount,0);
+assert.equal(late.ctx.artistEl.textContent,'Следующая песня');
+console.log('CACHE_RECOVERY_UNBLOCKS_SUPERVISOR_AND_FALLS_BACK_WITHOUT_STALE_UI_OK');
