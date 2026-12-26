@@ -3005,9 +3005,14 @@ if(standaloneMedia?.addEventListener)standaloneMedia.addEventListener('change',r
 async function api(action, data = {}, options = {}) {
     const payload = Object.assign({}, data, { action: action });
     // Broken-stream failover must not wait on the full search UI timeout.
-    // Normal Search/Wave API requests retain their existing budgets.
+    // Normal interactive search requests retain their existing budgets.
     const shortSourceRecovery = ['search_global', 'search_playable_catalog'].includes(action) &&
         options?.shortSourceRecovery === true;
+    // Radio discovery is latency sensitive: normal interactive searches keep
+    // their existing larger budget; each Wave request has a bounded wait.
+    const waveDiscovery = ['search_global','search_playable_catalog'].includes(action) &&
+        options?.waveDiscovery === true;
+    const waveFast = waveDiscovery && data.mode === 'fast';
     const headers = {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
@@ -3027,8 +3032,8 @@ async function api(action, data = {}, options = {}) {
                 data: payload,
                 // Android primary HTTPS bridge uses verified-IP DNS and avoids
                 // the old 3 x sequential timeout chain for search/profile.
-                connectTimeout: shortSourceRecovery ? 4000 : 8000,
-                readTimeout: shortSourceRecovery ? 7000 :
+                connectTimeout: shortSourceRecovery ? 4000 : (waveDiscovery ? 4000 : 8000),
+                readTimeout: shortSourceRecovery ? 7000 : waveDiscovery ? (waveFast ? 7000 : 14000) :
                     (['search_global','search_playable_catalog'].includes(action) ? 35000 : (isWeakConnection() ? 25000 : 16000))
             });
 
@@ -3043,7 +3048,7 @@ async function api(action, data = {}, options = {}) {
             const controller = new AbortController();
             const timeout = setTimeout(function() {
                 controller.abort();
-            }, shortSourceRecovery ? 7000 :
+            }, shortSourceRecovery ? 7000 : waveDiscovery ? (waveFast ? 7000 : 15000) :
                 (['search_global','search_playable_catalog'].includes(action) ? 45000 : (isWeakConnection() ? 30000 : 15000)));
 
             try {
@@ -4747,6 +4752,12 @@ async function recoverCurrentStreamInternal(reason, track) {
     const MAX_STREAM_RETRIES = track._awaitingNextStart && !resumeAt &&
         !bufferedSecondsAhead() ? 1 : 4;
     if (track._streamRetries > MAX_STREAM_RETRIES) {
+        // An unheard automatic radio suggestion is expendable. Do not spend
+        // another long discovery cycle repairing it before trying the next
+        // suggestion; saved/partially heard songs keep normal recovery.
+        if (track._waveRadio && playbackTab==='mix:wave' &&
+            track._awaitingNextStart && !resumeAt && !bufferedSecondsAhead() &&
+            advancePastUnplayableTrack('silent-wave-source')) return;
         // Для сохранённого трека сначала восстанавливаем устаревшую ссылку.
         // Только если найти новый источник не удалось, оставляем трек остановленным.
         const refreshed = (track._sourceSwitches||0)<3 ? await refreshSavedTrackSource(track) : false;
@@ -5302,7 +5313,8 @@ async function playTrack(index, options = {}) {
     nextTrackPrefetchKey = '';
     streamRecoveryInFlight = false;
     const track = playbackPlaylist[currentIndex];
-    track._awaitingNextStart = !!options.fromPlayback && !(Number(options.resumeAt) > 0);
+    track._awaitingNextStart = (!!options.fromPlayback ||
+        (playbackTab==='mix:wave'&&track._waveRadio)) && !(Number(options.resumeAt) > 0);
     offlineCatalogRemember(track);
     const feedback=document.getElementById('wave-station-status');
     if(feedback)feedback.textContent='';
@@ -5792,22 +5804,22 @@ function nextWaveSearchCursor(){
     try{localStorage.setItem(WAVE_CURSOR_PREFIX+owner,String(waveSearchCursor));}catch(e){}
     return index;
 }
-async function radioSearchPage(query,page,net,mode='full'){
+async function radioSearchPage(query,page,net,mode='full',requestOptions={}){
     const options={query,page,mode,network:net.weak?'weak':'normal',
         save_data:net.saveData?1:0};
     let response=null;
-    try{response=await api('search_global',options);}catch(e){
+    try{response=await api('search_global',options,requestOptions);}catch(e){
         if(page===1)throw e;
     }
     // Some providers have only one page. Always try their main page before
     // declaring an idle Wave/Charts station out of music.
     if(page>1&&(!response?.success||!Array.isArray(response.data)||!response.data.length))
-        response=await api('search_global',{...options,page:1});
+        response=await api('search_global',{...options,page:1},requestOptions);
     // A provider can fail even while the official verified MP3 catalogue is
     // working. Use it as a bounded fallback when full discovery is empty.
     // Fast mode must remain fast and never queue an extra blocking request.
     if(mode==='full'&&(!response?.success||!Array.isArray(response.data)||!response.data.length)){
-        const verified=await api('search_playable_catalog',{query});
+        const verified=await api('search_playable_catalog',{query},requestOptions);
         if(verified?.success&&Array.isArray(verified.data)&&verified.data.length)
             return verified;
     }
@@ -6111,48 +6123,26 @@ async function findWaveNextTrack(){
     if(!directions.length)return null;
     // Query two nearby directions concurrently and use the FIRST usable response.
     // Do not wait for an unavailable provider or the slower second genre.
-    const cursor=nextWaveSearchCursor(),count=2;
+    const cursor=nextWaveSearchCursor(),count=Math.min(2,directions.length);
     const queries=Array.from({length:count},(_,i)=>({
         ...directions[(cursor+i)%directions.length],
         page:Math.min(12,(directions[(cursor+i)%directions.length].page||1)+
             Math.floor((cursor+i)/directions.length))
     }));
-    // Each query remains an ordinary search_global request, using the same
-    // providers as web/Android and no guessed audio URLs or release dates.
-    async function queryTracks(direction){
+    // Evaluate usability before racing replies. A fast provider returning the
+    // current performer, a saved duplicate or the wrong genre is not a win.
+    async function queryTracks(direction,mode='fast',broad=false){
         try{
-            // Broad year searches often return zero from filename-based music
-            // providers. Exact artist fallback starts immediately instead
-            // of making the listener wait for two unsuccessful timeouts.
             const fastQuery=direction.fallback||direction.query;
-            let response=await radioSearchPage(fastQuery,1,net,'fast');
-            let items=response?.success&&Array.isArray(response.data)?response.data:[];
-            if(!items.length&&direction.query!==fastQuery){
-                response=await radioSearchPage(direction.query,1,net,'fast');
-                items=response?.success&&Array.isArray(response.data)?response.data:[];
-            }
-            if(!items.length){
-                response=await radioSearchPage(fastQuery,1,net,'full');
-                items=response?.success&&Array.isArray(response.data)?response.data:[];
-            }
-            // Preserve older tracks as a fallback after verified current-year
-            // releases. Search words never prove a release year.
-            return items.filter(t=>waveGenreMatchesTrack(t,selectedGenre,direction) &&
+            const response=await radioSearchPage(broad?direction.query:fastQuery,1,net,mode,{waveDiscovery:true});
+            const items=response?.success&&Array.isArray(response.data)?response.data:[];
+            return rankedCandidates(items.filter(t=>
+                waveGenreMatchesTrack(t,selectedGenre,direction) &&
                 !/для загрузки воспользуйтесь|для скачивания перейдите/i.test(t.title||''))
-                .map(t=>({...t,_waveQueryKind:direction.kind,
-                    _waveQueryTheme:direction.theme}));
+                .map(t=>({...t,_waveQueryKind:direction.kind,_waveQueryTheme:direction.theme})));
         }catch(error){
             recordPlayerEvent('wave-discovery-error');
             return [];
-        }
-    }
-    let results=await waveFirstNonempty(queries.map(queryTracks));
-    // If a region has no playable songs, try neighbouring directions rather
-    // than choosing an unrelated old file or repeating one performer.
-    if(!results.length){
-        for(let offset=1;offset<=3&&!results.length;offset++){
-            const next=directions[(cursor+offset)%directions.length];
-            results=await queryTracks({...next,page:1});
         }
     }
     function rankedCandidates(pool){
@@ -6181,17 +6171,18 @@ async function findWaveNextTrack(){
             return {track,artist,score,release};
         }).filter(Boolean).sort((a,b)=>b.score-a.score);
     }
-    let ranked=rankedCandidates(results);
-    // Never select the same singer or group consecutively. Search the
-    // next priorities when the current provider only returned that artist.
-    // Preserve the first valid direction instead of letting a later server
-    // response jump ahead of the Russian/Caucasus/foreign/nasheed cycle.
+    // Only search the next pair after BOTH original directions are unusable.
+    // Avoid repeatedly searching identical directions and waiting through
+    // a long sequence of provider timeouts. The continuous radio retries
+    // another cycle automatically when none of these requests can help.
+    let ranked=await waveFirstNonempty(queries.map(direction=>queryTracks(direction)));
+    if(!ranked.length&&directions.length>2){
+        const alternatives=Array.from({length:Math.min(2,directions.length-2)},(_,i)=>
+            directions[(cursor+2+i)%directions.length]);
+        ranked=await waveFirstNonempty(alternatives.map(direction=>queryTracks(direction)));
+    }
     if(!ranked.length){
-        for(let step=1;step<=Math.min(4,directions.length-1)&&!ranked.length;step++){
-            const other=directions[(cursor+step)%directions.length];
-            const extra=await queryTracks({...other,page:1});
-            if(extra.length)ranked=rankedCandidates(extra);
-        }
+        ranked=await waveFirstNonempty(queries.map((direction,i)=>queryTracks(direction,'full',i===1)));
     }
     if(!ranked.length)return null;
     // Strong diversity first, then genuinely dated recent releases, then
@@ -8377,14 +8368,14 @@ async function startQuickMix(key) {
         setQuickMixStatus(label+' · подключаем звук…');
         const warm=waveWarmState?.owner===tasteOwnerKey()+'|'+getWaveGenre()?waveWarmState:null;
         let first=warm?.candidate||null;
-        if(!first&&warm?.promise)first=await Promise.race([
-            warm.promise,new Promise(resolve=>setTimeout(()=>resolve(null),180))
-        ]);
+        const reusedPending=Boolean(!first&&warm?.promise);
+        // The warm request has bounded network budgets. Reuse it instead of
+        // discarding it after 180ms and starting another provider search.
+        if(reusedPending)first=await warm.promise;
+        if(requestId!==quickMixRequestId||quickMixCurrent?.key!=='wave')return;
         if(first&&!waveWarmCandidateAllowed(first))first=null;
-        // Every launch consumes its prepared selection; the next opening
-        // searches from the advanced cursor and excludes recent plays.
-        waveWarmState=null;
-        if(!first)first=await findWaveNextTrack();
+        if(waveWarmState===warm)waveWarmState=null;
+        if(!first&&!reusedPending)first=await findWaveNextTrack();
         if(requestId!==quickMixRequestId || quickMixCurrent?.key!=='wave')return;
         quickMixCurrent.loading=false;
         if(!first){
