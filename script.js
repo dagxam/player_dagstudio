@@ -3887,6 +3887,7 @@ function closeModal(id) {
     element?.classList.remove('show');
     if(id==='track-manager-modal'){
         if(element)element.hidden=true;
+        document.body.classList.remove('playlist-editor-open');
         window.studioCenterRender?.('playlists');
     }
     if(id==='quick-mixes-modal') document.getElementById('header-mixes-btn')?.setAttribute('aria-expanded','false');
@@ -4007,6 +4008,8 @@ function openTrackManager(plId, plName, plType) {
     const page=document.getElementById('track-manager-modal');
     page.hidden=false;
     page.classList.add('show');
+    document.body.classList.add('playlist-editor-open');
+    page.querySelector('.playlist-editor-back')?.focus({preventScroll:true});
 }
 
 function refreshPlaylistCoverEditor(pl){
@@ -4137,8 +4140,16 @@ function renderTrackManagerList(pl) {
     if(count)count.textContent='· '+(pl?.tracks?.length||0);
     if(!pl || pl.tracks.length === 0) { 
         const empty = document.createElement('div');
-        empty.style.color = '#666'; empty.style.padding = '20px'; empty.style.textAlign = 'center';
-        empty.textContent = 'Плейлист пуст'; list.appendChild(empty); return; 
+        empty.className = 'tm-empty-state';
+        const symbol = document.createElement('span');
+        symbol.className = 'tm-empty-icon';
+        symbol.innerHTML = '<i class="fas fa-music" aria-hidden="true"></i>';
+        const title = document.createElement('strong');
+        title.textContent = 'Плейлист пуст';
+        const hint = document.createElement('small');
+        hint.textContent = 'Добавьте аудиофайл или песню по ссылке, чтобы наполнить плейлист.';
+        empty.append(symbol, title, hint);
+        list.appendChild(empty); return;
     } 
     pl.tracks.forEach(t => { 
         const div = document.createElement('div'); 
@@ -8186,7 +8197,8 @@ document.addEventListener('keydown',event=>{
     const visible=Array.from(document.querySelectorAll('.studio-side-dialog.show'));
     // Confirmation prompts have a higher stacking level than ordinary panels.
     const dialog=document.getElementById('confirm-modal')?.classList.contains('show')
-        ?document.getElementById('confirm-modal'):visible[visible.length-1];
+        ?document.getElementById('confirm-modal')
+        :visible[visible.length-1] || document.querySelector('#track-manager-modal.show');
     if(!dialog)return;
     event.preventDefault();closeModal(dialog.id);
     if(dialog.id==='quick-mixes-modal'||dialog.id==='caucasus-radio-modal')
@@ -9862,6 +9874,7 @@ if (IS_NATIVE_APP) {
     window.addEventListener('dag-android-back', function() {
         const overlays = Array.from(document.querySelectorAll('.modal-overlay.show'));
         if (overlays.length) closeModal(overlays[overlays.length - 1].id);
+        else if (document.getElementById('track-manager-modal')?.classList.contains('show')) closeModal('track-manager-modal');
         else if (currentTab !== 'search') switchTab('search');
         // Главное окно не закрываем по случайной аппаратной кнопке "Назад".
     });

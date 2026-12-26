@@ -95,4 +95,16 @@ assert.ok(library.includes('.playlist-library-active:not(.showcase-wave-only)'))
 assert.ok(library.includes('.showcase-playlist-cover[data-tone='));
 const clean=css.replace(/\/\*[\s\S]*?\*\//g,'');
 assert.equal((clean.match(/\{/g)||[]).length,(clean.match(/\}/g)||[]).length);
+// The full-screen editor must never be covered by, or visually blended with, the library.
+const theme=read('khaib-theme.css'),player=read('script.js');
+assert.match(theme,/body\.playlist-editor-open \.main-container\s*\{\s*visibility:hidden!important;pointer-events:none!important/);
+assert.match(theme,/#track-manager-modal\.playlist-editor-page\s*\{[\s\S]*?linear-gradient\(155deg,var\(--theme-shell-a,#[0-9a-f]+\),var\(--theme-page,#[0-9a-f]+\)\),\s*#[0-9a-f]+!important/);
+assert.match(player,/document\.body\.classList\.add\('playlist-editor-open'\)/);
+assert.match(player,/document\.body\.classList\.remove\('playlist-editor-open'\)/);
+assert.match(theme,/#track-manager-modal #track-manage-list\s*\{[\s\S]*?max-height:none!important/);
+assert.match(player,/empty\.className = 'tm-empty-state'/);
+const themeRevision=html.match(/khaib-theme\.css\?v=(\d+)/)?.[1];
+const playerRevision=html.match(/script\.js\?v=(\d+)/)?.[1];
+assert.ok(themeRevision&&sw.includes("'/khaib-theme.css?v="+themeRevision+"'"));
+assert.ok(playerRevision&&sw.includes("'/script.js?v="+playerRevision+"'"));
 console.log('PLAYLIST_CARDS_EDIT_CREATE_RESPONSIVE_EDITOR_AND_APP_ASSETS_OK');
