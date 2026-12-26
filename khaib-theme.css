@@ -929,3 +929,142 @@ html[data-dag-theme="rainbow"] .khaib-inline-mark{
 @media(prefers-reduced-motion:reduce){
  .vision-ui .vision-bottom-nav .vision-bottom-item{transition:none!important}
 }
+
+/* Playlist editor is a real full-screen view, not a translucent modal.
+   The final theme stylesheet supplies an opaque base even before theme JS runs. */
+body.playlist-editor-open .main-container{
+ visibility:hidden!important;pointer-events:none!important;
+}
+#track-manager-modal.playlist-editor-page{
+ position:fixed!important;inset:0!important;width:100%!important;
+ height:100vh!important;height:100dvh!important;z-index:9500!important;
+ isolation:isolate;opacity:1!important;overflow:hidden!important;
+ background:radial-gradient(ellipse at 18% 0%,rgba(var(--theme-rgb,183,115,128),.14),transparent 60%),
+   linear-gradient(155deg,var(--theme-shell-a,#1c1c24),var(--theme-page,#101117)),
+   #101117!important;
+ color:var(--theme-bright-text,#f4f3f6)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#track-manager-modal .playlist-editor-shell{
+ max-width:1420px!important;padding:clamp(12px,2vw,28px)!important;
+}
+#track-manager-modal .playlist-editor-header{
+ min-height:64px!important;gap:14px!important;padding-bottom:14px!important;
+ border-bottom:1px solid var(--theme-border,#3b3e47)!important;
+}
+#track-manager-modal .playlist-editor-header h2{
+ font:800 clamp(1.15rem,2vw,1.75rem)/1.2 Inter,Arial,sans-serif!important;
+ color:var(--theme-bright-text,#f4f3f6)!important;letter-spacing:-.025em!important;
+}
+#track-manager-modal .studio-drawer-eyebrow,
+#track-manager-modal .playlist-editor-field{color:var(--theme-muted,#b9bbc9)!important}
+#track-manager-modal .playlist-editor-back{
+ background:var(--theme-control,#252832)!important;color:var(--theme-bright-text,#fff)!important;
+ border-color:var(--theme-border,#3e414d)!important;
+}
+#track-manager-modal .playlist-editor-done,
+#track-manager-modal .playlist-editor-name-row button{
+ background:var(--theme-bright,#dba3af)!important;color:var(--theme-on-accent,#101317)!important;
+ border-color:var(--theme-bright,#dba3af)!important;
+}
+#track-manager-modal .playlist-editor-columns{
+ grid-template-columns:minmax(320px,.9fr) minmax(0,1.1fr);
+ gap:clamp(12px,2vw,24px)!important;padding-top:16px;
+}
+#track-manager-modal .playlist-editor-settings,
+#track-manager-modal .playlist-editor-tracks{
+ min-width:0;background:linear-gradient(150deg,var(--theme-modal-a,#252631),var(--theme-modal-b,#191b24)),#191b24!important;
+ border:1px solid var(--theme-border,#3e414d)!important;border-radius:20px!important;
+ padding:clamp(14px,1.7vw,23px)!important;
+ box-shadow:0 12px 30px #0002,inset 0 1px #ffffff0b;
+ scrollbar-width:thin;
+}
+#track-manager-modal .playlist-editor-settings{align-self:start;max-height:100%;box-sizing:border-box}
+#track-manager-modal .playlist-editor-cover-row{gap:16px!important;margin-bottom:20px}
+#track-manager-modal .playlist-editor-cover{
+ width:clamp(120px,13vw,186px)!important;flex:0 0 clamp(120px,13vw,186px)!important;
+ min-width:0!important;border-radius:18px!important;
+}
+#track-manager-modal .playlist-editor-cover-controls>strong{color:var(--theme-bright-text,#fff)!important}
+#track-manager-modal .playlist-editor-cover-controls p{color:var(--theme-muted,#c3c0cc)!important}
+#track-manager-modal .playlist-editor-cover-buttons button,
+#track-manager-modal .tm-actions-bar .tm-act-btn{
+ background:var(--theme-control,#252832)!important;color:var(--theme-bright-text,#fff)!important;
+ border-color:var(--theme-border,#3d414d)!important;
+}
+#track-manager-modal .playlist-editor-cover-buttons button:first-child{
+ background:rgba(var(--theme-rgb,183,115,128),.18)!important;
+ color:var(--theme-bright,#dba3af)!important;border-color:var(--theme-outline,#555b69)!important;
+}
+#track-manager-modal .tm-rename-input,
+#track-manager-modal #tm-add-link-area input{
+ background:var(--theme-field,#131620)!important;color:var(--theme-bright-text,#fff)!important;
+ border:1px solid var(--theme-border,#3f4350)!important;
+ text-align:left!important;text-transform:none!important;
+ font:600 16px/1.35 Inter,Arial,sans-serif!important;
+}
+#track-manager-modal .playlist-icon-editor{margin:16px 0!important}
+#track-manager-modal .playlist-icon-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+#track-manager-modal .playlist-icon-choice{height:44px!important;min-height:44px!important}
+#track-manager-modal .playlist-editor-tracks-heading h3{
+ display:flex;align-items:center;gap:8px;
+}
+#track-manager-modal .playlist-editor-tracks-heading h3 span{
+ color:var(--theme-bright,#dba3af)!important;
+ background:rgba(var(--theme-rgb,183,115,128),.13);padding:4px 8px;border-radius:8px;
+}
+#track-manager-modal .tm-actions-bar{margin:0!important;gap:10px!important}
+#track-manager-modal #track-manage-list{
+ margin:0!important;max-height:none!important;background:transparent!important;
+ border:0!important;border-radius:12px!important;padding:2px!important;
+ min-height:0;gap:8px;
+}
+#track-manager-modal .tm-row{flex:0 0 auto;margin:0!important;min-width:0}
+#track-manager-modal .tm-empty-state{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ gap:10px;text-align:center;padding:clamp(18px,4vw,36px) 14px;
+ flex:1;min-height:160px;color:var(--theme-bright-text,#f4f3f6);
+ background:var(--theme-field,#131620);border:1px dashed var(--theme-border,#3e414d);
+ border-radius:15px;
+}
+#track-manager-modal .tm-empty-icon{
+ display:grid;place-items:center;width:58px;height:58px;border-radius:18px;
+ color:var(--theme-bright,#dba3af);background:rgba(var(--theme-rgb,183,115,128),.15);
+ font-size:1.55rem;
+}
+#track-manager-modal .tm-empty-state strong{font:750 1rem/1.35 Inter,Arial,sans-serif}
+#track-manager-modal .tm-empty-state small{max-width:290px;color:var(--theme-muted,#b9bbc9);font-size:.8rem;line-height:1.5}
+@media(min-width:769px) and (max-width:950px){
+ #track-manager-modal .playlist-editor-cover-row{flex-direction:row;align-items:center;gap:12px!important}
+ #track-manager-modal .playlist-editor-cover{width:104px!important;flex-basis:104px!important}
+ #track-manager-modal .playlist-editor-cover-controls>strong{font-size:.94rem!important}
+}
+@media(max-width:768px){
+ #track-manager-modal .playlist-editor-shell{padding:9px 10px max(12px,env(safe-area-inset-bottom,0px))!important}
+ #track-manager-modal .playlist-editor-header{min-height:58px!important;gap:8px!important;padding-bottom:9px!important}
+ #track-manager-modal .playlist-editor-settings,#track-manager-modal .playlist-editor-tracks{
+  width:100%;max-height:none;box-sizing:border-box;padding:13px!important;border-radius:16px!important
+ }
+ #track-manager-modal .playlist-editor-columns{padding-top:12px;gap:12px!important}
+ #track-manager-modal .playlist-editor-cover-row{gap:12px!important;margin-bottom:17px}
+ #track-manager-modal .playlist-editor-cover{width:106px!important;flex-basis:106px!important}
+ #track-manager-modal .playlist-editor-cover-buttons button{padding:7px 8px!important;min-height:44px!important}
+ #track-manager-modal .playlist-editor-name-row button{padding:8px 11px!important}
+ #track-manager-modal #track-manage-list{min-height:150px;overflow:visible}
+ #track-manager-modal .tm-empty-state{min-height:165px}
+}
+@media(max-width:370px){
+ #track-manager-modal .playlist-editor-cover-row{flex-direction:row!important;align-items:center!important}
+ #track-manager-modal .playlist-editor-cover{width:91px!important;flex-basis:91px!important}
+ #track-manager-modal .playlist-editor-cover-controls>strong{font-size:.88rem!important}
+ #track-manager-modal .playlist-icon-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ #track-manager-modal .playlist-editor-header h2{font-size:1rem!important}
+}
+html.dag-iphone #track-manager-modal .playlist-editor-shell{
+ padding-top:calc(10px + var(--dag-status-inset-top,0px))!important;
+ padding-left:calc(12px + env(safe-area-inset-left,0px))!important;
+ padding-right:calc(12px + env(safe-area-inset-right,0px))!important;
+}
+html.dag-android-shell:not([data-dag-native-top-reserved]) #track-manager-modal .playlist-editor-shell{
+ padding-top:calc(10px + var(--dag-legacy-top,32px))!important;
+}
