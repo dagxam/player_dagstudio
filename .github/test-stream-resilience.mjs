@@ -146,6 +146,25 @@ emptyStart.ctx.refreshSavedTrackSource=async()=>{alternates++;return true;};
 await emptyStart.ctx.recoverInternal('empty-next-start',emptyStart.track);
 assert.equal(alternates,1,'Retrying a silent second track should reach exact-source lookup');
 console.log('COLD_NEXT_RETRY_UNLOCKS_AND_REACHES_ALTERNATE_OK');
+const coldWave=mockRecovery(false);
+coldWave.audio.currentTime=0;
+coldWave.track._resumeTime=0;
+coldWave.track._awaitingNextStart=true;
+coldWave.track._waveRadio=true;
+coldWave.ctx.playbackTab='mix:wave';
+coldWave.ctx.bufferedSecondsAhead=()=>0;
+coldWave.ctx.requestAudioPlay=()=>new Promise(()=>{});
+let skipped=0;
+coldWave.ctx.advancePastUnplayableTrack=reason=>{
+  assert.equal(reason,'silent-wave-source');skipped++;return true;
+};
+await coldWave.ctx.recoverInternal('empty-next-start',coldWave.track);
+assert.equal(coldWave.track._streamRetries,1);
+await coldWave.ctx.recoverInternal('empty-next-start',coldWave.track);
+assert.equal(skipped,1,'An unheard Wave suggestion should be skipped after one retry');
+assert.match(js, /track\._awaitingNextStart = \(!!options\.fromPlayback \|\|\s*\(playbackTab==='mix:wave'&&track\._waveRadio\)\)/);
+console.log('COLD_WAVE_SKIPS_UNHEARD_BAD_SOURCE_WITHOUT_EXTRA_LOOKUP_OK');
+
 
 // A valid offline response is not proof the decoder can actually start it.
 // A pending play() must not keep the entire recovery supervisor locked.

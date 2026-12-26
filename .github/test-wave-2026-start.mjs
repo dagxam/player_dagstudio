@@ -90,8 +90,35 @@ assert.equal(firstNasheed.title,'NASHEED KHAYR');
 assert.equal(firstNasheed._waveGenre,'nasheeds');
 assert.equal(ctx.waveGenreMatchesTrack(nasheedList[0],'nasheeds',{theme:'nasheeds'}),false);
 assert.equal(ctx.waveGenreMatchesTrack(nasheedList[2],'nasheeds',{theme:'nasheeds'}),true);
+// The first nonempty response can contain only the current artist. Keep the
+// slower usable response rather than throw it away and start duplicate searches.
+ctx.setWaveGenre('all');
+ctx.playbackPlaylist=[{artist:'Current',title:'Current song',url:'https://example.org/current.mp3'}];
+ctx.currentIndex=0;
+let releaseUsable, failedCalls=0;
+const usable={title:'Usable',artist:'Different',genre:'Nasheed',url:'https://example.org/usable.mp3'};
+ctx.api=async(action,params)=>{
+  failedCalls++;
+  if(failedCalls===1)return {success:true,data:[{artist:'Current',title:'Duplicate',url:'https://example.org/duplicate.mp3'}]};
+  if(failedCalls===2)return new Promise(resolve=>{releaseUsable=()=>resolve({success:true,data:[usable]});});
+  return {success:true,data:[]};
+};
+const pendingValid=ctx.findWaveNextTrack();
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(failedCalls,2,'Invalid first response must not trigger more lookups while the second is pending');
+releaseUsable();
+assert.equal((await pendingValid)?.title,'Usable');
+let unavailableCalls=[];
+ctx.api=async(action,params,options)=>{
+  unavailableCalls.push({action,params,options});
+  return {success:true,data:[]};
+};
+assert.equal(await ctx.findWaveNextTrack(),null);
+assert.ok(unavailableCalls.length<=8,'A failed radio discovery cycle is bounded');
+assert.ok(unavailableCalls.every(call=>call.options.waveDiscovery===true),'All radio metadata requests use the bounded timeout');
+
 const html=readFileSync(new URL('../index.php',import.meta.url),'utf8');
 assert.match(html,/id="vinyl-wave-play"/);
 assert.match(html,/id="studio-header-wave"/);
-assert.match(src,/new Promise\(resolve=>setTimeout\(\(\)=>resolve\(null\),180\)\)/);
+assert.match(src,/if\(reusedPending\)first=await warm\.promise/);
 console.log('WAVE_2026_RUSSIAN_CAUCASUS_FAST_START_AND_DIVERSITY_OK');
