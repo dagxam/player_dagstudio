@@ -66,3 +66,47 @@ state.lastRefreshAt=Date.now();
 await mixing.loadMoreQuickMix();
 assert.equal(calls.length,1,'retries honor the provider cooldown');
 console.log('CHARTS_REFRESH_AFTER_EXHAUSTION_AND_THROTTLE_OK');
+
+// A stalled decoder must not start more provider work; a slow in-flight Wave
+// lookup must survive Next's UI timeout rather than be duplicated.
+let discoveries=0,resolveDiscovery;
+const waveCandidate={artist:'C',title:'C1',url:'https://example.org/c.mp3',_waveRadio:true};
+const waveCalls=[];
+const wave={
+    playbackTab:'mix:wave',playbackPlaylist:[first],currentIndex:0,playbackQueue:[],
+    navigator:{onLine:true},playbackWanted:true,smartRadioEnabled:false,
+    smartRadioBusy:false,isRepeat:false,isShuffle:false,smartRadioPrefetch:null,
+    INSTANT_MIX_ARTISTS:{},trafficSaverEnabled:()=>false,smartShufflePlayed:new Set(),
+    mainAudio:{currentTime:12,duration:200,paused:false,readyState:2},
+    getNetworkProfile:()=>({weak:false}),isCurrentTrackFullyReady:()=>false,
+    bufferedSecondsAhead:()=>40,currentPlaybackToken:1,smartRadioRequestSerial:2,
+    document:{getElementById:()=>null},artistEl:{},showLoader:()=>{},
+    findWaveNextTrack:()=>{discoveries++;return new Promise(resolve=>{resolveDiscovery=resolve;});},
+    waveSameArtist:(a,b)=>a===b,renderPlaybackQueue:()=>{},maybePrecacheNextTrack:()=>{},
+    cacheTrackSilently:()=>{},recordPlayerEvent:()=>{},
+    playTrack:index=>waveCalls.push(index),
+    setTimeout:fn=>{fn();return 1;},clearTimeout:()=>{}
+};
+runInNewContext(extract('function isContinuousRadio(){','function toggleShuffle()')
+    +'\nscheduleContinuousRadioRetry=()=>{globalThis.retries=(globalThis.retries||0)+1;};',wave);
+wave.maybePrefetchSmartRadio();
+assert.equal(discoveries,0,'Stalled decoder must not trigger Wave discovery');
+wave.mainAudio.readyState=4;
+wave.mainAudio.paused=true;
+wave.maybePrefetchSmartRadio();
+assert.equal(discoveries,0,'Paused audio must not trigger Wave discovery');
+wave.mainAudio.paused=false;
+wave.maybePrefetchSmartRadio();
+assert.equal(discoveries,1);
+const saved=wave.smartRadioPrefetch;
+await wave.playSmartRadioNext();
+assert.equal(discoveries,1,'Next must not duplicate a pending provider search');
+assert.equal(wave.smartRadioPrefetch,saved,'Next must preserve pending discovery');
+assert.equal(wave.retries,1,'Next should arrange a retry without blocking');
+resolveDiscovery(waveCandidate);
+await saved.promise;
+await wave.playSmartRadioNext();
+assert.equal(discoveries,1);
+assert.deepEqual(waveCalls,[1],'Resolved discovery advances once');
+assert.equal(wave.playbackPlaylist.length,2,'No duplicate recommendation');
+console.log('WAVE_PREFETCH_PRIORITIZES_AUDIO_AND_REUSES_PENDING_SEARCH_OK');
