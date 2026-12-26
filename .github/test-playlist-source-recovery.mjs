@@ -40,6 +40,7 @@ let requested=[];
 const saved={id:73,title:'Лезгинка',artist:'Исполнитель',url:original,source:'[OLD]'};
 const context={
   navigator:{onLine:true},
+  isDagServerMedia:url=>String(url).startsWith('https://pl.khaib.ru/uploads/'),
   playlists:[{tracks:[{id:73,url:original}]}],
   artistEl:{textContent:''},
   normalizeTrackIdentity:v=>String(v||'').trim().toLowerCase(),
@@ -108,3 +109,10 @@ assert.equal(await context.refresh(verifiedTrack),true,'Use a verified alternate
 assert.equal(verifiedTrack.url,matches[1].url);
 assert.equal(context.playlists[0].tracks[0].url,original);
 console.log('SAVED_PLAYLIST_EXPIRED_LINK_MULTIPLE_PROVIDERS_EXACT_MATCH_AND_OFFLINE_GUARDS_OK');
+
+let resolveStale;const stale={id:73,title:'Лезгинка',artist:'Исполнитель',url:original,_sourceLookupGeneration:1};
+context.api=async()=>new Promise(resolve=>{resolveStale=resolve;});
+const staleAttempt=context.refresh(stale);await Promise.resolve();stale._sourceLookupGeneration=2;resolveStale({data:[matches[0]]});
+assert.equal(await staleAttempt,false);assert.equal(stale.url,original,'Late refresh cannot alter new playback');
+const upload={...stale,url:'https://pl.khaib.ru/uploads/track_own.wav'};
+assert.equal(await context.refresh(upload),false,'Never replace an uploaded recording with another source');

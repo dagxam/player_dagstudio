@@ -215,3 +215,10 @@ assert.match(engine,/!complete && ahead < 30000L/);
 assert.match(engine,/hasSource && networkSource && player\.getPlayWhenReady\(\)/);
 assert.match(engine,/!complete &&\s*\(player\.getPlaybackState\(\) != Player\.STATE_READY \|\| ahead < 90000L\)/);
 console.log('MEDIA3_PREFETCH_YIELDS_TO_CURRENT_TRACK_OK');
+
+const shortClip=new window.DAGNativeAudioAdapter();let shortEnded=0,shortPremature=0;
+shortClip.addEventListener('ended',()=>shortEnded++);shortClip.addEventListener('prematureend',()=>shortPremature++);
+shortClip.src='https://pl.khaib.ru/uploads/track_fixture.wav';await shortClip.play();
+const shortDone=new Event('dag-native-audio-status');shortDone.detail={hasSource:true,requestId:shortClip._requestId,state:'ended',playing:false,durationMs:7000,positionMs:7000,bufferedPositionMs:7000,fullyHeard:true,error:''};window.dispatchEvent(shortDone);
+assert.equal(shortEnded,1);assert.equal(shortPremature,0,'A genuinely completed short clip advances the queue');
+console.log('MEDIA3_VERIFIED_SHORT_CLIP_ADVANCES_OK');

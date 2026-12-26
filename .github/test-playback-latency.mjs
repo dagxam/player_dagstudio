@@ -15,7 +15,7 @@ const extract=(start,end)=>{
 let cacheReads=0;
 let cachedEntry=null;
 const startup={
-  IS_NATIVE_APP:true,NATIVE_MEDIA3_ACTIVE:true,navigator:{onLine:true},
+  IS_NATIVE_APP:true,NATIVE_MEDIA3_ACTIVE:true,navigator:{onLine:true},hasKnownOfflineCopy:()=>true,
   findNativeOfflineEntry:()=>cachedEntry,
   getDeviceCachedAudio:async()=>{cacheReads++;return {url:'file://cached.mp3',inCache:true};},
   resolveMediaUrl:url=>url,shouldProxyMedia:()=>true,

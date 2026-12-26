@@ -222,9 +222,11 @@
         // Media3 can finish a truncated HTTP stream (or report the previous
         // source's terminal state) after only a few seconds. Let the app retry
         // the current track rather than silently skip to the next one.
-        const tooEarly = Date.now()-this._loadedAt < 7000 ||
-          this._position < 12 || !Number.isFinite(this._duration) || this._duration <= 0 ||
-          this._position + 4 < this._duration;
+        const durationKnown=Number.isFinite(this._duration)&&this._duration>0;
+        const shortComplete=durationKnown&&this._duration<12&&this.fullyHeard&&
+          this._position>=Math.max(this._duration*0.95,this._duration-0.35);
+        const tooEarly = !shortComplete && (Date.now()-this._loadedAt < 7000 ||
+          this._position < 12 || !durationKnown || this._position + 4 < this._duration);
         if (tooEarly) {
           this._playing = false;
           if (!this._prematureEndNotified) {
